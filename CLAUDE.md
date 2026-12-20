@@ -3,7 +3,7 @@
 Đọc theo thứ tự ở đầu mỗi phiên:
 1. `AGENTS.md`: dự án, cấu trúc repo, quy tắc làm việc.
 2. `.specify/memory/constitution.md`: nguyên tắc v2 (đứng trên mọi hướng dẫn khác).
-3. `STATE.md`: trạng thái hiện tại.
+3. `STATE.md`: trạng thái hiện tại; `docs/plan.md`: kế hoạch tổng hợp (đọc khi cần hướng đi, ngân sách, lộ trình).
 4. `.Agent/rules/`: phân vai model/agent (`model-routing.md`), repo và nhánh `ide/*`–`ais/*` (`branching.md`).
 5. `docs/issues.md` khi cần biết vấn đề đang mở; handoff mới nhất (link trong `STATE.md`) khi tiếp nối việc dở.
 
