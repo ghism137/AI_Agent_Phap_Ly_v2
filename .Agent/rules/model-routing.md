@@ -49,5 +49,6 @@ git worktree remove .worktrees/002-ingestion-v2                             # d�
 
 ## 5. Lời gọi LLM trong ứng dụng (khác với agent lập trình)
 
-Model dùng **bên trong sản phẩm** (OpenAI, DeepSeek, Groq) chọn theo số đo E1/E6, không theo bảng này. Xem
-constitution, mục Ràng buộc kỹ thuật.
+Model dùng **bên trong sản phẩm** không theo bảng này. Theo constitution (v1.2.0, nguyên tắc VI và Ràng buộc kỹ thuật):
+model open-weight tự host trên VM GCP cho bước khối lượng lớn, OpenAI cho bước cần model mạnh/dự phòng/đối chứng, gọi qua
+một adapter tương thích OpenAI, chọn theo số đo eval (#36). Không gửi tài liệu người dùng tới API có máy chủ tại Trung Quốc.

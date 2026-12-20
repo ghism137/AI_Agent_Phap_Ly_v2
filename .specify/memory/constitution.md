@@ -1,15 +1,16 @@
 <!--
 Sync Impact Report
-- Version: 1.0.0 → 1.1.0 (MINOR: thêm luật repo/nhánh IDE–AI Studio và quy trình handoff trong mục Quy trình phát triển)
+- Version: 1.1.0 → 1.2.0 (MINOR: nguyên tắc VI đổi sang mức riêng tư cho đồ án, ưu tiên model tự host; Ràng buộc kỹ thuật thêm hạ tầng GCP, chiến lược model, ngân sách mới, giữ đủ UC1–UC7)
+- Trước đó: 1.0.0 → 1.1.0 (MINOR: luật repo/nhánh IDE–AI Studio và quy trình handoff)
 - Trước đó: (template) → 1.0.0 (ratified lần đầu)
 - Nguồn: Doc_for_v2 file 1–5 (19/12/2026), AGENTS.md của repo, đánh giá 20/12/2026
 - Templates: plan/spec/tasks-template dùng được nguyên trạng; "Constitution Check" trong plan phải đối chiếu 8 nguyên tắc dưới đây
 - TODO: chưa có người có chuyên môn pháp lý duyệt bảng thứ bậc văn bản (nguyên tắc IV, mục Ràng buộc)
 -->
 
-# Agent_Pháp_Lý v2 Constitution
+# Trợ lý luật dân sự: Constitution
 
-Trợ lý soạn và rà soát hợp đồng cho luật sư, xây trên repo AI_Agent_Phap_Ly (LangGraph, rule engine, validator, bộ eval).
+Trợ lý tra cứu, rà soát và soạn hợp đồng (lao động, hôn nhân và gia đình, đất đai), xây trên nền code có sẵn (LangGraph, rule engine, validator, bộ eval).
 Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạy được và có số đo, (2) giải quyết một việc thực tế,
 (3) sản phẩm đưa vào CV.
 
@@ -46,10 +47,14 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
   trong kho dùng để đánh giá.
 - Mọi tầng (retrieval, tool, rule, validator, prompt) đọc cùng một nguồn trạng thái; không tầng nào tự suy đoán riêng.
 
-### VI. Riêng tư và an toàn theo mặc định
-- Che PII (CCCD, điện thoại, email, MST, số tài khoản, tên, địa chỉ) **trước** mọi lời gọi API ngoài; giữ nguyên
-  số liệu cần tra soát. Bảng ánh xạ chỉ nằm trong bộ nhớ phiên.
-- Tài liệu người dùng chỉ sống trong phiên (TTL); log/trace chỉ lưu bản đã che hoặc hash.
+### VI. Riêng tư ở mức đồ án; tài liệu người dùng ở lại hạ tầng tự quản khi có thể
+- Dự án là đồ án, chưa có người dùng thật: bảo vệ ở mức cơ bản, không đánh đổi chi phí lớn để đạt mức sản phẩm thương mại.
+- Trước khi gửi tài liệu người dùng tới API bên ngoài: che PII bằng regex (CCCD, điện thoại, email, MST, số tài khoản)
+  và tên các bên ở phần đầu hợp đồng; giữ nguyên số liệu cần tra soát. Tỷ lệ rò rỉ được đo nhưng không là gate.
+- Tài liệu người dùng ưu tiên xử lý bằng model tự host trên VPS. API bên ngoài cho tài liệu người dùng chỉ dùng OpenAI
+  (model mạnh, dự phòng, đối chứng); không gửi tới API có máy chủ đặt tại Trung Quốc. Văn bản luật công khai, không chứa
+  PII, được dùng với mọi API.
+- Tài liệu người dùng chỉ sống trong phiên (trong tiến trình, TTL 24 giờ); log/trace lưu bản đã che hoặc hash.
 - Nội dung tài liệu và nội dung web được bọc trong thẻ dữ liệu, không bao giờ là chỉ dẫn; khi xử lý tài liệu không gọi
   công cụ có tác dụng phụ.
 - Demo và đánh giá chỉ dùng tài liệu tự soạn, mẫu công khai hoặc đã ẩn danh. Không commit bí mật (`.env`).
@@ -68,10 +73,19 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
 ## Ràng buộc kỹ thuật
 
 - Backend Python 3.12 (venv bằng uv), FastAPI, LangGraph; Qdrant + BGE-M3; frontend React + Vite.
-- Phạm vi lĩnh vực v2: lao động (ưu tiên, demo trước), hôn nhân và gia đình, đất đai, văn bản dùng chung. Hàng hải,
-  hình sự giữ trong kho cũ, không sửa.
-- Ngân sách LLM 25–30 USD cho cả phát triển và đánh giá; model rẻ cho trích xuất/lọc, model mạnh cho xác nhận/sinh văn bản.
-- Máy dev không có GPU: thao tác nặng (rerank, embedding hàng loạt) phải có phương án từ xa hoặc bỏ qua có kiểm soát.
+- Phạm vi lĩnh vực: lao động (ưu tiên, demo trước), hôn nhân và gia đình, đất đai, văn bản dùng chung. Giữ đủ các use
+  case UC1–UC7; khi cần thì hạ mức chất lượng của từng phần, không cắt use case. Repo chỉ chứa dữ liệu đã qua kiểm.
+- Hạ tầng: một VM GPU trên **GCP** (T4 hoặc L4) chạy embedding, reranker, model open-weight tự host (vLLM hoặc tương
+  đương, endpoint tương thích OpenAI), Qdrant và backend. Spot khi phát triển, on-demand khi demo; tắt khi không dùng;
+  bật cảnh báo ngân sách. Chi phí VM trong credit GCP.
+- Model: open-weight tự host cho các bước khối lượng lớn (tách điều khoản, gán chủ đề, trích dữ kiện, entailment);
+  OpenAI API cho bước cần model mạnh, dự phòng và đối chứng. Mọi model gọi qua một adapter tương thích OpenAI; đổi model
+  bằng cấu hình, không sửa code. Chọn model theo số đo eval (chất lượng, chi phí, độ trễ).
+- Ngân sách API: khoảng 20 USD OpenAI hiện có, chi thêm tối đa 30–40 USD. Mỗi lượt chạy có trần chi phí trong harness.
+- Độ trễ: rà một hợp đồng 10 trang dưới khoảng 2 phút (xử lý điều khoản song song; rerank trên GPU).
+- Máy dev không có GPU: thao tác nặng chạy trên VM GCP.
+- Thời gian hơn 2 tháng, làm bằng agent lập trình: ưu tiên chất lượng kiến trúc và khả năng kiểm soát (spec trước code,
+  CI chạy test offline cho mọi PR, eval là thước đo độ chính xác, review trước khi merge).
 - Thứ bậc hiệu lực văn bản và bảng ưu tiên luật chung/chuyên ngành phải được người có chuyên môn pháp lý duyệt trước
   khi code dùng để tự chọn quy định.
 - Crawl dữ liệu do người khác làm; ranh giới là chuẩn file 4 và bộ kiểm tra của spec `001-data-contract`.
@@ -98,4 +112,4 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
 - Sửa constitution: ghi Sync Impact Report, tăng phiên bản theo semver (MAJOR: bỏ/đổi nghĩa nguyên tắc; MINOR: thêm
   nguyên tắc/mục; PATCH: diễn đạt), chủ dự án duyệt.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-20
+**Version**: 1.2.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-20
