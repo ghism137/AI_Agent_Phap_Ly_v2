@@ -1,16 +1,13 @@
 # CLAUDE.md
 
-Đọc theo thứ tự ở đầu mỗi phiên:
-1. `AGENTS.md`: dự án, cấu trúc repo, quy tắc làm việc.
-2. `.specify/memory/constitution.md`: nguyên tắc v2 (đứng trên mọi hướng dẫn khác).
-3. `STATE.md`: trạng thái hiện tại; `docs/plan.md`: kế hoạch tổng hợp (đọc khi cần hướng đi, ngân sách, lộ trình).
-4. `.Agent/rules/`: phân vai model/agent (`model-routing.md`), repo/nhánh/CI (`branching.md`), mục/job/worktree (`jobs.md`).
-5. `docs/issues.md` khi cần biết vấn đề đang mở; handoff mới nhất (link trong `STATE.md`) khi tiếp nối việc dở.
+Đọc `AGENTS.md` trước: thứ tự đọc, luật làm việc và quy tắc code chung cho mọi agent nằm ở đó. Dưới đây chỉ là phần
+riêng của Claude Code.
 
-Cấu hình agent chỉ nằm trong `.Agent/` (skills spec-kit, agents, rules, workflows). `.claude` và `.agents` là junction trỏ
-tới `.Agent`; sau khi clone chạy `.Agent\setup-links.ps1` (junction + hook commit). Worktree chỉ tạo bằng
-`python .Agent/scripts/wt.py`; trạng thái mọi mục/job: `python .Agent/scripts/status.py`.
-
-Cuối phiên: skill `handoff` (ghi handoff, rà soát issue, ghi đè `STATE.md`).
-
-Spec v2 nằm trong `specs/`; tài liệu nguồn v2 nằm ngoài repo, ở `../Doc_for_v2/`.
+- Phiên chính là **điều phối viên** (Opus): chia job, giao agent con trong `.Agent/agents/`, cập nhật trạng thái job
+  trong `tasks.md`. Chọn model và effort: `.Agent/rules/model-routing.md`.
+- Tạo worktree bằng `python .Agent/scripts/wt.py`, **không** dùng `isolation: "worktree"` khi gọi agent con; đưa đường
+  dẫn tuyệt đối vào lời giao việc. Xem tình hình: `python .Agent/scripts/status.py`.
+- Cấu hình agent chỉ nằm trong `.Agent/`. `.claude` và `.agents` là junction trỏ tới `.Agent`; sau khi clone chạy
+  `.Agent\setup-links.ps1` (junction + hook commit).
+- Cuối phiên: skill `handoff` (ghi handoff, rà soát issue, ghi đè `STATE.md`).
+- Tài liệu nguồn của spec nằm ngoài repo, ở `../Doc_for_v2/`.

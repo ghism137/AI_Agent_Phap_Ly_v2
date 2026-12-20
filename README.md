@@ -42,7 +42,7 @@ trạng hiệu lực, quan hệ sửa đổi/thay thế, đường dẫn nguồn
 
 Hiện trạng trong repo: chỉ có văn bản lĩnh vực **lao động** (`DATA/Lao_Dong`, `DATA/word`) và biểu mẫu lao động
 (`DATA/legal_forms`), đang được đối chiếu lại với chuẩn trên. Hôn nhân và gia đình, đất đai và các văn bản dùng chung
-sẽ được bổ sung khi qua kiểm tra. Các vấn đề dữ liệu đã biết: [`docs/issues.md`](docs/issues.md).
+sẽ được bổ sung khi qua kiểm tra. Các vấn đề dữ liệu đã biết: [epic #1](https://github.com/ghism137/tro-ly-luat-dan-su/issues/1).
 
 ## Kiến trúc
 
@@ -63,7 +63,7 @@ fe/              frontend React + Vite
 DATA/            văn bản luật và biểu mẫu (hiện chỉ lĩnh vực lao động)
 specs/           đặc tả tính năng (spec-kit), mỗi tính năng một thư mục NNN-ten/
 docs/handoffs/   nhật ký bàn giao từng phiên làm việc
-docs/issues.md   sổ vấn đề và nợ kỹ thuật
+docs/plan.md     kế hoạch tổng hợp: quyết định, hạ tầng, ngân sách, lộ trình
 STATE.md         trạng thái hiện tại của dự án
 .specify/        cấu hình spec-kit và constitution
 .Agent/          cấu hình agent lập trình (skills, agents, rules)
@@ -98,4 +98,4 @@ Test offline (không gọi dịch vụ ngoài): `cd be; ..\venv\Scripts\python.e
   năng; `ais/<ngày>-<tên>` cho code sinh từ Google AI Studio, chỉ dùng để tham khảo, không merge thẳng. Chi tiết:
   [`.Agent/rules/branching.md`](.Agent/rules/branching.md).
 - **Bàn giao có liên kết:** cuối mỗi phiên ghi một handoff nối với handoff trước, xử lý từng vấn đề đang mở trong
-  [`docs/issues.md`](docs/issues.md) và cập nhật [`STATE.md`](STATE.md).
+  [GitHub Issues](https://github.com/ghism137/tro-ly-luat-dan-su/issues) và cập nhật [`STATE.md`](STATE.md).
