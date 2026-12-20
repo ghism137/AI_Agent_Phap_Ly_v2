@@ -17,6 +17,8 @@ description: "Task list template for feature implementation"
 
 - **[P]**: Can run in parallel (different files, no dependencies)
 - **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
+- **[role@agent] [state]**: added by the orchestrator when it dispatches the task, e.g. `[code@sonnet] [chạy]`; states
+  `giao`, `chạy`, `review`, `kẹt`; done = `[X]`. See `.Agent/rules/jobs.md`
 - Include exact file paths in descriptions
 
 ## Path Conventions

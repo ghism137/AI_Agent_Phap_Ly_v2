@@ -54,3 +54,5 @@ kientruc.md
 .claude
 .agents
 .worktrees/
+# Khóa ghi worktree (.Agent/scripts/wt.py), chỉ có nghĩa trên máy đó
+.lease

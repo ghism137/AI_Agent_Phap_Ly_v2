@@ -1,0 +1,2 @@
+# Hook git chạy bằng sh: giữ LF trên mọi máy
+.Agent/hooks/* text eol=lf
