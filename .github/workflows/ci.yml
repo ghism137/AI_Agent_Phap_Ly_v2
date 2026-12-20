@@ -1,0 +1,30 @@
+# R-gate (.Agent/rules/branching.md): mọi PR vào main phải qua job này (check bắt buộc trong branch protection).
+# Chỉ test offline: không gọi API trả phí, không cần Qdrant/GPU. Test cần dịch vụ thật thì skip khi thiếu dịch vụ
+# và chạy trên VM theo lịch, không ở đây.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # torch / FlagEmbedding / scikit-learn chỉ cần cho embedding và rerank thật; test offline không dùng
+      - name: Requirements nhẹ cho CI
+        run: grep -v -E '^(torch|FlagEmbedding|scikit-learn)==' be/requirements.txt > "$RUNNER_TEMP/req-ci.txt"
+      - name: Test offline backend
+        working-directory: be
+        run: uv run --no-project --python 3.14 --with-requirements "$RUNNER_TEMP/req-ci.txt" python -m unittest discover -s tests

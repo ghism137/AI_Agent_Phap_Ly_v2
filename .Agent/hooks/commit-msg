@@ -1,0 +1,24 @@
+#!/bin/sh
+# Commit trên nhánh ide/* phải có trailer Job: và Agent: ở đoạn cuối message (.Agent/rules/jobs.md).
+# Cài: git config core.hooksPath .Agent/hooks   (setup-links.ps1 làm việc này)
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0   # detached (rebase...): bỏ qua
+case "$branch" in ide/*) ;; *) exit 0 ;; esac
+head -n 1 "$1" | grep -q '^Merge ' && exit 0
+
+trailers=$(git interpret-trailers --parse "$1")
+missing=""
+echo "$trailers" | grep -qi '^Job: *[^ ]' || missing="Job"
+echo "$trailers" | grep -qi '^Agent: *[^ ]' || missing="$missing Agent"
+[ -z "$missing" ] && exit 0
+
+cat >&2 <<EOF
+commit-msg: thiếu trailer:$missing (nhánh $branch).
+Thêm vào ĐOẠN CUỐI message, liền nhau, không dòng trống giữa hai dòng:
+
+    Job: T004          (mã job trong tasks.md; việc ngoài spec: chore)
+    Agent: sonnet      (opus | sonnet | haiku | gemini | gpt | human)
+
+Ví dụ: git commit -m "Thêm parser OCR" -m "Job: T004
+Agent: sonnet"
+EOF
+exit 1

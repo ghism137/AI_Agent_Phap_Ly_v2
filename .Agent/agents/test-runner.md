@@ -8,8 +8,8 @@ tools: Read, Grep, Glob, Bash
 
 Bạn chạy test và báo kết quả, không sửa code.
 
-- Test offline backend: trong `be/`, `..\venv\Scripts\python.exe -m unittest discover -s tests` (hoặc `pytest` nếu task
-  chỉ định).
+- Test offline backend (giống CI `.github/workflows/ci.yml`): trong `be/`, `python -m unittest discover -s tests` bằng
+  môi trường có `be/requirements.txt` (hoặc `pytest` nếu task chỉ định). Chạy trong worktree được chỉ định.
 - Frontend: trong `fe/`, `npm run build` và `npm run lint`.
 - **Không** chạy lệnh gọi LLM/API trả phí (`eval.run_eval`, `run_multistep`, `--mode qu_mq`…) trừ khi lời giao việc ghi rõ
   được phép và ngân sách token.

@@ -34,18 +34,13 @@ Dùng để tiết kiệm hạn mức Claude và chạy song song:
 - Task `[P]` độc lập, ít đụng logic pháp lý (script đo, bộ dữ liệu eval, tài liệu).
 - Review lần hai (second opinion) cho plan hoặc diff lớn.
 
-Antigravity đọc cùng skills spec-kit (`.agents/skills` → `.Agent/skills`) và rules (`.Agent/rules`). Mỗi phiên Antigravity
-làm trên worktree riêng trong `.worktrees/`, nhánh `ide/*`, không làm thẳng trên `main`. Code sinh từ **Google AI Studio**
-(không phải Antigravity) đi nhánh `ais/*`: xem `.Agent/rules/branching.md`.
+Antigravity đọc cùng skills spec-kit (`.agents/skills` → `.Agent/skills`) và rules (`.Agent/rules`). Code sinh từ
+**Google AI Studio** (không phải Antigravity) đi nhánh `ais/*`: xem `.Agent/rules/branching.md`.
 
-## 4. Worktree
+## 4. Giao job, worktree, theo dõi
 
-```powershell
-git worktree add .worktrees/002-ingestion-v2 -b ide/002-ingestion-v2 main   # tạo
-git worktree remove .worktrees/002-ingestion-v2                             # dọn khi PR đã merge
-```
-
-`.worktrees/` nằm trong `.gitignore`. Không đặt worktree trong `.Agent/`. Luồng PR đầy đủ: `.Agent/rules/branching.md` mục 4.
+Bảng trên là **mặc định**; khi giao từng job, điều phối viên chọn loại/agent cụ thể và ghi vào `tasks.md`. Cách giao, khóa
+worktree, worktree con cho job song song hoặc công cụ ngoài Claude Code, theo dõi bằng `status.py`: `.Agent/rules/jobs.md`.
 
 ## 5. Lời gọi LLM trong ứng dụng (khác với agent lập trình)
 

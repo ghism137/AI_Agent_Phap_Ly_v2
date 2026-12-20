@@ -166,6 +166,11 @@ Every task MUST strictly follow this format:
    - User Story phases: MUST have story label
    - Polish phase: NO story label
 5. **Description**: Clear action with exact file path
+6. **Assignment tags (this project)**: do NOT add them when generating. The orchestrator adds them when it dispatches a
+   task, right after the story label: `[role@agent]` (role: plan, search, think, code, test, review; agent: opus,
+   sonnet, haiku, gemini, gpt, human) and one state tag `[giao]`, `[chạy]`, `[review]` or `[kẹt]`. Done = `[X]` checkbox,
+   state tag removed. Example: `- [ ] T012 [P] [US1] [code@sonnet] [chạy] Create User model in src/models/user.py`.
+   Rules and tooling: `.Agent/rules/jobs.md`, `.Agent/scripts/status.py`.
 
 **Examples**:
 

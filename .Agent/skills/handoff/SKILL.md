@@ -13,7 +13,7 @@ Ba nơi, ba vai trò. Không trộn:
 | `docs/handoffs/YYYY-MM-DD-NN-slug.md` | Nhật ký: phiên này đã làm gì | Tạo mới mỗi phiên; **không sửa handoff cũ** |
 | **GitHub Issues** (`ghism137/tro-ly-luat-dan-su`) | Sổ vấn đề và nợ kỹ thuật (nơi chính) | `gh issue create/comment/close/edit` |
 | `docs/issues.md` | Bảng đổi mã `ISS-NNN → #N`; issue cũ **chưa** chuyển lên GitHub | Sửa tại chỗ cho dòng chưa chuyển; khi chuyển thì xóa dòng, thêm vào bảng đổi mã |
-| `STATE.md` | Ảnh chụp hiện tại, tối đa ~1 trang | Ghi đè toàn bộ |
+| `STATE.md` | Ảnh chụp hiện tại: tóm tắt ở đầu, chi tiết bằng link | Ghi đè phần viết tay; khối số liệu do `status.py` sinh |
 
 Vấn đề và nợ **không bao giờ** chỉ nằm trong văn bản handoff: phải là một issue GitHub (`#N`) hoặc, nếu chưa chuyển,
 một dòng `ISS-NNN` trong `docs/issues.md`. Vấn đề **mới** luôn tạo trên GitHub, không thêm `ISS-NNN` mới.
@@ -34,7 +34,8 @@ Báo cáo, không sửa file:
 ## Chế độ viết (mặc định)
 
 ### Bước 1: thu thập (không đoán)
-- `git status`, `git log --oneline` từ commit ghi trong handoff trước; `git branch -a`, `git worktree list`.
+- `git status`, `git log --oneline` từ commit ghi trong handoff trước; `python .Agent/scripts/status.py` (mục, worktree,
+  job, agent, PR, CI, cảnh báo). Mọi dòng Cảnh báo phải được xử lý hoặc ghi thành issue ở bước 2.
 - Đọc `STATE.md`, handoff mới nhất, `docs/issues.md`.
 - `gh issue list --repo ghism137/tro-ly-luat-dan-su --state open --limit 200 --json number,title,labels`; issue đóng
   từ handoff trước: `gh issue list --state closed --search "closed:>=YYYY-MM-DD"`.
@@ -68,8 +69,14 @@ Luật chống dồn nợ:
 - Mục "Việc tiếp theo": 1–3 việc, mỗi việc có điểm bắt đầu cụ thể (lệnh, file, task ID).
 
 ### Bước 4: ghi đè `STATE.md`
-Theo khung hiện có của `STATE.md`: vị trí (repo, nhánh, worktree, feature spec-kit), đang làm/tiếp theo, chờ quyết định,
-issue P0 đang mở, môi trường, 5 handoff gần nhất. Không chép lại nội dung handoff; link tới nó.
+Giữ khung hiện có, theo thứ tự (người duyệt đọc phần đầu trong một màn hình; agent đọc cả file):
+1. Dòng cập nhật + link handoff mới nhất.
+2. **Tóm tắt**: tối đa 4 gạch đầu dòng (pha, vừa xong, tiếp theo, rủi ro chính), mỗi dòng một câu, có `#N`.
+3. **Cần chủ dự án quyết**: bảng `#N | câu hỏi`, chỉ issue thật sự chờ người quyết.
+4. Khối `<!-- status:begin -->…<!-- status:end -->`: chạy `python .Agent/scripts/status.py --write`, không sửa tay.
+5. **Đi sâu**: bảng link (handoff gần nhất, issue, plan, rules). Chi tiết, lý do, số đo nằm ở handoff hoặc file ghi chép;
+   STATE.md chỉ link tới, không chép lại.
+6. **Chi tiết cho agent**: môi trường, feature spec-kit đang chọn, nhánh `ais/*` chờ thu hoạch.
 
 ### Bước 5: kiểm và báo
 - Chạy lại chế độ `check` trong đầu: chuỗi `prev` liền, STATE trỏ đúng handoff mới.

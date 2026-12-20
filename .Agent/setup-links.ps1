@@ -1,4 +1,4 @@
-# Tạo lại junction để Claude Code (.claude) và Antigravity (.agents) cùng đọc .Agent/.
+﻿# Tạo lại junction để Claude Code (.claude) và Antigravity (.agents) cùng đọc .Agent/.
 # Chạy một lần sau khi clone:  powershell -ExecutionPolicy Bypass -File .Agent\setup-links.ps1
 $root = Split-Path -Parent $PSScriptRoot
 $target = Join-Path $root '.Agent'
@@ -13,3 +13,6 @@ foreach ($name in '.claude', '.agents') {
     Write-Output "$name -> .Agent"
 }
 New-Item -ItemType Directory -Force (Join-Path $root '.worktrees') | Out-Null
+# Hook commit-msg (trailer Job:/Agent: trên nhánh ide/*): .Agent/rules/jobs.md
+git -C $root config core.hooksPath .Agent/hooks
+Write-Output 'core.hooksPath -> .Agent/hooks'
