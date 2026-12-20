@@ -4,7 +4,7 @@
 
 | Remote | Repo | Vai trò |
 |---|---|---|
-| `origin` | `github.com/ghism137/AI_Agent_Phap_Ly_v2` (public) | Repo làm việc v2 |
+| `origin` | `github.com/ghism137/tro-ly-luat-dan-su` (public) | Repo làm việc v2 |
 | `v1` | `github.com/ghism137/AI_Agent_Phap_Ly` | Lưu trữ v1, **chỉ đọc**; không đẩy gì lên |
 
 Repo v2 giữ nguyên lịch sử v1 (tách từ commit `5cb989b`), nên mọi nhánh có chung gốc và so sánh được bằng `git diff`.
