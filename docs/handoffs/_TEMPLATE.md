@@ -22,10 +22,10 @@ author: Claude Code (Opus/Sonnet) | Antigravity | <người>
 
 Không chạy được / chưa chạy: <ghi rõ, hoặc "không có">.
 
-## 4. Rà soát issue (mọi issue open/scheduled phải có một dòng)
+## 4. Rà soát issue (mọi issue open/scheduled trên GitHub và trong docs/issues.md phải có một dòng)
 | ID | Hành động | Ghi chú |
 |---|---|---|
-| ISS-000 | closed / scheduled → specs/NNN Txxx / carried (Giữ n) / accepted / touched / opened | <lý do, bằng chứng> |
+| #N hoặc ISS-000 | closed / scheduled → specs/NNN Txxx / carried (Giữ n) / accepted / touched / opened | <lý do, bằng chứng> |
 
 ## 5. Quyết định mới
 - <quyết định> (ai quyết, vì sao). "Không có" nếu không có.
