@@ -4,7 +4,9 @@
 GitHub chỉ còn một dòng đổi mã ở cuối file này; mọi cập nhật, thảo luận, đóng/mở làm trên GitHub. Các dòng còn trong
 bảng "Đang mở" chưa được chuyển (đang chờ thảo luận) và vẫn theo quy trình của skill `handoff`.
 
-- **Mức** (label `P1`/`P2`/`P3`): P1 chặn MVP hoặc sai pháp lý · P2 ảnh hưởng chất lượng/số đo · P3 nhỏ, dọn dẹp.
+- **Mức** (label và trường Priority trên Project "Trợ lý luật dân sự"): `P0` chặn MVP hoặc sai pháp lý · `P1` ảnh hưởng
+  chất lượng/số đo · `P2` nhỏ, dọn dẹp. (Thang cũ P1/P2/P3 đổi thành P0/P1/P2 ngày 20/12/2026. Khác với ưu tiên văn bản
+  P0–P2 trong chuẩn crawl và ưu tiên user story trong spec.)
 - **Loại** (label): `data` · `code` · `decision` · `env` · `process` · `legacy` (cột Loại `v1` ở dưới tương ứng `legacy`).
 - **Trạng thái:** `open` · `scheduled` (đã thành task trong spec) · `accepted` (quyết không sửa, có lý do) · `closed`.
 - **Giữ:** số handoff liên tiếp issue bị `carried` mà không có tiến triển. **Giữ ≥ 3: phải `scheduled` hoặc `accepted`**
@@ -14,24 +16,24 @@ bảng "Đang mở" chưa được chuyển (đang chờ thảo luận) và vẫ
 
 | ID | Mức | Loại | Vấn đề | Spec | Mở ở | Xem lần cuối | Giữ | Trạng thái | Hướng xử lý |
 |---|---|---|---|---|---|---|---|---|---|
-| ISS-004 | P1 | decision | Rerank CPU 80–100 s/câu: rà soát từng điều khoản hợp đồng vượt xa mục tiêu 2 phút | 007 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chọn: GPU thuê (`RERANK_URL`), reranker qua API, hoặc bỏ rerank ở bước rà soát |
-| ISS-005 | P2 | decision | File gốc docx/pdf lưu trong git, Git LFS hay ngoài repo? (repo nay public) | 001 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 001 |
-| ISS-006 | P2 | decision | Router miền: bỏ lọc cứng hay lọc mềm bằng điểm cộng? | 002 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 002 |
-| ISS-007 | P2 | decision | Kiểm tra entailment cho khẳng định có số liệu: làm trong v2 hay để sau? | 004 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 004 |
-| ISS-008 | P3 | decision | TTL phiên tài liệu bao lâu; lưu trong tiến trình hay Redis? | 005 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 005 |
-| ISS-009 | P3 | decision | Tra cứu web: dịch vụ search lọc domain nào, hay API vbpl.vn? | 008 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
-| ISS-010 | P3 | decision | OCR: mặc định VLM qua API (model nào) hay OCR cục bộ? | 009 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
-| ISS-011 | P3 | decision | Store user memory (SQLite/Postgres); có cần nhiều người dùng? | 010 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
-| ISS-012 | P2 | decision | Repo ngoài (thư mục cha `AI_Agent_Luật_Lao_Động`) có 606 file đã xóa chưa commit | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chủ dự án quyết: commit việc xóa, khôi phục, hay bỏ repo ngoài |
-| ISS-013 | P2 | env | Môi trường chạy chưa dựng: venv Python 3.12, `npm install` trong `fe/`, Docker daemon tắt, Qdrant/index, `be/.env` | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Làm khi spec 001–003 ổn định |
-| ISS-014 | P2 | v1 | `TOOLS_V2`: số tháng BHTN + đã nhận trợ cấp > số tháng làm việc → rule ném `ValueError` thay vì hỏi lại | 006 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Kiểm còn tái hiện trên `main` không; nếu còn, thành task spec 006 |
-| ISS-015 | P1 | v1 | D43 bật mặc định trước khi đo: câu ngoài phạm vi có thể nhận "nội dung gần nhất" thay vì từ chối (vi phạm nguyên tắc I) | 004 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đo bằng harness spec 003; xử lý trong spec 004 |
-| ISS-016 | P3 | v1 | QU: Q1 không nhận viết tắt "BLLĐ"/"BLDS" không kèm năm; Q2 chưa xử lý phủ định | 002 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đưa vào bộ câu eval spec 003 trước khi sửa |
-| ISS-017 | P3 | v1 | HF02, HF06 không còn là held-out độc lập (đã xem trước khi sửa) | 003 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Spec 003: tách lại bộ held-out |
-| ISS-018 | P2 | v1 | `legal_chunks_hybrid` dựng xong 26/10 nhưng chưa đo lượt nào; ColBERT (phương án B) chưa làm | 003 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đo trong harness spec 003 trước khi quyết |
-| ISS-019 | P3 | process | `AGENTS.md` vẫn mô tả v1: tham chiếu `docs/` (bị ignore, không có trong repo), `mainV3`, tag/bundle v1 | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Viết lại cho v2 sau khi spec 001–003 chốt |
-| ISS-020 | P2 | process | Chưa rõ cơ chế Google AI Studio đẩy lên GitHub (chọn được nhánh? tạo repo riêng?) | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chủ dự án kiểm; cập nhật `.Agent/rules/branching.md` mục 3 |
-| ISS-027 | P2 | code | Đã xóa dữ liệu Dân sự/Tố tụng dân sự chưa kiểm khỏi repo, nhưng `be/rules/dan_su/_common.py` (`LAW_SOURCE`) và `be/legal_tools/citations.py` vẫn ghi nguồn `DATA/Dan_Su/luat/91_2015_QH13_296215.docx`; index Qdrant cũ (nếu khôi phục) vẫn chứa 6 lĩnh vực | 002 | 2026-12-20-02 | 2026-12-20-02 | 0 | open | Khi BLDS được crawl lại vào `chung/`, đổi nguồn theo `doc_id`; không khôi phục index cũ |
+| ISS-004 | P0 | decision | Rerank CPU 80–100 s/câu: rà soát từng điều khoản hợp đồng vượt xa mục tiêu 2 phút | 007 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chọn: GPU thuê (`RERANK_URL`), reranker qua API, hoặc bỏ rerank ở bước rà soát |
+| ISS-005 | P1 | decision | File gốc docx/pdf lưu trong git, Git LFS hay ngoài repo? (repo nay public) | 001 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 001 |
+| ISS-006 | P1 | decision | Router miền: bỏ lọc cứng hay lọc mềm bằng điểm cộng? | 002 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 002 |
+| ISS-007 | P1 | decision | Kiểm tra entailment cho khẳng định có số liệu: làm trong v2 hay để sau? | 004 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 004 |
+| ISS-008 | P2 | decision | TTL phiên tài liệu bao lâu; lưu trong tiến trình hay Redis? | 005 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | `/speckit-clarify` spec 005 |
+| ISS-009 | P2 | decision | Tra cứu web: dịch vụ search lọc domain nào, hay API vbpl.vn? | 008 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
+| ISS-010 | P2 | decision | OCR: mặc định VLM qua API (model nào) hay OCR cục bộ? | 009 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
+| ISS-011 | P2 | decision | Store user memory (SQLite/Postgres); có cần nhiều người dùng? | 010 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Sau MVP |
+| ISS-012 | P1 | decision | Repo ngoài (thư mục cha `AI_Agent_Luật_Lao_Động`) có 606 file đã xóa chưa commit | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chủ dự án quyết: commit việc xóa, khôi phục, hay bỏ repo ngoài |
+| ISS-013 | P1 | env | Môi trường chạy chưa dựng: venv Python 3.12, `npm install` trong `fe/`, Docker daemon tắt, Qdrant/index, `be/.env` | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Làm khi spec 001–003 ổn định |
+| ISS-014 | P1 | v1 | `TOOLS_V2`: số tháng BHTN + đã nhận trợ cấp > số tháng làm việc → rule ném `ValueError` thay vì hỏi lại | 006 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Kiểm còn tái hiện trên `main` không; nếu còn, thành task spec 006 |
+| ISS-015 | P0 | v1 | D43 bật mặc định trước khi đo: câu ngoài phạm vi có thể nhận "nội dung gần nhất" thay vì từ chối (vi phạm nguyên tắc I) | 004 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đo bằng harness spec 003; xử lý trong spec 004 |
+| ISS-016 | P2 | v1 | QU: Q1 không nhận viết tắt "BLLĐ"/"BLDS" không kèm năm; Q2 chưa xử lý phủ định | 002 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đưa vào bộ câu eval spec 003 trước khi sửa |
+| ISS-017 | P2 | v1 | HF02, HF06 không còn là held-out độc lập (đã xem trước khi sửa) | 003 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Spec 003: tách lại bộ held-out |
+| ISS-018 | P1 | v1 | `legal_chunks_hybrid` dựng xong 26/10 nhưng chưa đo lượt nào; ColBERT (phương án B) chưa làm | 003 | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Đo trong harness spec 003 trước khi quyết |
+| ISS-019 | P2 | process | `AGENTS.md` vẫn mô tả v1: tham chiếu `docs/` (bị ignore, không có trong repo), `mainV3`, tag/bundle v1 | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Viết lại cho v2 sau khi spec 001–003 chốt |
+| ISS-020 | P1 | process | Chưa rõ cơ chế Google AI Studio đẩy lên GitHub (chọn được nhánh? tạo repo riêng?) | — | 2026-12-20-01 | 2026-12-20-02 | 0 | open | Chủ dự án kiểm; cập nhật `.Agent/rules/branching.md` mục 3 |
+| ISS-027 | P1 | code | Đã xóa dữ liệu Dân sự/Tố tụng dân sự chưa kiểm khỏi repo, nhưng `be/rules/dan_su/_common.py` (`LAW_SOURCE`) và `be/legal_tools/citations.py` vẫn ghi nguồn `DATA/Dan_Su/luat/91_2015_QH13_296215.docx`; index Qdrant cũ (nếu khôi phục) vẫn chứa 6 lĩnh vực | 002 | 2026-12-20-02 | 2026-12-20-02 | 0 | open | Khi BLDS được crawl lại vào `chung/`, đổi nguồn theo `doc_id`; không khôi phục index cũ |
 
 ## Đã đóng
 
