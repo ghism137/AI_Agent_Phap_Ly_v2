@@ -52,12 +52,12 @@ Cột cuối áp cho dòng `ISS-NNN` chưa chuyển; với issue GitHub dùng l�
 | `carried` | Chưa đụng tới, còn hợp lệ | Không comment. Giữ ≥ 3 → `gh issue edit N --add-label stale` | `Giữ` +1 (chỉ khi ngày handoff khác ngày `Xem lần cuối`), cập nhật `Xem lần cuối`; **ghi lý do** |
 | `accepted` | Quyết định không sửa (rủi ro chấp nhận được) | `gh issue close N --reason "not planned" --comment "<lý do, ai quyết>"` | Trạng thái `accepted`, ghi lý do và ai quyết |
 | `touched` | Có tiến triển nhưng chưa xong | Comment tiến triển; bỏ `stale` | `Giữ` về 0, ghi tiến triển |
-| `opened` | Vấn đề mới trong phiên | `gh issue create` với label mức + loại (+ `spec:NNN`); vấn đề dữ liệu gắn làm sub-issue của issue cha | — |
+| `opened` | Vấn đề mới trong phiên | `gh issue create` với label mức (`P0`/`P1`/`P2`) + loại (+ `spec:NNN`); vấn đề dữ liệu gắn làm sub-issue của issue cha; thêm vào Project #5 "Trợ lý luật dân sự" (`gh project item-add 5 --owner ghism137 --url <issue>`) và đặt trường Priority bằng label mức | — |
 
 Luật chống dồn nợ:
 - `Giữ` ≥ 3 thì **không được** `carried` tiếp: phải `scheduled` hoặc `accepted`. Nếu cần chủ dự án quyết, đưa lên
   STATE.md mục "Chờ chủ dự án quyết" và hỏi trong lời bàn giao.
-- `accepted` cho issue P1 cần chủ dự án đồng ý; agent không tự quyết.
+- `accepted` cho issue P0 cần chủ dự án đồng ý; agent không tự quyết.
 - Issue mới phát hiện trong phiên: tạo trên GitHub (body có "Mở ở handoff YYYY-MM-DD-NN"), ghi `opened #N`.
 - Thao tác trên GitHub (comment, đóng, tạo) là hành động công khai: làm khi người dùng đã cho phép trong phiên.
 
@@ -69,7 +69,7 @@ Luật chống dồn nợ:
 
 ### Bước 4: ghi đè `STATE.md`
 Theo khung hiện có của `STATE.md`: vị trí (repo, nhánh, worktree, feature spec-kit), đang làm/tiếp theo, chờ quyết định,
-issue P1 đang mở, môi trường, 5 handoff gần nhất. Không chép lại nội dung handoff; link tới nó.
+issue P0 đang mở, môi trường, 5 handoff gần nhất. Không chép lại nội dung handoff; link tới nó.
 
 ### Bước 5: kiểm và báo
 - Chạy lại chế độ `check` trong đầu: chuỗi `prev` liền, STATE trỏ đúng handoff mới.

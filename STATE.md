@@ -33,12 +33,12 @@
 | ISS-012 | Xử lý 606 file đã xóa chưa commit ở repo ngoài |
 | ISS-020 | AI Studio đẩy lên GitHub theo cơ chế nào? |
 
-## 4. Issue P1 đang mở
+## 4. Issue P0 đang mở
 
 Dữ liệu lao động (issue cha [#1](https://github.com/ghism137/tro-ly-luat-dan-su/issues/1)): #3 ngày giả, #4 văn bản
 mock, #5 thiếu nguồn, #6 trạng thái verified vô nghĩa, #7 thiếu 17/21 trường metadata, #8 văn bản hết hiệu lực không có
 `valid_to`. Chưa chuyển: ISS-004 (tốc độ rerank), ISS-015 (D43 trả lời thay vì từ chối). GitHub: 10 open (#1, #3–#11);
-`docs/issues.md`: 18 dòng chưa chuyển. 0 quá hạn.
+`docs/issues.md`: 18 dòng chưa chuyển. 0 quá hạn. Board: Project #5 "Trợ lý luật dân sự" (thang ưu tiên P0/P1/P2).
 
 ## 5. Môi trường
 
