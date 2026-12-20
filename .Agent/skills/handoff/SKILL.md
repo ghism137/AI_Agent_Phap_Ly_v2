@@ -39,7 +39,7 @@ Với **mọi** issue `open` hoặc `scheduled`, chọn đúng một hành độ
 |---|---|---|
 | `closed` | Đã sửa và có bằng chứng (commit, test, số đo) | Chuyển dòng xuống mục Đã đóng, ghi commit/handoff đóng |
 | `scheduled → specs/NNN Txxx` | Thành việc cụ thể trong một spec | Trạng thái `scheduled`, cột Hướng xử lý ghi task |
-| `carried` | Chưa đụng tới, còn hợp lệ | `Giữ` +1, cập nhật `Xem lần cuối`; **ghi lý do** |
+| `carried` | Chưa đụng tới, còn hợp lệ | `Giữ` +1 (chỉ khi ngày handoff khác ngày `Xem lần cuối`), cập nhật `Xem lần cuối`; **ghi lý do** |
 | `accepted` | Quyết định không sửa (rủi ro chấp nhận được) | Trạng thái `accepted`, ghi lý do và ai quyết |
 | `touched` | Có tiến triển nhưng chưa xong | `Giữ` về 0, ghi tiến triển |
 

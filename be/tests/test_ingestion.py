@@ -84,6 +84,9 @@ class LegalParserTests(unittest.TestCase):
             "To_Tung_Dan_Su": "van_ban_huong_dan",
             "To_Tung_Hinh_Su": "Thong_Tu",
         }
+        # Only domains whose raw data is still in the repo (non-labour v1 data was removed as unverified).
+        samples = {domain: kind for domain, kind in samples.items() if (DATA_ROOT / domain).is_dir()}
+        self.assertTrue(samples, "No domain folder under DATA/")
         documents = []
         available = discover_documents(DATA_ROOT)
         for domain, expected_type in samples.items():
