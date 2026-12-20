@@ -80,7 +80,7 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
 
 - Spec-driven: `/speckit-specify` → (`/speckit-clarify`) → `/speckit-plan` → `/speckit-tasks` → (`/speckit-analyze`)
   → `/speckit-implement`. Spec nằm trong `specs/NNN-ten/`.
-- Repo `AI_Agent_Phap_Ly_v2`. `main` chỉ chứa code làm qua IDE, có branch protection, chỉ merge qua PR. Mỗi spec làm
+- Repo `tro-ly-luat-dan-su`. `main` chỉ chứa code làm qua IDE, có branch protection, chỉ merge qua PR. Mỗi spec làm
   trên nhánh `ide/NNN-ten` tách từ `main`, worktree đặt trong `.worktrees/` (không đặt trong `.Agent/`).
 - Code do Google AI Studio sinh nằm trên nhánh `ais/<yyyymmdd>-<slug>`, không bao giờ merge thẳng vào `main`; phần dùng
   được chuyển sang nhánh `ide/*` và qua review như code khác. Chi tiết: `.Agent/rules/branching.md`.

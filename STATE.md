@@ -9,7 +9,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Repo | `github.com/ghism137/AI_Agent_Phap_Ly_v2` (public). v1 lưu trữ ở remote `v1` |
+| Repo | `github.com/ghism137/tro-ly-luat-dan-su` (public). v1 lưu trữ ở remote `v1` |
 | Nhánh tích hợp | `main` (chỉ code từ IDE, có branch protection, merge qua PR). Luật: `.Agent/rules/branching.md` |
 | Pha | **Viết spec** (spec-kit): 11 spec nháp, chủ dự án đang sửa. Chưa có code v2 |
 | Feature spec-kit đang chọn | `specs/001-data-contract` (`.specify/feature.json`) |
@@ -19,7 +19,7 @@
 
 ## 2. Đang làm / tiếp theo
 
-1. Chủ dự án chọn tên dự án → đổi README, tên và mô tả repo.
+1. Quyết định cách dùng GitHub Issues cho sổ issue (đề xuất trong phiên).
 2. Thảo luận các issue dữ liệu lao động (ISS-001…003, 021…027), sau đó tạo issue trên GitHub.
 3. Chủ dự án sửa spec nháp, rồi `/speckit-clarify` 001 → 007 (đóng ISS-004…008).
 
@@ -31,7 +31,6 @@
 | ISS-004 | Rerank cho bước rà soát: GPU thuê, API, hay bỏ? |
 | ISS-012 | Xử lý 606 file đã xóa chưa commit ở repo ngoài |
 | ISS-020 | AI Studio đẩy lên GitHub theo cơ chế nào? |
-| — | Tên dự án (đề xuất trong phiên 2026-12-20-02) |
 
 ## 4. Issue P1 đang mở
 

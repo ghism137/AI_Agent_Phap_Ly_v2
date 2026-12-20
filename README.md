@@ -1,4 +1,4 @@
-# Trợ lý pháp lý dân sự (tên tạm)
+# Trợ lý luật dân sự
 
 Trợ lý AI tra cứu, rà soát và soạn hợp đồng theo pháp luật Việt Nam cho ba mảng luật dân sự thường gặp nhất:
 **lao động**, **hôn nhân và gia đình**, **đất đai**. Mỗi khẳng định trong câu trả lời đều gắn với một Điều, Khoản cụ

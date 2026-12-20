@@ -44,6 +44,7 @@ Không chạy: toàn bộ test offline (chưa có venv đủ thư viện, ISS-01
 ## 5. Quyết định mới
 - Bỏ khỏi repo mọi dữ liệu ngoài lĩnh vực lao động vì chưa được kiểm (chủ dự án, 20/12).
 - README giới thiệu dự án như một dự án mới, không dùng từ "nâng cấp", "v2" (chủ dự án, 20/12).
+- Tên dự án: "Trợ lý luật dân sự"; repo đổi thành `ghism137/tro-ly-luat-dan-su` (chủ dự án, 20/12).
 
 ## 6. Việc tiếp theo
 1. Chủ dự án chọn tên dự án → đổi tiêu đề README, tên repo GitHub (`gh repo rename`), mô tả repo.
