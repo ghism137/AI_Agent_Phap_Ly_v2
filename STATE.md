@@ -3,6 +3,7 @@
 > Ảnh chụp hiện tại, **ghi đè** cuối mỗi phiên bằng skill `handoff`. Đã làm gì: `docs/handoffs/` (chuỗi có `prev`).
 > Vấn đề, nợ, câu hỏi chờ quyết: **GitHub Issues** (board Project #5). `docs/issues.md` chỉ còn bảng đổi mã cũ.
 > Không ghi vấn đề vào đây mà không có `#N`.
+> Kế hoạch tổng hợp (hướng đi, quyết định, ngân sách, lộ trình): [docs/plan.md](docs/plan.md).
 
 **Cập nhật:** 2026-12-20 · **Handoff mới nhất:** [2026-12-20-05-system-decisions](docs/handoffs/2026-12-20-05-system-decisions.md)
 

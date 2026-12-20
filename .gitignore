@@ -38,6 +38,7 @@ report/
 docs/*
 !docs/handoffs/
 !docs/issues.md
+!docs/plan.md
 tmp/
 .agents/
 skills-lock.json
