@@ -5,6 +5,10 @@
 2. **`STATE.md`**: đang ở nhánh nào, pha nào, công tắc nào bật, việc gì đang dở, việc gì chờ chủ dự án quyết.
 3. Tài liệu đúng với việc được giao (bản đồ tài liệu ở mục 9).
 
+> **v2 (từ 20/12/2026):** nguyên tắc ở `.specify/memory/constitution.md`, nhánh ở `.Agent/rules/branching.md`, cuối phiên
+> chạy skill `handoff` (`docs/handoffs/`, `docs/issues.md`, `STATE.md`). Phần dưới còn mô tả v1; chỗ nào mâu thuẫn thì
+> constitution và `.Agent/rules/` thắng (ISS-019).
+
 Cuối mỗi việc có thay đổi trạng thái (commit, đo, bật/tắt công tắc, quyết định mới): **cập nhật `STATE.md`** (mục 7).
 
 ---
@@ -173,7 +177,8 @@ nêu ước tính token trước khi chạy; lượt lớn (hồi quy nhiều b�
 
 ## 8. Git, dữ liệu và đánh giá
 
-- **Không push lên remote, không merge vào `mainV3`, không đổi tag `final`** cho tới khi chủ dự án nói rõ. Chỉ commit ở máy.
+- v2: đẩy nhánh `ide/*` lên `origin` và mở PR vào `main` khi chủ dự án cho phép; không đẩy lên remote `v1`; không đổi
+  tag `final`.
 - Mỗi pha một nhánh/tag điểm xuất phát (ví dụ `before-qu`); xong pha thì tag `*-ok` và tạo bundle
   `git bundle create ../backup-<pha>.bundle --all`, nhắc chủ dự án chép ra ổ khác.
 - Không xóa/ghi đè dữ liệu gốc hoặc embedding đã sinh nếu chưa được yêu cầu rõ ràng. Ingest/re-index phải chạy lặp lại

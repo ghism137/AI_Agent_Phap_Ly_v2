@@ -35,7 +35,9 @@ be/embeddings_output/sparse_*.jsonl
 # Không đưa lên git
 baocao/
 report/
-docs/
+docs/*
+!docs/handoffs/
+!docs/issues.md
 tmp/
 .agents/
 skills-lock.json
@@ -47,3 +49,7 @@ kientruc.md
 .env.*
 !.env.example
 *.bundle
+# Agent tooling: .Agent/ is the single source; .claude and .agents are local junctions to it
+.claude
+.agents
+.worktrees/
