@@ -1,10 +1,10 @@
 # STATE.md: trạng thái hiện tại (v2)
 
 > Ảnh chụp hiện tại, **ghi đè** cuối mỗi phiên bằng skill `handoff`. Đã làm gì: `docs/handoffs/` (chuỗi có `prev`).
-> Vấn đề, nợ, câu hỏi chờ quyết: **GitHub Issues** (nơi chính) và các dòng chưa chuyển trong `docs/issues.md`.
-> Không ghi vấn đề vào đây mà không có `#N` hoặc `ISS-NNN`.
+> Vấn đề, nợ, câu hỏi chờ quyết: **GitHub Issues** (board Project #5). `docs/issues.md` chỉ còn bảng đổi mã cũ.
+> Không ghi vấn đề vào đây mà không có `#N`.
 
-**Cập nhật:** 2026-12-20 · **Handoff mới nhất:** [2026-12-20-03-github-issues](docs/handoffs/2026-12-20-03-github-issues.md)
+**Cập nhật:** 2026-12-20 · **Handoff mới nhất:** [2026-12-20-04-migrate-issues](docs/handoffs/2026-12-20-04-migrate-issues.md)
 
 ## 1. Vị trí
 
@@ -21,24 +21,23 @@
 ## 2. Đang làm / tiếp theo
 
 1. Thảo luận các sub-issue dữ liệu lao động của #1 trên GitHub (#3–#11), bắt đầu từ #3 và #8.
-2. Chuyển ISS-004…020, 027 lên GitHub.
-3. Chủ dự án sửa spec nháp, rồi `/speckit-clarify` 001 → 007 (đóng ISS-004…008).
+2. Chốt các câu hỏi thiết kế của spec MVP (#14: #16–#19), rồi `/speckit-clarify` 001 → 007.
+3. Chủ dự án sửa spec nháp.
 
 ## 3. Chờ chủ dự án quyết
 
 | Issue | Câu hỏi |
 |---|---|
 | #3 | Nguồn metadata thật (ngày ban hành, hiệu lực, link) của 61 văn bản lao động ở đâu? |
-| ISS-004 | Rerank cho bước rà soát: GPU thuê, API, hay bỏ? |
-| ISS-012 | Xử lý 606 file đã xóa chưa commit ở repo ngoài |
-| ISS-020 | AI Studio đẩy lên GitHub theo cơ chế nào? |
+| #16 | Rerank cho bước rà soát: GPU thuê, API, hay bỏ? |
+| #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha |
+| #32 | AI Studio đẩy lên GitHub theo cơ chế nào? |
 
 ## 4. Issue P0 đang mở
 
-Dữ liệu lao động (issue cha [#1](https://github.com/ghism137/tro-ly-luat-dan-su/issues/1)): #3 ngày giả, #4 văn bản
-mock, #5 thiếu nguồn, #6 trạng thái verified vô nghĩa, #7 thiếu 17/21 trường metadata, #8 văn bản hết hiệu lực không có
-`valid_to`. Chưa chuyển: ISS-004 (tốc độ rerank), ISS-015 (D43 trả lời thay vì từ chối). GitHub: 10 open (#1, #3–#11);
-`docs/issues.md`: 18 dòng chưa chuyển. 0 quá hạn. Board: Project #5 "Trợ lý luật dân sự" (thang ưu tiên P0/P1/P2).
+Dữ liệu lao động (#1): #3 ngày giả, #4 văn bản mock, #5 thiếu nguồn, #6 trạng thái verified vô nghĩa, #7 thiếu 17/21
+trường metadata, #8 văn bản hết hiệu lực không có `valid_to`. Khác: #14 câu hỏi thiết kế, #16 tốc độ rerank, #27 câu
+ngoài phạm vi không bị từ chối. GitHub: 30 issue open, 0 quá hạn; board: Project #5 "Trợ lý luật dân sự".
 
 ## 5. Môi trường
 
@@ -54,6 +53,7 @@ mock, #5 thiếu nguồn, #6 trạng thái verified vô nghĩa, #7 thiếu 17/21
 
 ## 6. Handoff gần nhất
 
+- [2026-12-20-04](docs/handoffs/2026-12-20-04-migrate-issues.md): chuyển toàn bộ sổ issue lên GitHub, đổi thang ưu tiên
 - [2026-12-20-03](docs/handoffs/2026-12-20-03-github-issues.md): tên dự án, chuyển sổ issue dữ liệu lên GitHub
 - [2026-12-20-02](docs/handoffs/2026-12-20-02-fresh-identity-data-audit.md): README mới, bỏ dữ liệu chưa kiểm, đo dữ liệu lao động theo file 4
 - [2026-12-20-01](docs/handoffs/2026-12-20-01-v2-setup.md): dựng khung v2 (spec-kit, agent, nhánh, handoff, repo mới)
