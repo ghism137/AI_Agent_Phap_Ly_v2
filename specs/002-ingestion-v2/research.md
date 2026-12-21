@@ -85,8 +85,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R10. Nơi để dữ liệu (#17, chủ dự án chốt 2026-12-21: ngoài repo)
 
 - **Quyết định**: toàn bộ `DATA_v2/` (danh mục, inbox, `_work`, file đã đặt tên trong `{domain}/{doc_type}/`, `.meta.json`,
-  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`) nằm ngoài repo, cạnh thư mục repo. Code tìm qua biến
-  `DATA_V2_ROOT`; không đặt thì dùng `<gốc repo>/../DATA_v2`; không thấy thư mục thì dừng với lỗi rõ ràng. `.gitignore`
+  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`) nằm ngoài repo, trong `Data/DATA_v2` cạnh repo (cùng thư mục `Data/` với dữ liệu cũ `Data/DATA`, PR #50). Code
+  tìm qua `be/data_paths.py` (`DATA_ROOT`, `DATA_V2_ROOT`); không thấy thư mục thì dừng với lỗi rõ ràng. `.gitignore`
   chặn `/DATA_v2/` để không ai tạo lại trong repo. Test chỉ dùng cây `DATA_v2` tạm sinh trong test.
 - **Lý do**: repo public không chứa văn bản và dữ liệu chưa duyệt; dữ liệu không phình lịch sử git.
 - **Hệ quả**: lịch sử thay đổi của danh mục và manifest không nằm trong git của repo. Muốn có lịch sử thì `git init` riêng

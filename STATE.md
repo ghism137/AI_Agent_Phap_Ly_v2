@@ -68,5 +68,5 @@ Không có.
 | Docker / Qdrant | Docker cài, daemon tắt; chưa có index trên máy |
 | `be/.env` | Chưa tạo |
 | GPU | Máy dev không có; dùng VM GPU trên GCP (#35) |
-| Dữ liệu trong repo | Cũ: chỉ lao động `DATA/Lao_Dong`, `DATA/word`, `DATA/legal_forms` (165 file). Mới: `DATA_v2/` **ngoài repo**, cạnh thư mục repo (#17): `catalog.csv` (56 văn bản, chưa tải), `members.csv` |
+| Dữ liệu | **Ngoài repo**, thư mục `Data/` cạnh repo (#17, `be/data_paths.py`, biến `DATA_ROOT`). Cũ `Data/DATA`: chỉ lao động `Lao_Dong`, `word`, `legal_forms` (165 file). Mới `Data/DATA_v2`: `catalog.csv` (56 văn bản, chưa tải), `members.csv` |
 | Công cụ agent | spec-kit 1.5.2.dev0, gh đã đăng nhập; `.claude`/`.agents` là junction → `.Agent`; hook: `core.hooksPath=.Agent/hooks` |

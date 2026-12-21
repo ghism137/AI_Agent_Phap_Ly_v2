@@ -6,7 +6,7 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 ## 1. Thư mục
 
 ```text
-<thư mục chứa repo>/DATA_v2/         # ngoài repo, biến DATA_V2_ROOT (research R10)
+Data/DATA_v2/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
 ├── catalog.csv, members.csv              # người ghi (spec 001 FR-009, FR-019)
 ├── contract_requirements.json            # chủ dự án duyệt (User Story 4)
 ├── manifest.jsonl, relations.jsonl       # chỉ B5 ghi

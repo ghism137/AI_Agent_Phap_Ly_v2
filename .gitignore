@@ -30,7 +30,7 @@ be/eval/results/*
 
 # Full third-party pages fetched only to find template links (not redistributed); templates live in extra/original and DATA/word/extra
 DATA/legal_forms/extra/raw/
-# Dữ liệu v2 nằm ngoài repo, cạnh thư mục repo (#17, spec 002 research R10); không tạo lại trong repo
+# Dữ liệu v2 nằm ngoài repo, trong Data/DATA_v2 cạnh repo (#17, be/data_paths.py); không tạo lại trong repo
 /DATA_v2/
 be/embeddings_output/sparse_*.jsonl
 

@@ -18,7 +18,7 @@ Chuẩn gốc: `specs/001-data-contract/contracts/` (schema), `specs/001-data-co
 - **Chỉ ghi** `DATA_v2/_work/{id}/proposed.meta.json` và `DATA_v2/_work/{id}/proposed.relations.jsonl`.
 - **Không** sửa `_inbox/`, `catalog.csv`, file trong thư mục lĩnh vực, `.meta.json`, `manifest.jsonl`, `relations.jsonl`,
   code, spec. Không commit (`_work/` bị gitignore). Không gọi API model, không tải gì từ mạng.
-- `DATA_v2/` nằm **ngoài repo**, cạnh thư mục repo (hoặc ở đường dẫn trong biến `DATA_V2_ROOT`). Mọi đường dẫn
+- `DATA_v2/` nằm **ngoài repo**, trong thư mục `Data/` cạnh repo (`Data/DATA_v2/`; biến `DATA_V2_ROOT` hoặc `DATA_ROOT` đổi được). Mọi đường dẫn
   `DATA_v2/…` trong skill này tính từ đó. Không tự tạo worktree; không cần worktree vì không sửa file nào của repo.
 
 ## 1. Chọn văn bản

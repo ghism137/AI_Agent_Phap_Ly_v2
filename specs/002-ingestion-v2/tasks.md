@@ -26,7 +26,7 @@ US3 (chunk sạch, P2), US4 (`contract_types`, P2).
 
 - [ ] T001 Thêm `jsonschema` (kèm `referencing`) và `pypdf` vào `be/requirements.txt`, ghim phiên bản theo quy ước ghi ở đầu file (bản đã phát hành ≥ 2 tuần); kiểm bước lọc requirements trong `.github/workflows/ci.yml` không loại hai gói này (research R5, R8)
 - [ ] T002 [P] Kiểm `.gitignore` chặn `/DATA_v2/` (dữ liệu nằm ngoài repo, research R10) và không có file nào của `DATA_v2/` trong `git ls-files`; thêm vào `be/tests/test_intake_common.py` một test báo lỗi khi `git ls-files DATA_v2` khác rỗng (bỏ qua khi không có git)
-- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: gốc dữ liệu từ biến `DATA_V2_ROOT` (mặc định `<gốc repo>/../DATA_v2`; không có thư mục thì lỗi rõ ràng), hàm trả đường dẫn `_inbox/{id}`, `_work/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
+- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: gốc dữ liệu lấy từ `v2_data_dir()` của `be/data_paths.py` (đã có, PR #50; không có thư mục thì lỗi rõ ràng qua `require_dir`), hàm trả đường dẫn `_inbox/{id}`, `_work/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
 
 ---
 

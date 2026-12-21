@@ -14,7 +14,7 @@ chuẩn dữ liệu và schema: spec 001.
 ## Quy trình từ file tải tay tới manifest (chủ dự án chốt 2026-12-21)
 
 Văn bản được **tải tay** (các cổng chính thống chặn tải tự động). Người tải chỉ làm việc với `DATA_v2/catalog.csv` và
-`DATA_v2/_inbox/{id}/` (`id` = mã dòng trong danh mục). `DATA_v2/` nằm ngoài repo, cạnh thư mục repo (biến `DATA_V2_ROOT`; spec 001, Assumptions). Mọi bước sau đó tự động, trừ bước duyệt:
+`DATA_v2/_inbox/{id}/` (`id` = mã dòng trong danh mục). `DATA_v2/` nằm ngoài repo, trong `Data/DATA_v2` cạnh repo (`be/data_paths.py`; spec 001, Assumptions). Mọi bước sau đó tự động, trừ bước duyệt:
 
 | Bước | Ai | Việc | Ra |
 |---|---|---|---|
