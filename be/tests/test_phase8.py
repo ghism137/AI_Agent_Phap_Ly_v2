@@ -222,7 +222,7 @@ class Phase8Tests(unittest.TestCase):
     def test_existing_law_sets_never_enter_form_branch(self):
         from eval.run_forms import misused
         report = misused()
-        self.assertEqual(report["questions"], 139)
+        self.assertEqual(report["questions"], 111)
         self.assertEqual(report["caught"], [])
 
     def test_docx_nested_table_merge_and_paragraph_order(self):

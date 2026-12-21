@@ -9,13 +9,16 @@ thể của văn bản còn hiệu lực tại thời điểm được hỏi.
 
 ## Dự án giải quyết việc gì
 
-| Việc | Người dùng nhận được |
-|---|---|
-| Tra cứu có căn cứ | Câu trả lời kèm trích dẫn nguyên văn Điều/Khoản; không có căn cứ thì nói rõ, không đoán |
-| Rà soát hợp đồng | Tải hợp đồng lên, hệ thống đối chiếu từng điều khoản với quy định bắt buộc, chỉ ra điều khoản thiếu, trái luật hoặc bất lợi |
-| Kiểm tra số liệu | Lương tối thiểu, thời gian thử việc, trợ cấp, phạt vi phạm... được tính bằng code, không để mô hình ngôn ngữ tự tính |
-| Tra theo thời điểm | Áp đúng văn bản có hiệu lực vào ngày ký hợp đồng hoặc ngày xảy ra sự việc |
-| Soạn hợp đồng | Dựng hợp đồng từ mẫu chính thức và dữ kiện người dùng cung cấp, kèm căn cứ cho từng điều khoản |
+- **Tra cứu có căn cứ** (đang chạy): trả lời kèm trích dẫn nguyên văn Điều/Khoản; không có căn cứ thì nói rõ, không đoán.
+- **Câu hỏi tính tiền** (đang chạy, chưa tính tự động): hệ thống trả điều luật và công thức kèm trích dẫn, rồi thêm một câu
+  cố định do code viết: người dùng tự áp số liệu của mình vào công thức. Mô hình ngôn ngữ không được tự tính ra số tiền.
+- **Kiểm tra số liệu** (đặc tả [`specs/006-numeric-check`](specs/006-numeric-check/spec.md)): đối chiếu con số trong
+  hợp đồng với quy định bắt buộc (lương tối thiểu, thời gian thử việc, trợ cấp, phạt vi phạm...).
+- **Rà soát hợp đồng** (đặc tả): tải hợp đồng lên, đối chiếu từng điều khoản với quy định bắt buộc, chỉ ra điều khoản
+  thiếu, trái luật hoặc bất lợi.
+- **Tra theo thời điểm** (đặc tả): áp đúng văn bản có hiệu lực vào ngày ký hợp đồng hoặc ngày xảy ra sự việc.
+- **Soạn hợp đồng** (đặc tả): dựng hợp đồng từ mẫu chính thức và dữ kiện người dùng cung cấp, kèm căn cứ cho từng
+  điều khoản.
 
 Phạm vi ưu tiên: hợp đồng lao động trước, sau đó thỏa thuận tài sản vợ chồng và các hợp đồng về quyền sử dụng đất.
 Các văn bản thuộc mảng khác (Bộ luật Dân sự, Tố tụng dân sự, công chứng, thuế, nhà ở) chỉ được đưa vào khi chúng cần cho
@@ -24,7 +27,7 @@ ba lĩnh vực trên.
 ## Nguyên tắc thiết kế
 
 1. **Mọi khẳng định có căn cứ.** Trích dẫn do code dựng từ mã đoạn luật, không do mô hình tự viết ra.
-2. **Mô hình trích xuất, code tính toán.** Phép tính pháp lý dùng rule viết bằng code, số học `Decimal`.
+2. **Mô hình không tự tính.** Con số trong câu trả lời phải đến từ đoạn luật được truy xuất hoặc từ câu người dùng hỏi; việc tính toán tự động chỉ vào hệ thống khi có đặc tả và bộ đo riêng (bộ tính v1 đã gỡ, #52).
 3. **Đúng thời điểm.** Mỗi đoạn luật có `valid_from`/`valid_to`; truy vấn lọc theo ngày áp dụng.
 4. **Không sửa nguyên văn luật.** Chuẩn hóa ký tự làm ở bước xử lý, file gốc giữ nguyên.
 5. **Dữ liệu sai thì chặn.** Văn bản thiếu nguồn chính thức hoặc metadata hiệu lực không được đưa vào hệ thống.
@@ -50,7 +53,6 @@ sẽ được bổ sung khi qua kiểm tra. Các vấn đề dữ liệu đã bi
 ```
 Trình duyệt (React, fe/) ── SSE ──► FastAPI (be/api) ──► Agent LangGraph (be/agent)
                                         │
-        Rule engine (be/rules, be/legal_tools) ◄──┤   phép tính pháp lý bằng code
         Truy xuất (be/retrieval): Qdrant + BGE-M3 + reranker ◄──┤
         Validator (be/validator): số liệu, tên văn bản, Điều/Khoản ◄──┤
         LLM qua API tương thích OpenAI ◄──┘
@@ -59,7 +61,7 @@ Trình duyệt (React, fe/) ── SSE ──► FastAPI (be/api) ──► Agen
 ## Cấu trúc repo
 
 ```
-be/              backend Python: agent, API, truy xuất, rule, validator, ingestion, eval, test
+be/              backend Python: agent, API, truy xuất, validator, ingestion, eval, test
 fe/              frontend React + Vite
 specs/           đặc tả tính năng (spec-kit), mỗi tính năng một thư mục NNN-ten/
 docs/handoffs/   nhật ký bàn giao từng phiên làm việc

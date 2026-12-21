@@ -155,7 +155,6 @@ export function ChatWindow({
                     message={msg}
                     onRetry={isLastAi && msg.error ? onRetryLastMessage : undefined}
                     isLastAiMessage={isLastAi}
-                    onSubmitFacts={isLastAi ? onSendMessage : undefined}
                   />
                 )
               })}

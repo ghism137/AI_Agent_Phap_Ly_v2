@@ -46,13 +46,13 @@ def timed(events: list, name: str, function, details=None):
 
 def llm_details(args, kwargs):
     props = kwargs["schema"].get("properties", {})
-    kind = "answer" if "evidence" in props else "plan" if "steps" in props else "rewrite" if "standalone" in props else "tool"
+    kind = "answer" if "evidence" in props else "plan" if "steps" in props else "rewrite" if "standalone" in props else "other"
     return {"kind": kind}
 
 
 def compact(result: dict) -> dict:
     keys = ("status", "answer", "citations", "validation", "final_validation", "steps", "parts", "plan",
-            "dropped_evidence", "pre_validation_answer", "context_chunk_ids", "tool_route")
+            "dropped_evidence", "pre_validation_answer", "context_chunk_ids")
     return {k: result[k] for k in keys if k in result}
 
 
@@ -90,7 +90,7 @@ def trace(args, report: dict) -> None:
         return top20, top5
 
     p.retriever.search = search
-    for name in ("answer_with_rag", "answer_with_tool"):
+    for name in ("answer_with_rag",):
         original = getattr(p, name)
 
         def capture(*a, _name=name, _original=original, **kw):

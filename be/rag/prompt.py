@@ -9,6 +9,11 @@ from rag.doc_names import display_name
 from rag.system_instruction import SYSTEM_INSTRUCTION  # re-exported: callers import it from here
 
 INSUFFICIENT = "Không tìm thấy đủ thông tin trong dữ liệu để trả lời câu hỏi này."
+# Câu hỏi tính tiền: chưa có bộ tính tự động. Code (không phải LLM) nối câu này vào cuối câu trả lời có trích dẫn.
+CALC_NOTICE = ("Hệ thống chưa hỗ trợ tính tự động: hãy áp số liệu của bạn vào công thức theo điều luật trích dẫn "
+               "ở trên.")
+CALC_INSTRUCTION = ("Câu hỏi yêu cầu tính toán. Chỉ nêu điều luật, công thức hoặc cách tính trong retrieved_context. "
+                    "KHÔNG tự tính ra con số cụ thể và KHÔNG thay số của người dùng vào công thức.")
 
 RESPONSE_SCHEMA = {
     "type": "object",
@@ -81,7 +86,7 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def build_prompt(query: str, top_5: list[dict[str, Any]]) -> tuple[str, dict[str, dict]]:
+def build_prompt(query: str, top_5: list[dict[str, Any]], calculation: bool = False) -> tuple[str, dict[str, dict]]:
     """Only cite candidates with document name, article and an actual source locator."""
     sources: dict[str, dict] = {}
     for result in top_5[:5]:
@@ -102,8 +107,10 @@ def build_prompt(query: str, top_5: list[dict[str, Any]]) -> tuple[str, dict[str
             "point": metadata.get("point"), "source": source,
             "status": metadata.get("status"), "effective_date": metadata.get("effective_date"),
         }
-    prompt = json.dumps({"question": query, "retrieved_context": list(sources.values())},
-                        ensure_ascii=False)
+    payload: dict[str, Any] = {"question": query, "retrieved_context": list(sources.values())}
+    if calculation:
+        payload["instruction"] = CALC_INSTRUCTION
+    prompt = json.dumps(payload, ensure_ascii=False)
     return prompt, sources
 
 

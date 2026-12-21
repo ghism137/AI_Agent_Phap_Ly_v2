@@ -6,11 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from legal_tools.render import render_outcome
-from legal_tools.runner import run_tool
-from legal_tools.specs import tool_specs
 from rag.reflection import EVIDENCE_HEADER
-from validator.checks import check, doc_mentions, unknown_articles, validate_rag, validate_tool
+from validator.checks import check, doc_mentions, unknown_articles, validate_rag
 from validator.numbers import references
 
 ART35 = ("Điều 35. Quyền đơn phương chấm dứt hợp đồng lao động của người lao động\n1. Người lao động có quyền đơn phương "
@@ -110,33 +107,6 @@ class AllowsTests(unittest.TestCase):
         out = rag("Phải báo trước ít nhất 45 ngày.", sources=sources)
         self.assertEqual(out["status"], "answered")
         self.assertEqual(len(out["validation"]["warnings"]), 1)
-
-
-class ToolBranchTests(unittest.TestCase):
-    def facts(self, **pairs):
-        return {k: {"text": v[0], "choice": v[1]} if isinstance(v, tuple) else {"text": v, "choice": None}
-                for k, v in pairs.items()}
-
-    def outcome_result(self, tool, facts, question):
-        o = run_tool(tool, facts, [question])
-        call = o.get("tool_call") or {"name": o["tool"], "inputs": o.get("facts", {}), "output": None,
-                                      "display": o.get("display", {}), "legal_bases": o.get("legal_bases", [])}
-        return validate_tool({"status": o["status"], "answer": render_outcome(o), "tool_call": call}, [question], tool_specs())
-
-    def test_code_written_tool_answers_pass(self):
-        q = ("Cho vay 10.000.000 đồng không lấy lãi, trễ 30 ngày, không thỏa thuận lãi suất chậm trả. "
-             "Có thỏa thuận lãi suất chậm trả 30%/năm.")
-        common = self.facts(principal="10.000.000 đồng", overdue_days="30 ngày", debt_type=("không lấy lãi", "interest_free_loan"))
-        for extra in (self.facts(rate_agreed=("không thỏa thuận lãi suất chậm trả", "no")),  # notes: quy ước 365 ngày
-                      self.facts(rate_agreed=("thỏa thuận lãi suất chậm trả 30%/năm", "yes"), annual_rate="30%/năm")):
-            out = self.outcome_result("dan_su.late_payment", {**common, **extra}, q)
-            self.assertTrue(out["validation"]["ok"], out["validation"])
-        out = self.outcome_result("lao_dong.overtime", {}, "Tính tiền làm thêm giờ cho tôi.")  # ask-back text
-        self.assertTrue(out["validation"]["ok"], out["validation"])
-
-    def test_a_number_the_code_did_not_produce_is_blocked(self):
-        result = {"status": "tool_result", "answer": "Tiền làm thêm: 999.000 đồng.", "tool_call": {"name": "x", "display": {}}}
-        self.assertEqual(validate_tool(result, ["q"], tool_specs())["status"], "validation_failed")
 
 
 if __name__ == "__main__":

@@ -1,15 +1,14 @@
 {
  "version": 1,
- "notes": "Phần C sau D28: 10 câu nhiều ý (5 tính toán hai ý, 1 có hỏi lại; 5 tra cứu hai ý), diễn đạt và chủ đề khác golden_multistep.json, tạo 2026-10-20 TRƯỚC khi viết định tuyến từng ý. Chỉ để ĐO. articles_all = Điều của ý tra cứu (ý tính toán được kiểm bằng tool + status). basis cắt nguyên văn tự động từ be/ingestion_output.json; kết quả rule tính bằng legal_tools.runner (không LLM).",
+ "notes": "Phần C sau D28: 10 câu nhiều ý (5 tính toán hai ý, 1 có hỏi lại; 5 tra cứu hai ý), diễn đạt và chủ đề khác golden_multistep.json, tạo 2026-10-20 TRƯỚC khi viết định tuyến từng ý. Chỉ để ĐO. articles_all = Điều của ý tra cứu; ý tính tiền kỳ vọng calculation=true (sau #52 không còn tool). basis cắt nguyên văn tự động từ be/ingestion_output.json.",
  "cases": [
   {
    "id": "V01",
    "question": "Cuối tuần vừa rồi là ngày nghỉ hằng tuần, tôi tăng ca 4 giờ, không làm ban đêm, lương giờ của tôi là 70.000 đồng. Công ty phải trả tôi tối thiểu bao nhiêu tiền làm thêm? Ngoài ra, một tháng công ty được cho làm thêm nhiều nhất mấy giờ?",
-   "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": "lao_dong.overtime",
-    "status": "tool_result",
+    "calculation": true,
+    "status": "answered",
     "articles_all": [
      "Điều 107"
     ]
@@ -19,11 +18,10 @@
   {
    "id": "V02",
    "question": "Khách hàng nợ tôi 50 triệu đồng tiền hàng, không phải khoản vay, đã trả chậm 90 ngày, hai bên không thỏa thuận lãi suất chậm trả. Tôi đòi được bao nhiêu tiền lãi chậm trả, và nếu việc chậm trả gây thiệt hại cho tôi thì bên kia có phải bồi thường không?",
-   "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": "dan_su.late_payment",
-    "status": "tool_result",
+    "calculation": true,
+    "status": "answered",
     "articles_all": [
      "Điều 360"
     ]
@@ -33,11 +31,10 @@
   {
    "id": "V03",
    "question": "Tôi nhận 15 triệu đồng tiền đặt cọc bán xe, nhưng sau đó tôi từ chối bán, hai bên không có thỏa thuận riêng về tiền cọc. Tôi phải trả lại người mua bao nhiêu? Còn hợp đồng mua bán, nếu đã ký thì có hiệu lực từ lúc nào?",
-   "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": "dan_su.deposit",
-    "status": "tool_result",
+    "calculation": true,
+    "status": "answered",
     "articles_all": [
      "Điều 401"
     ]
@@ -47,11 +44,10 @@
   {
    "id": "V04",
    "question": "Tôi làm thực tế 48 tháng, trong đó 36 tháng đã đóng bảo hiểm thất nghiệp, 0 tháng đã được chi trả trợ cấp, lương bình quân 06 tháng liền kề là 12.000.000 đồng, hai bên thỏa thuận chấm dứt hợp đồng lao động. Trợ cấp thôi việc của tôi là bao nhiêu, và công ty phải thanh toán hết cho tôi trong thời hạn mấy ngày?",
-   "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": "lao_dong.severance",
-    "status": "tool_result",
+    "calculation": true,
+    "status": "answered",
     "articles_all": [
      "Điều 48"
     ]
@@ -61,13 +57,10 @@
   {
    "id": "V05",
    "question": "Tôi được nghỉ phép năm bao nhiêu ngày, và khi đi nghỉ phép thì có được ứng trước tiền lương không?",
-   "turns": [
-    "Năm nay tôi làm đủ 12 tháng, công việc trong điều kiện bình thường, đã làm cho công ty 7 năm."
-   ],
    "expect": {
-    "ask_back": true,
-    "tool": "lao_dong.leave",
-    "status": "tool_result",
+    "ask_back": false,
+    "calculation": true,
+    "status": "answered",
     "articles_all": [
      "Điều 101"
     ]
@@ -80,7 +73,7 @@
    "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": null,
+    "calculation": false,
     "status": "answered",
     "articles_all": [
      "Điều 125",
@@ -95,7 +88,7 @@
    "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": null,
+    "calculation": false,
     "status": "answered",
     "articles_all": [
      "Điều 21",
@@ -110,7 +103,7 @@
    "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": null,
+    "calculation": false,
     "status": "answered",
     "articles_all": [
      "Điều 173",
@@ -125,7 +118,7 @@
    "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": null,
+    "calculation": false,
     "status": "answered",
     "articles_all": [
      "Điều 21",
@@ -140,7 +133,7 @@
    "turns": [],
    "expect": {
     "ask_back": false,
-    "tool": null,
+    "calculation": false,
     "status": "answered",
     "articles_all": [
      "Điều 105",

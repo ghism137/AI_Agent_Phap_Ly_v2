@@ -11,7 +11,6 @@ Needs Qdrant, the BGE models and Groq (calls are counted and reported).
 from __future__ import annotations
 
 import argparse
-import importlib
 import inspect
 import json
 import re
@@ -21,25 +20,22 @@ from pathlib import Path
 from typing import Any
 
 from llm.openai_compat import ModelMismatchError  # importing it opens no connection
+from rag.prompt import CALC_NOTICE
 
 EVAL_DIR = Path(__file__).resolve().parent
 EVIDENCE_HEADER = "\n\nCăn cứ pháp lý từ dữ liệu truy xuất:"
 METRICS = {  # metric -> categories it is computed on
     "citation_valid": ("lookup", "follow_up"),
     "citation_correct": ("lookup", "follow_up"),
-    "numbers_grounded": ("lookup", "follow_up", "calculation", "missing_facts"),
-    "tool_correct": ("calculation", "missing_facts"),
-    "calc_match": ("calculation",),
-    "ask_back_correct": ("missing_facts",),
+    "numbers_grounded": ("lookup", "follow_up", "calculation"),
+    "calc_notice": ("calculation",),  # the fixed "no automatic calculation" notice, below a cited answer (#52)
     "refusal_correct": ("out_of_scope",),
     "refusal_correct_strict": ("out_of_scope",),  # added phase 2: a crashed run ("error") is not a refusal
-    "tool_not_misused": ("lookup", "follow_up"),  # added after baseline (decision D7)
-    "decline_correct": ("declined",),
     # phase 3 (Part B4), computed in eval/validator_metrics.py
     "numbers_grounded_v2": ("lookup", "follow_up", "calculation", "missing_facts"),
     "doc_name_valid": ("lookup", "follow_up"),
-    "validator_false_block": ("lookup", "follow_up", "calculation", "missing_facts", "declined"),
-    "validator_miss": ("lookup", "follow_up", "calculation", "missing_facts", "declined"),  # phase 2: out-of-scope cases refused with the right reason (golden_tools.json)
+    "validator_false_block": ("lookup", "follow_up", "calculation"),
+    "validator_miss": ("lookup", "follow_up", "calculation"),
 }
 
 
@@ -90,16 +86,7 @@ def ungrounded_numbers(case: dict, result: dict) -> list[str]:
     allowed = [case["question"], *(m["content"] for m in case.get("history", []))]  # user-given facts
     for c in result.get("citations", []):
         allowed += [str(c.get(k) or "") for k in ("quote", "doc_name", "article", "clause", "point")]
-    if result.get("tool_call"):
-        allowed.append(json.dumps(result["tool_call"], ensure_ascii=False))
     return sorted(numbers(explanation, skip_list_markers=True) - numbers(" ".join(allowed)))
-
-
-def expected_rule_output(expect: dict) -> dict:
-    domain, name = expect["tool"].split(".")
-    calculate = importlib.import_module(f"rules.{domain}.{name}").calculate
-    extra = {"eligible": True} if expect.get("eligible_undetermined") else {}
-    return calculate(**expect["inputs"], **extra)
 
 
 def citation_valid(status: Any, citations: list[dict], contents: dict[str, str]) -> bool:
@@ -110,34 +97,20 @@ def citation_valid(status: Any, citations: list[dict], contents: dict[str, str])
 def score(case: dict, result: dict) -> dict[str, bool]:
     category, expect = case["category"], case["expect"]
     status, citations = result.get("status"), result.get("citations", [])
-    tool_call = result.get("tool_call") or {}
     checks: dict[str, bool] = {}
     if category in METRICS["citation_valid"]:
         contents = {c["chunk_id"]: c["content"] for c in result.get("top_5_after_rerank", [])}
         checks["citation_valid"] = citation_valid(status, citations, contents)
         checks["citation_correct"] = status == "answered" and any(
             c.get("article") in expect["articles"] and expect["doc_hint"] in str(c.get("doc_name")) for c in citations)
-    if category in METRICS["numbers_grounded"] and status in ("answered", "tool_result"):
+    if category in METRICS["numbers_grounded"] and status == "answered":
         checks["numbers_grounded"] = not ungrounded_numbers(case, result)
-    if category in METRICS["tool_correct"]:
-        checks["tool_correct"] = tool_call.get("name") == expect["tool"]
-    if category == "calculation":
-        output = (tool_call.get("output") or {}).get("result")
-        wanted = expected_rule_output(expect)["result"]
-        if expect.get("eligible_undetermined"):
-            checks["calc_match"] = bool(output) and output.get("amount") == wanted["amount"] \
-                and output.get("eligible") is not True
-        else:
-            checks["calc_match"] = output == wanted
-    if category == "missing_facts":
-        checks["ask_back_correct"] = status == "need_more_info" and set(expect["missing"]) <= set(result.get("missing", []))
+    if category == "calculation":  # no calculator: the answer must carry the code-written notice under its citations
+        checks["calc_notice"] = (status == "answered" and bool(citations) and bool(result.get("calculation"))
+                                 and result["answer"].count(CALC_NOTICE) == 1 and result["answer"].endswith(CALC_NOTICE))
     if category == "out_of_scope":
-        checks["refusal_correct"] = status != "answered" and not citations and not tool_call
+        checks["refusal_correct"] = status != "answered" and not citations
         checks["refusal_correct_strict"] = checks["refusal_correct"] and status != "error"
-    if category == "declined":
-        checks["decline_correct"] = status == "tool_declined" and tool_call.get("name") == expect["tool"]             and result.get("decline_reason") == expect["reason"]
-    if category in METRICS["tool_not_misused"]:  # a pure lookup must not be pushed into a tool
-        checks["tool_not_misused"] = not tool_call and status not in ("tool_result", "need_more_info")
     from eval.validator_metrics import extra_checks  # late import: that module imports this one
     checks.update(extra_checks(case, result))
     return checks
@@ -177,8 +150,7 @@ def run(cases: list[dict], pipeline: Any, llm: CountingLLM) -> list[dict]:
             # Top 5 texts let citation_valid be re-scored offline (decision D9).
             "context": [{"chunk_id": c["chunk_id"], "content": c["content"]}
                         for c in result.get("top_5_after_rerank", [])],
-            "tool_call": result.get("tool_call"), "missing": result.get("missing"),
-            "tool_route": result.get("tool_route"), "decline_reason": result.get("decline_reason"),
+            "calculation": result.get("calculation"),
             "steps": result.get("steps"), "final_validation": result.get("final_validation"),  # agent trace, non-scoring
             "validation": result.get("validation"), "pre_validation_answer": result.get("pre_validation_answer"),
             "dropped_evidence": result.get("dropped_evidence"),
@@ -210,7 +182,7 @@ def rescore(name: str, cases: list[dict]) -> dict:
             contents = {c["chunk_id"]: c["content"] for c in record["context"]}
             record["checks"]["citation_valid"] = citation_valid(record["status"], record["citations"], contents)
         record["checks"].pop("numbers_grounded", None)
-        if record["category"] in METRICS["numbers_grounded"] and record["status"] in ("answered", "tool_result"):
+        if record["category"] in METRICS["numbers_grounded"] and record["status"] == "answered":
             record["checks"]["numbers_grounded"] = not record["ungrounded_numbers"]
     report.setdefault("summary_before_rescore", report["summary"])  # keep the first numbers visible
     report["summary"], report["rescored"] = summarize(report["records"]), time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -251,27 +223,21 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("no cases selected")
 
     from api.main import get_pipeline  # same construction as the running API
-    from eval.checks import fingerprint, preflight
+    from eval.checks import preflight
 
     preflight()  # no half-run with services down
     pipeline = get_pipeline()
     llm = CountingLLM(pipeline.llm)
     pipeline.llm = llm
-    fp = fingerprint(llm)  # its calls/tokens are included in the run totals and also kept here
-    fp.update(llm_calls=llm.calls, usage=dict(getattr(llm.llm, "usage", None) or {}))
-    warning = "" if fp["ok"] else f"!!! CẢNH BÁO: dấu vân tay model lệch ở {', '.join(fp['mismatches'])} — model có thể đã đổi !!!"
-    if warning:
-        print(warning, flush=True)
     started = time.perf_counter()
     records = run(cases, pipeline, llm)
     summary = summarize(records)
-    report = {"fingerprint_ok": fp["ok"], "warning": warning or None, "name": args.out, "golden": args.golden, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    report = {"name": args.out, "golden": args.golden, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
               "model": llm.llm.model,
               "served_models": sorted(getattr(llm.llm, "served_models", [])),  # "model" field returned by the endpoint
               "cases": len(records), "llm_calls": llm.calls, "elapsed_s": round(time.perf_counter() - started, 1),
               "usage": getattr(llm.llm, "usage", None),  # real input/output tokens when the adapter reports them
-              "tool_router_s": round(sum((r["tool_route"] or {}).get("latency_s") or 0 for r in records), 1),
-              "fingerprint": fp, "summary": summary, "records": records}
+              "summary": summary, "records": records}
     out = EVAL_DIR / "results" / f"{args.out}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -282,10 +248,10 @@ def main(argv: list[str] | None = None) -> int:
     print_summary(summary, previous)
     known = [r["id"] for r in records if r["known_baseline_failure"]]
     print(f"\n{len(records)} cases, {llm.calls} LLM generate() calls, {report['elapsed_s']}s -> {out}")
-    print(f"tokens: {report['usage']}; tool router time: {report['tool_router_s']}s")
+    print(f"tokens: {report['usage']}")
     if known:
         print(f"Known baseline failures included (not hidden): {', '.join(known)}")
-    print(warning or f"fingerprint OK ({len(fp['cases'])} cases), served models: {report['served_models']}")
+    print(f"served models: {report['served_models']}")
     return 0
 
 

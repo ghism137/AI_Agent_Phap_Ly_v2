@@ -69,3 +69,7 @@ kientruc.md
 
 # Trạng thái điều phối agy (dispatch.py, agy_gate.py): không commit
 .handoff/
+
+# Đầu ra sinh lại được (ingestion.chunker, ingestion.indexer): không commit
+be/ingestion_output.json
+be/embeddings_output/metadata.json

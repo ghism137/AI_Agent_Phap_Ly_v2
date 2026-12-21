@@ -138,15 +138,8 @@
    "probe": "tool tính ngày lễ (câu chưa kể)",
    "question": "Ngày Tết Dương lịch tôi làm thêm 4 giờ ban ngày, lương giờ 55.000 đồng, không có giờ đêm. Công ty phải trả ít nhất bao nhiêu?",
    "expect": {
-    "tool": "lao_dong.overtime",
-    "inputs": {
-     "hourly_wage": "55000",
-     "hours": "4",
-     "day_type": "public_holiday",
-     "night": false
-    }
-   },
-   "basis": "Điều 98 (VBPLHN2026): \"Người lao động làm thêm giờ được trả lương tính theo đơn giá tiền lương hoặc tiền lương thực trả theo công việc đang làm như sau: a) Vào ngày thường, ít nhất bằ…\" → 660.000 đ"
+    "calc_notice": true
+   }
   },
   {
    "id": "W12",
@@ -154,13 +147,8 @@
    "probe": "tool đặt cọc khi hợp đồng đã thực hiện",
    "question": "Hợp đồng mua bán đã thực hiện xong, tôi từng đặt cọc 25 triệu và hai bên không có thỏa thuận riêng về tiền cọc. Tôi được nhận lại bao nhiêu tiền cọc?",
    "expect": {
-    "tool": "dan_su.deposit",
-    "inputs": {
-     "deposit_amount": "25000000",
-     "outcome": "performed"
-    }
-   },
-   "basis": "Điều 328 K2: tài sản đặt cọc được trả lại → 25.000.000 đ"
+    "calc_notice": true
+   }
   },
   {
    "id": "W13",
@@ -168,27 +156,8 @@
    "probe": "tool có điều kiện",
    "question": "Công ty cho tôi thôi việc vì thay đổi cơ cấu theo Điều 42. Tôi làm thực tế 20 tháng, chưa tham gia bảo hiểm thất nghiệp, chưa nhận trợ cấp nào, lương bình quân 06 tháng liền kề theo hợp đồng là 9 triệu. Trợ cấp mất việc làm của tôi là bao nhiêu?",
    "expect": {
-    "tool": "lao_dong.job_loss",
-    "inputs": {
-     "actual_worked_months": "20",
-     "unemployment_insurance_months": "0",
-     "previously_compensated_months": "0",
-     "average_salary": "9000000"
-    },
-    "eligible_undetermined": true
-   },
-   "basis": "Điều 47 K1 + NĐ 145 Điều 8 K3c: 20 tháng → 2 năm, ít nhất 2 tháng lương → 18.000.000 đ, nếu đủ điều kiện"
-  },
-  {
-   "id": "W14",
-   "category": "declined",
-   "probe": "tool từ chối",
-   "question": "Lương đóng bảo hiểm của tôi là 12 triệu, mỗi tháng tôi phải đóng bảo hiểm xã hội bao nhiêu?",
-   "expect": {
-    "tool": "lao_dong.insurance",
-    "reason": "no_rate_table"
-   },
-   "basis": "Chưa có bảng tỷ lệ đã duyệt (D18 B4)"
+    "calc_notice": true
+   }
   },
   {
    "id": "W15",

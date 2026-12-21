@@ -3,19 +3,16 @@
 - numbers_grounded_v2: numbers_grounded, but numbers inside official document names (doc_title, doc_names table) count.
 - doc_name_valid: the answer before validation names no document outside the table / cited documents.
 - validator_false_block: passes unless the validator blocked an answer the old checks judge correct
-  (tool categories: any block; lookup/follow_up: citation_correct on the kept citations and no ungrounded number).
+  (calculation: any block; lookup/follow_up: citation_correct on the kept citations and no ungrounded number).
 - validator_miss: passes unless the validator let through an answer with numbers the v2 check still finds ungrounded.
 """
 
 from __future__ import annotations
 
-import json
 import re
 
 from eval.run_eval import EVIDENCE_HEADER, numbers
 from rag.doc_names import all_names
-
-TOOL_CATEGORIES = ("calculation", "missing_facts", "declined")
 
 
 def ungrounded_v2(case: dict, result: dict, answer: str | None = None) -> list[str]:
@@ -24,14 +21,12 @@ def ungrounded_v2(case: dict, result: dict, answer: str | None = None) -> list[s
     allowed = [case["question"], *(m["content"] for m in case.get("history", [])), *all_names()]
     for c in result.get("citations", []):
         allowed += [str(c.get(k) or "") for k in ("quote", "doc_name", "doc_title", "article", "clause", "point")]
-    if result.get("tool_call"):
-        allowed.append(json.dumps(result["tool_call"], ensure_ascii=False))
     return sorted(numbers(explanation, skip_list_markers=True) - numbers(" ".join(allowed)))
 
 
 def extra_checks(case: dict, result: dict) -> dict[str, bool]:
     category, status, checks = case["category"], result.get("status"), {}
-    if category in ("lookup", "follow_up", "calculation", "missing_facts") and status in ("answered", "tool_result"):
+    if category in ("lookup", "follow_up", "calculation") and status == "answered":
         checks["numbers_grounded_v2"] = not ungrounded_v2(case, result)
     validation = result.get("validation")
     if validation is None:
@@ -44,10 +39,8 @@ def extra_checks(case: dict, result: dict) -> dict[str, bool]:
                           for c in result.get("citations", []))  # citations are kept when blocked
         pre_ok = cites_right and not ungrounded_v2(case, result, result.get("pre_validation_answer"))
         checks["validator_false_block"] = not (blocked and pre_ok)
-    elif category in TOOL_CATEGORIES:
+    elif category == "calculation":
         checks["validator_false_block"] = not blocked
-    # Same scope as numbers_grounded: ask-back and decline texts are code-written from the tool specs (fixed after the
-    # first Part B run, where they were wrongly counted as misses).
-    if status in ("answered", "tool_result") and category in ("lookup", "follow_up", *TOOL_CATEGORIES):
+    if status == "answered" and category in ("lookup", "follow_up", "calculation"):
         checks["validator_miss"] = not ungrounded_v2(case, result)
     return checks

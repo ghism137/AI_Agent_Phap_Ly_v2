@@ -16,9 +16,6 @@ class AgentState(TypedDict, total=False):
     rewrite: dict[str, Any]
     route: dict[str, Any]                       # semantic router result
     asks: list[str]                             # one sub-question per ask (the query itself when it has one ask)
-    tool_ask: str | None                        # the ask a tool handled; resume re-routes only this one
-    user_answers: Annotated[list[str], add]     # answers given to ask-backs (interrupt/resume)
-    tool_result: dict[str, Any] | None          # phase 2 tool outcome, None when no tool applies
     plan: list[dict[str, Any]]                  # validated steps still to run: {"action", "query"}
     cursor: int                                 # index of the next plan step
     parts: Annotated[list[dict[str, Any]], add]  # one grounded RAG result per retrieve step
