@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 
-const STORAGE_KEY = 'law_rag_conversations_v1'
+const STORAGE_KEY = 'law_rag_conversations_v1' // gitleaks:allow (tên khóa localStorage, không phải secret)
 const USER_KEY = 'law_rag_user_name_v1'
 
 /**
