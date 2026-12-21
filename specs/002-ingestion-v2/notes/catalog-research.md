@@ -31,14 +31,17 @@ Kết quả là **đề xuất**: chủ dự án duyệt rồi mới gộp vào 
 > 2. Tìm văn bản theo 6 nhóm: (a) luật chính đang có hiệu lực; (b) nghị định, thông tư, nghị quyết HĐTP hướng dẫn;
 >    (c) văn bản sửa đổi, bổ sung còn hiệu lực; (d) văn bản hợp nhất (VBHN) mới nhất của luật chính và nghị định chính;
 >    (e) án lệ liên quan; (f) văn bản ban hành biểu mẫu chính thức.
-> 3. **Mỗi văn bản phải mở được trên ít nhất một trang chính thống** (vbpl.vn, congbao.chinhphu.vn, vanban.chinhphu.vn,
->    chinhphu.vn, anle.toaan.gov.vn, trang của Quốc hội hoặc bộ ngành) và kiểm tình trạng hiệu lực trên trang đó
->    (thuvienphapluat.vn chỉ dùng để đối chiếu). Không ghi văn bản nào bạn chưa mở được trang. Hiểu biết sẵn có của bạn
->    có thể đã cũ: năm 2024–2026 có nhiều luật mới và văn bản bị thay thế, luôn kiểm lại.
+> 3. **Mỗi văn bản phải có bằng chứng web**: một kết quả `search_web` có tiêu đề khớp văn bản (đúng số hiệu, đúng loại)
+>    trên trang chính thống (vbpl.vn, chinhphu.vn, vanban.chinhphu.vn, congbao, quochoi.vn, toaan.gov.vn,
+>    anle.toaan.gov.vn, trang bộ ngành .gov.vn; thuvienphapluat.vn, luatvietnam.vn khi không có trang chính thống). Tình
+>    trạng hiệu lực lấy từ đoạn trích của kết quả đó. Ghi `source_url`, `nguon_tieu_de` (tiêu đề kết quả), `nguon_trich`
+>    (đoạn trích về hiệu lực) để người khác kiểm lại (chủ dự án chốt 2026-12-21: chạy nền chỉ có `search_web`). Không
+>    ghi văn bản không có kết quả khớp tiêu đề. Hiểu biết sẵn có của bạn có thể đã cũ: năm 2024–2026 có nhiều luật mới
+>    và văn bản bị thay thế, luôn kiểm lại.
 > 4. Xếp ưu tiên: `P0` luật chính và nghị định hướng dẫn chính; `P1` văn bản hướng dẫn hay dùng cho câu hỏi thường gặp;
 >    `P2` văn bản hỗ trợ, thủ tục, xử phạt; `P3` có thì tốt.
 >
-> Ghi kết quả vào `<DATA>/danh_muc/de_xuat_<MA>.csv` (`<MA>` = LD, HN, DD hoặc CH), UTF-8 BOM, các cột:
+> Ghi kết quả vào `<DATA>/danh_muc/de_xuat/de_xuat_<MA>.csv` (`<MA>` = LD, HN, DD, CH1 hoặc CH2), UTF-8 BOM, các cột:
 >
 > | Cột | Giá trị |
 > |---|---|
@@ -50,7 +53,9 @@ Kết quả là **đề xuất**: chủ dự án duyệt rồi mới gộp vào 
 > | `role` | `goc`, `huong_dan`, `sua_doi`, `hop_nhat`, `an_le`, `bieu_mau`, `ho_tro` |
 > | `relates_to` | Số hiệu văn bản mà nó hướng dẫn, sửa đổi hoặc hợp nhất (nhiều thì cách nhau bằng `;`) |
 > | `priority` | `P0`–`P3` |
-> | `source_url` | Link trang văn bản trên trang chính thống đã mở |
+> | `source_url` | Link kết quả tìm kiếm khớp tiêu đề |
+| `nguon_tieu_de`, `nguon_trich` | Tiêu đề và đoạn trích về hiệu lực của kết quả đó, chép nguyên |
+| `kiem_lai` | Để trống; người kiểm điền |
 > | `ly_do` | Một câu: văn bản này trả lời loại câu hỏi nào |
 >
 > Báo cáo cuối: số văn bản theo `priority` và `role`; phần "Sửa dòng hiện có"; danh sách văn bản bạn nghi cần nhưng

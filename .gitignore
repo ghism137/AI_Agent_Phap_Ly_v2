@@ -66,3 +66,6 @@ kientruc.md
 
 # Thư mục dữ liệu cũ, không tạo lại trong repo
 /DATA/
+
+# Trạng thái điều phối agy (dispatch.py, agy_gate.py): không commit
+.handoff/

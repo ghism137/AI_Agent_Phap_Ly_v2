@@ -34,6 +34,15 @@ Dùng để tiết kiệm hạn mức Claude và chạy song song:
 - Task `[P]` độc lập, ít đụng logic pháp lý (script đo, bộ dữ liệu eval, tài liệu).
 - Review lần hai (second opinion) cho plan hoặc diff lớn.
 
+Điều phối viên giao job cho Antigravity không cần người dán tay: `python .Agent/scripts/dispatch.py <worktree> <card.md>
+--role <vai>` gọi `agy -p` (Antigravity CLI) trong `.worktrees/<worktree>`, chọn model theo `.Agent/agy/model_chains.json`
+và quota (`dispatch.py --usage`), báo cáo JSON về `.handoff/inbox/`. Worker bị chặn bởi `.Agent/scripts/agy_gate.py`
+(hook `.Agent/hooks.json`): không sửa cấu hình agent, không đọc `.env`, không push; ngoài repo chỉ ghi vào thư mục
+`--write-allow`. Chỉ giao khi chủ dự án đã duyệt plan chia việc. Chỉ dùng model Gemini của Antigravity (chủ dự án chốt
+2026-12-21: không dùng Claude/GPT trong Antigravity); việc Gemini không làm được thì giao subagent Claude Pro. Chạy nền
+(`agy -p`) chỉ có `search_web`, không mở được trang: kết quả tìm kiếm có tiêu đề khớp văn bản được coi là bằng chứng,
+kèm ghi URL và tiêu đề để kiểm lại.
+
 Antigravity đọc cùng skills spec-kit (`.agents/skills` → `.Agent/skills`) và rules (`.Agent/rules`). Code sinh từ
 **Google AI Studio** (không phải Antigravity) đi nhánh `ais/*`: xem `.Agent/rules/branching.md`.
 

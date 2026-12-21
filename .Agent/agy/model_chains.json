@@ -1,0 +1,13 @@
+{
+  "_doc": "Fallback chains per role for .Agent/scripts/dispatch.py (--role). Chủ dự án chốt 2026-12-21: chỉ dùng Gemini trong Antigravity và Claude Pro (subagent Claude Code); KHÔNG dùng Claude/GPT của Antigravity. First model whose Gemini quota is above the thresholds is used; on a quota error the next one is tried. 'claude-pro:*' means: not runnable via agy, the orchestrator uses a Claude Code subagent instead.",
+  "thresholds": { "five_hour_min_pct": 15, "weekly_min_pct": 10 },
+  "roles": {
+    "audit":     ["gemini-4-hydrogen-low", "gemini-4-neon-low", "gemini-helium-low", "claude-pro:haiku"],
+    "research":  ["gemini-4-carbon-medium", "gemini-4-hydrogen-medium", "claude-pro:sonnet"],
+    "implement": ["gemini-4-carbon-medium", "gemini-4-hydrogen-medium", "claude-pro:sonnet"],
+    "review-of-claude-code": ["gemini-4-carbon-high", "gemini-4-neon-high", "claude-pro:opus"],
+    "review-of-gemini-code": ["claude-pro:opus"],
+    "docs":      ["gemini-4-hydrogen-medium", "gemini-4-neon-medium", "claude-pro:haiku"],
+    "core":      ["claude-pro:opus", "STOP"]
+  }
+}
