@@ -6,7 +6,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from data_paths import legacy_data_dir
 from forms.parse import parse
+
+HAS_LEGACY_FORMS = (legacy_data_dir() / "legal_forms").is_dir()  # data lives outside the repo; absent on CI
 
 FORM = "\n".join([
     "Mẫu số 09/PLIII",
@@ -62,6 +65,7 @@ class FormKeyTests(unittest.TestCase):
         self.assertEqual(list(key_collisions(parts + toc)), ["145/2020/NĐ-CP#09/PLIII"])
 
 
+@unittest.skipUnless(HAS_LEGACY_FORMS, "legacy data folder not found (set DATA_ROOT)")
 class ExclusionTests(unittest.TestCase):
     """Decision A + B2 (owner, 2026-10-21) against the real data file (offline, no index)."""
 

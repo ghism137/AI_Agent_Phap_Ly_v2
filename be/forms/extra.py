@@ -11,12 +11,12 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[2]
-EXTRA = ROOT / "DATA" / "legal_forms" / "extra"
-WORD = ROOT / "DATA" / "word"
+from data_paths import legacy_data_dir
+
+EXTRA = legacy_data_dir() / "legal_forms" / "extra"
+WORD = legacy_data_dir() / "word"
 DOC_LABEL = {"nghi_quyet": "Nghị quyết", "nghi_dinh": "Nghị định", "thong_tu": "Thông tư"}
 REFERENCE_WARNING = ("Mẫu tham khảo của bên thứ ba ({publisher}), không phải mẫu do cơ quan nhà nước ban hành; pháp luật "
                      "không bắt buộc dùng mẫu này.")
