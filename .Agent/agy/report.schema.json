@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "status": { "type": "string", "enum": ["done", "partial", "blocked", "failed"] },
+    "summary_vi": { "type": "string" },
+    "done_tasks": { "type": "array", "items": { "type": "string" } },
+    "commits": { "type": "array", "items": { "type": "string" } },
+    "tests": { "type": "string" },
+    "files_changed": { "type": "array", "items": { "type": "string" } },
+    "open_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "what": { "type": "string" },
+          "where": { "type": "string" },
+          "why_not_done": { "type": "string" }
+        },
+        "required": ["what", "where", "why_not_done"]
+      }
+    },
+    "decisions_needed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string" } },
+          "recommendation": { "type": "string" }
+        },
+        "required": ["question", "options"]
+      }
+    },
+    "next_step": { "type": "string" }
+  },
+  "required": ["status", "summary_vi", "done_tasks", "commits", "tests", "files_changed", "open_issues", "decisions_needed", "next_step"]
+}

@@ -1,0 +1,211 @@
+---
+description: "Tasks cho 002-ingestion-v2"
+---
+
+# Tasks: Ingestion v2 — quy trình nhập văn bản tải tay, hiệu lực, chunk có ngữ cảnh
+
+**Input**: `specs/002-ingestion-v2/` (plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md)
+
+**Tests**: bắt buộc (constitution VII: test offline xanh trước khi merge). Mỗi task code viết test của chính nó trong file
+test ghi ở task; test chạy được bằng lệnh của CI (`.github/workflows/ci.yml`), không mạng, không Qdrant, không model.
+
+**Organization**: theo user story của spec.md: US0 (nhập dữ liệu, P1), US1 (hiệu lực, P1), US2 (trích dẫn, P1),
+US3 (chunk sạch, P2), US4 (`contract_types`, P2).
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: chạy song song được (khác file, không chờ task chưa xong)
+- **[Story]**: US0–US4
+- **[role@agent] [state]**: điều phối viên thêm khi giao, ví dụ `[code@sonnet] [chạy]`; trạng thái `giao`, `chạy`,
+  `review`, `kẹt`; xong = `[X]`. Xem `.Agent/rules/jobs.md`
+- Đường dẫn tính từ gốc repo. Mọi file code mới dưới 300 dòng (AGENTS.md). Code chạy được trên Python 3.12 (research R16).
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Thêm `jsonschema` (kèm `referencing`) và `pypdf` vào `be/requirements.txt`, ghim phiên bản theo quy ước ghi ở đầu file (bản đã phát hành ≥ 2 tuần); kiểm bước lọc requirements trong `.github/workflows/ci.yml` không loại hai gói này (research R5, R8)
+- [ ] T002 [P] Kiểm `.gitignore` chặn `/danh_muc/`, `/nhap/`, `/xu_ly/`, `/van_ban/`, `/bieu_mau/` (dữ liệu nằm ngoài repo, research R10) và không có file nào của các thư mục đó trong `git ls-files`; thêm vào `be/tests/test_intake_common.py` một test báo lỗi khi `git ls-files danh_muc nhap xu_ly van_ban bieu_mau DATA_v2` khác rỗng (bỏ qua khi không có git)
+- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: thư mục dữ liệu lấy từ `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()` của `be/data_paths.py` (đã có; không có thư mục thì lỗi rõ ràng qua `require_dir`), hàm trả đường dẫn `nhap/{id}`, `xu_ly/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
+- [ ] T044 [P] [search@gemini] [kẹt] Đánh giá 375 file lao động tải đợt trước trong `Data/Data_Raw_n_Processing/data/raw/`: xác định văn bản, tình trạng hiệu lực, chất lượng; điền `dung`/`bo` vào `Data/Data_Raw_n_Processing/danh_gia_raw.csv` (lỗi thời, bị thay thế, trùng, không đạt chất lượng → `bo`). Gemini Flash trên Antigravity, chỉ đọc file, không sửa repo nên không cần worktree con. Lời giao việc và bước sau: `notes/raw-audit.md`. Kẹt 2026-12-21: hết quota 5 giờ Gemini; đã có phân loại 375 file và bảng hiệu lực 88 văn bản, còn áp hiệu lực + kiểm mẫu (handoff 2026-12-21-02)
+- [ ] T045 [P] [search@gemini] [kẹt] Tra cứu mở rộng danh mục lên khoảng 130–180 văn bản còn hiệu lực (LD, HN, DD, dùng chung; 4 phiên song song), ghi đề xuất vào `Data/danh_muc/de_xuat/de_xuat_<MA>.csv` để chủ dự án duyệt; sau đó cập nhật `catalog.csv` và file 4. Lời giao việc: `notes/catalog-research.md`. Kẹt 2026-12-21: hết quota 5 giờ Gemini; xong HN (33 văn bản), còn LD, DD, CH1, CH2 (handoff 2026-12-21-02)
+
+---
+
+## Phase 2: Foundational (chặn mọi user story)
+
+- [ ] T004 [P] Viết `be/tests/fixtures_docx.py`: sinh trong bộ nhớ docx tối thiểu (WordprocessingML qua `zipfile`) có đoạn văn, bảng, chú thích Word (`footnotes.xml` + `w:footnoteReference`), chú thích dạng chữ `[1]` có khối chú thích cuối văn bản; sinh HTML trang nguồn mẫu có dòng `<!-- saved from url=(…)… -->`; dựng cây `Data/` tạm (`danh_muc/`, `nhap/`, `xu_ly/`, `van_ban/`) với `catalog.csv` (UTF-8 có BOM) và `members.csv`. Không dùng văn bản luật thật
+- [ ] T005 [P] Viết `be/intake/jsonio.py`: ghi JSON/JSONL xác định (`sort_keys`, `ensure_ascii=False`, `\n`, ghi tạm rồi `os.replace`), tính `inputs_sha256` từ danh sách file đầu vào (research R9); test trong `be/tests/test_intake_common.py`
+- [ ] T006 [P] Viết `be/intake/ids.py`: `official_number` → `doc_id` (khớp `$defs/doc_id` của `specs/001-data-contract/contracts/common.schema.json`), `doc_type` từ đuôi số hiệu theo bảng research R10 (trả `None` cho `QH`/`UBTVQH` để B1 đọc dòng tên loại), dựng `locator` (`đ` → `dd`, `d10a`, `mo-dau`, `plNN`), `relation_id` theo data-model.md §5 bước 3; test trong `be/tests/test_intake_ids.py`
+- [ ] T007 [P] Viết `be/intake/schemas.py`: nạp mọi `*.schema.json` trong `specs/001-data-contract/contracts/` và `specs/002-ingestion-v2/contracts/` vào một `referencing.Registry` theo `$id`, hàm `validate(schema_name, instance) -> list[str]` (research R8); test trong `be/tests/test_intake_schemas.py`: mọi schema qua `check_schema`, hai khối JSON ví dụ trong `.Agent/skills/intake-b3/SKILL.md` đạt `proposed-meta.schema.json` và `proposed-relation.schema.json`, `proposed-relation` có `relation_id` thì bị từ chối
+- [ ] T008 [P] Viết `be/intake/catalog.py`: đọc `catalog.csv` (cột theo spec 001 FR-009), đọc `members.csv`, đổi `download_status` của một dòng mà giữ BOM, thứ tự cột, thứ tự dòng, kiểu xuống dòng; test trong `be/tests/test_intake_catalog.py`
+- [ ] T009 [P] Viết `be/intake/docx_text.py` theo research R3: đọc `word/document.xml` và `word/footnotes.xml` bằng `zipfile` + `xml.etree`, ra chuỗi văn bản NFC giữ thứ tự đoạn, bảng thành bảng Markdown, dấu chú thích `[^n]` tại chỗ, danh sách chú thích `{marker, text}`; nhận cả chú thích dạng chữ; tính lại số tự đánh của Word (`w:numPr`, `lvlText`, `start`/`startOverride` theo `numId`) và chèn vào đầu đoạn; test trong `be/tests/test_intake_text.py` (dùng T004)
+- [ ] T010 Viết `be/intake/structure.py` theo research R2: tách Phần/Chương/Mục/Điều/Khoản/Điểm trên văn bản của T009 (bắt đầu từ các regex trong `be/ingestion/legal_parser.py`), ra cây nút đạt `$defs/node` của `specs/002-ingestion-v2/contracts/structure.schema.json` (ký tự tính trên văn bản đầu vào), gắn chú thích vào nút, đánh dấu `has_table`; kiểm số Điều/Khoản/Điểm tăng liên tục và trả lỗi chặn (FR-008), cho qua khi có giải thích truyền vào; hằng `PARSER_VERSION`; test trong `be/tests/test_intake_structure.py` (Điều `10a`, điểm `đ`, phụ lục, số Điều nhảy ngược). Cần T006, T009
+- [ ] T011 [P] Viết `be/ingestion/v2_manifest.py`: đọc `manifest.jsonl` và `relations.jsonl`, kiểm từng dòng theo `document-meta.schema.json` và `relation.schema.json` qua T007, trả văn bản và quan hệ đã qua kiểm, dòng lỗi vào danh sách bị chặn kèm lý do (FR-001); test trong `be/tests/test_ingestion_v2_manifest.py`. Cần T007
+- [ ] T012 Viết `be/ingestion/v2_chunker.py` (bản nền): với mỗi văn bản của T011, đọc file (T009), tách cấu trúc (T010), sinh chunk cấp Điều theo data-model.md §6 cho các trường `Chunk v2.chunk_id`, `Chunk v2.content`, `Chunk v2.parent_chunk_id`, `Chunk v2.domain`, `Chunk v2.groups`, `Chunk v2.has_table`, `Chunk v2.content_hash`, `Chunk v2.text_source`, `Chunk v2.parser_version`, chú thích vào `footnotes`; `valid_from`/`valid_to` tạm lấy từ meta; mỗi chunk qua `chunk.schema.json` của spec 001, chunk lỗi làm văn bản bị chặn; CLI `python -m ingestion.v2_chunker [--out]` theo `specs/002-ingestion-v2/contracts/cli.md`; test trong `be/tests/test_ingestion_v2.py`. Cần T009, T010, T011
+
+**Checkpoint**: nền xong; US0 và US1–US4 làm được (US1–US4 test bằng manifest mẫu trong test, chưa cần dữ liệu thật).
+
+---
+
+## Phase 3: User Story 0 - Xử lý một lô văn bản tải tay tới hàng đợi duyệt (P1) 🎯 MVP
+
+**Goal**: thả file vào `nhap/{id}/` → B1, B2, (B3 agent), B4 → người duyệt chỉ xem mục bị gắn cờ → B5 ghi manifest.
+
+**Independent Test**: lô 5 văn bản của spec 002 User Story 0 chạy hết B1–B4; báo cáo bắt đúng mọi ca cài sẵn; chạy lại
+không nhân đôi (SC-005, SC-006).
+
+- [ ] T013 [P] [US0] Viết `be/intake/pdf_text.py` theo research R5: trích chữ bằng `pypdf`, hàm quyết định có lớp chữ (≥ 200 ký tự chữ/trang trung bình và ≥ 1% ký tự có dấu tiếng Việt) tách riêng để test bằng chuỗi; test trong `be/tests/test_intake_pdf.py` (thêm một PDF ASCII nhỏ viết tay trong test để chạy đường `pypdf`)
+- [ ] T014 [P] [US0] Viết `be/intake/html_text.py` theo research R6: chữ hiển thị (bỏ `script`/`style`) chuẩn hóa như R7, đọc URL trong `<!-- saved from url=… -->`, đọc nhãn "Tình trạng hiệu lực", "Ngày có hiệu lực", "Ngày hết hiệu lực" theo bảng nhãn của từng `source_site`; test trong `be/tests/test_intake_html.py`
+- [ ] T015 [P] [US0] Viết `be/intake/evidence.py` theo research R7: chuẩn hóa, tìm câu trích trong văn bản đã chuẩn hóa, đọc ngày từ câu (`ngày D tháng M năm YYYY`, `D/M/YYYY`, chọn ngày sau cụm "hiệu lực" khi có nhiều ngày), kiểm số hiệu có trong câu (`Đ`/`D` như nhau); test trong `be/tests/test_intake_evidence.py`
+- [ ] T016 [US0] Viết `be/intake/b1_receive.py` theo spec 002 FR-012, FR-013 và research R4, R9, R10: khớp `nhap/{id}` với dòng danh mục, băm file, đánh dấu bản trùng (`duplicate_of`), `.doc` → `.docx` vào `xu_ly/{id}/` bằng `soffice` (không có thì dừng kèm hướng dẫn), PDF kiểm lớp chữ (T013; không có thì dừng cờ `ocr`), `doc_id` và `doc_type` (T006; số hiệu QH đọc dòng tên loại), `retrieved_at` từ thời điểm sửa của bản lưu trang nguồn, `crawler` = `assignee`, chép file đã đặt tên vào `{domain}/{doc_type}/`; ghi `WorkItem` `intake.json` (data-model.md §2) đạt `contracts/intake.schema.json`; không sửa inbox; test trong `be/tests/test_intake_b1.py` cho kịch bản 1, 2, 5 của User Story 0. Cần T003–T009, T013, T014
+- [ ] T017 [US0] Viết `be/intake/b2_extract.py`: ghi `xu_ly/{id}/text.md` (T009 hoặc T013) và `structure.json` (T010) đạt `contracts/structure.schema.json`; trích `official_number`, `issued_date`, `issuer` theo data-model.md §3 với `method = file_text` và câu trích (kiểm lại bằng T015 trước khi ghi); bỏ qua khi `inputs_sha256` không đổi; test trong `be/tests/test_intake_b2.py`. Cần T010, T015, T016
+- [ ] T018 [US0] Viết `be/intake/b4_check.py` (phần trường): ghép meta từ B1 + B2 + `proposed.meta.json`, kiểm `proposed-meta.schema.json`, kiểm từng câu trích và giá trị (T015), đối chiếu văn bản ↔ trang nguồn (T014) ↔ danh mục, sinh mục hàng đợi với `ReviewQueue.code` và `ReviewQueue.severity` theo bảng data-model.md §4, kiểm `merged_meta` theo `document-meta.schema.json` (trừ `verified_by`); ghi `report.json` đạt `contracts/report.schema.json`; test trong `be/tests/test_intake_b4.py` cho kịch bản 3, 4 của User Story 0. Cần T007, T014, T015, T017
+- [ ] T019 [US0] Viết `be/intake/b4_relations.py`: kiểm `proposed.relations.jsonl` theo `proposed-relation.schema.json`, tính `relation_id` (T006), kiểm câu trích chứa số hiệu văn bản kia và luật `effective_from` của spec 002 FR-016, mã `unknown_target`, `partial_repeal_without_relation` (spec 001 FR-018); gộp vào `report.json` của T018; test trong `be/tests/test_intake_b4_relations.py`. Cần T018
+- [ ] T020 [P] [US0] Viết `be/intake/report_md.py`: `report.json` → `report.md` tiếng Việt, mục `block` trước, liệt kê riêng giá trị `method = agent` (spec 001 FR-016); test trong `be/tests/test_intake_report_md.py`
+- [ ] T021 [US0] Viết `be/intake/b5_approve.py` theo data-model.md §5 và spec 002 FR-017: kiểm `review.json` theo `contracts/review.schema.json` và `report_sha256`, từ chối người duyệt trùng `assignee` hoặc ngoài `members.csv`, ghép quyết định, chạy lại B4, chỉ ghi khi không còn mục `block`: `.meta.json`, thay dòng trong `manifest.jsonl` và `relations.jsonl` (sắp theo khóa), sinh lại `amends`/`amended_by`/`replaces`/`replaced_by`/`guides` (spec 001 FR-017), đổi `download_status = da_duyet` (T008); test trong `be/tests/test_intake_b5.py`. Cần T018–T020
+- [ ] T022 [US0] Viết `be/intake/__main__.py` theo `specs/002-ingestion-v2/contracts/cli.md`: lệnh `b1`, `b2`, `b4`, `run`, `status`, `review`, `approve`, `coverage`, mã thoát 0/1/2, nhật ký ra stderr; test trong `be/tests/test_intake_cli.py`. Cần T016–T021
+- [ ] T023 [US0] Test đầu-cuối `be/tests/test_intake_e2e.py`: lô 5 văn bản sinh từ T004 (VBHN có chú thích, nghị định có phụ lục, PDF có lớp chữ, `.doc` bị bỏ qua có lý do khi không có `soffice`, bản trùng), `proposed.*` giả lập thay B3, chạy B1 → B2 → B4 → B5; kiểm mọi ca trong Independent Test của User Story 0; chạy lại lần hai, so byte các file ra giống hệt (FR-018). Cần T022
+- [ ] T024 [US0] Chạy lô thử 5 văn bản thật theo `specs/002-ingestion-v2/quickstart.md` mục 4 (người tải thả file; B3 chạy skill `intake-b3` trong Antigravity; người duyệt khác người tải); ghi kết quả, mẫu chú thích mới gặp, chỗ sửa cần làm vào `specs/002-ingestion-v2/notes/pilot-5.md`; sửa `be/intake/docx_text.py` nếu mẫu chú thích chưa được nhận. Cần T023
+
+**Checkpoint**: US0 xong → PR theo user story (`.Agent/rules/branching.md` R-sync). Bắt đầu nhập 56 văn bản thật.
+
+---
+
+## Phase 4: User Story 1 - Không trích dẫn quy định hết hiệu lực (P1)
+
+**Goal**: chunk có hiệu lực đúng tới cấp Điều/Khoản; truy xuất lọc theo `as_of`.
+
+**Independent Test**: với `as_of` hôm nay không có chunk của văn bản đã bị thay trong top-k; với `as_of` trước ngày thay
+thì có (spec 002 User Story 1, SC-003).
+
+- [ ] T025 [US1] Viết `be/ingestion/v2_validity.py` theo research R12: áp quan hệ đã duyệt vào `Chunk v2.valid_from`, `Chunk v2.valid_to`, `Chunk v2.amended_by_ref` (data-model.md §6), áp cho locator con, chặn văn bản khi `valid_from > valid_to`; gọi từ `be/ingestion/v2_chunker.py`; test trong `be/tests/test_ingestion_v2_validity.py` (bãi bỏ một Điều, sửa một Khoản trong văn bản gốc và VBHN, hai quan hệ cùng locator)
+- [ ] T026 [P] [US1] Sửa `be/retrieval/qdrant_store.py`: thêm danh sách payload v2 theo data-model.md §7, tạo payload index (`valid_from`, `valid_to` kiểu datetime; `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` kiểu keyword) khi tạo collection khác `legal_chunks`; collection `legal_chunks` giữ hành vi cũ; test trong `be/tests/test_qdrant_store_v2.py` bằng client giả
+- [ ] T027 [US1] Sửa `be/retrieval/retriever.py`: tham số `as_of` cho `Retriever.search` và `RerankingRetriever.search`, công tắc `AS_OF_FILTER` (mặc định tắt), bộ lọc lồng `DatetimeRange` + `IsNull` theo research R13, CLI `--as-of`; thêm ca vào `be/tests/test_retriever.py` (tắt công tắc thì filter như cũ; bật thì filter đúng cấu trúc)
+- [ ] T028 [US1] Thêm `--collection`, `--as-of` và chỉ số stale rate vào `be/eval/run_retrieval.py`; tạo `be/eval/golden_stale.json` (câu hỏi rơi vào văn bản đã bị thay, ví dụ BLLĐ 2012, NĐ 12/2022; mỗi ca có `as_of` và `doc_id` không được xuất hiện) — câu hỏi và đáp án do người duyệt trước khi dùng làm số đo; test định dạng trong `be/tests/test_eval.py`
+- [ ] T029 [US1] Trên VM GCP: chạy `v2_chunker`, index `legal_chunks_v2`, đo SC-003 bằng T028; ghi số đo vào `STATE.md` qua handoff. Cần dữ liệu đã duyệt (T024) và VM (#35)
+
+**Checkpoint**: US1 qua SC-003 → PR.
+
+---
+
+## Phase 5: User Story 2 - Trích dẫn đọc được và mở được nguồn (P1)
+
+**Goal**: mọi đoạn đưa cho LLM và hiển thị có tên văn bản, số hiệu, Điều kèm tên Điều, link nguồn.
+
+**Independent Test**: 50 chunk ngẫu nhiên sau ingest: 100% có `short_name`, `official_number`, `article_title` (trừ phần
+mở đầu/phụ lục), `source_url` (SC-002).
+
+- [ ] T030 [US2] Sửa `be/ingestion/indexer.py`: với chunk v2, `build_retrieval_text` dựng tiêu đề `{short_name} ({official_number})` + Chương/Mục + `Điều N. {article_title}` trước nội dung (data-model.md §6, đoạn "Văn bản dựng cho embedding"); payload v2 lấy thêm trường meta theo data-model.md §7; đường v1 không đổi; test trong `be/tests/test_indexer_v2.py`
+- [ ] T031 [US2] Sửa `be/rag/prompt.py` (và `be/rag/doc_names.py` nếu cần): khi payload có `article_title`, khối ngữ cảnh đưa cho LLM có dòng `Điều N. <tên điều>` trước nội dung khoản, kèm `short_name`, `official_number`, `source_url` để code dựng trích dẫn (constitution I); payload v1 giữ cách cũ; test trong `be/tests/test_prompt_v2.py`
+- [ ] T032 [P] [US2] Viết `be/ingestion/v2_report.py`: IngestReport theo data-model.md §9 (số văn bản đọc/bị chặn kèm lý do, chunk theo cấp, chunk có bảng, chunk thiếu `article_title`, thiếu `source_url`, checksum), ghi `be/ingestion_v2_report.json`; gọi từ `v2_chunker`; test trong `be/tests/test_ingestion_v2_report.py`
+
+**Checkpoint**: US2 qua SC-002 trên dữ liệu đã duyệt → PR.
+
+---
+
+## Phase 6: User Story 3 - Chunk sạch, không trùng, đúng cấu trúc (P2)
+
+**Goal**: không chunk chỉ tiêu đề, không trùng nguyên văn, Khoản/Điểm có cha, bảng giữ cấu trúc, văn bản cấu trúc lỗi bị chặn.
+
+**Independent Test**: bộ đo dữ liệu sau ingest so với số đo file 2 (SC-001); độ phủ Điều top-5 không dưới 43/45 (SC-004).
+
+- [ ] T033 [US3] Sửa `be/ingestion/v2_chunker.py`: gộp chunk chỉ có tiêu đề vào chunk con đầu tiên (FR-005), tách Điều → Khoản → Điểm khi vượt `CHUNK_MAX_CHARS` (mặc định 2000, đọc từ biến môi trường), không cắt giữa bảng, bảng quá dài giữ một chunk và ghi cảnh báo (FR-006; `Chunk v2.has_table`, `Chunk v2.parent_chunk_id` ở data-model.md §6); test trong `be/tests/test_ingestion_v2_split.py`
+- [ ] T034 [US3] Khử trùng theo `Chunk v2.content_hash` (data-model.md §6, giữ chunk của văn bản `valid_from` mới nhất) và theo `file_sha256` giữa các văn bản (FR-007); văn bản bị `structure.py` chặn (FR-008) không vào output, có lý do trong IngestReport (T032); sửa `be/ingestion/v2_chunker.py`, test trong `be/tests/test_ingestion_v2_dedupe.py`
+- [ ] T035 [US3] Sửa `be/retrieval/retriever.py`: ưu tiên VBHN theo research R14 (bỏ chunk văn bản gốc khi có chunk VBHN cùng locator, lấy dư `k + 5`), đọc payload `consolidates`; thêm ca vào `be/tests/test_retriever.py`
+- [ ] T036 [US3] Trên VM: đo SC-001 bằng IngestReport và SC-004 bằng `be/eval/run_retrieval.py --collection legal_chunks_v2` so baseline 43/45; xác nhận checksum `legal_chunks` không đổi (FR-009); ghi số đo vào `STATE.md`. Cần T029
+
+**Checkpoint**: US3 qua SC-001, SC-004 → PR.
+
+---
+
+## Phase 7: User Story 4 - Gắn thẻ điều luật quy định nội dung bắt buộc của hợp đồng (P2)
+
+**Goal**: chunk của các điều quy định nội dung bắt buộc mang `contract_types`; lấy checklist theo loại hợp đồng.
+
+**Independent Test**: `contract_types = hd_lao_dong` trả Điều 21 BLLĐ 2019 kèm các khoản.
+
+- [ ] T037 [P] [US4] Tạo bản nháp `Data/van_ban/contract_requirements.json` (ngoài repo; kèm một bản mẫu nhỏ trong test) đạt `specs/002-ingestion-v2/contracts/contract-requirements.schema.json` (tối thiểu `hd_lao_dong` → `45_2019_QH14` `d21`; Điều 398 BLDS 2015 → `91_2015_QH13` `d398` với loại hợp đồng tương ứng; tên loại theo danh sách `contract_types` của file 4 mục 9); `ContractRequirement.contract_type`, `ContractRequirement.locator` theo data-model.md §8; chủ dự án duyệt nội dung trước khi merge
+- [ ] T038 [US4] Sửa `be/ingestion/v2_chunker.py` và `be/ingestion/v2_manifest.py`: đọc `contract_requirements.json` (kiểm schema qua T007), gắn `Chunk v2.contract_types` cho chunk có locator khớp và locator con (data-model.md §6, research R15); test trong `be/tests/test_ingestion_v2_contract_types.py`
+- [ ] T039 [US4] Viết `be/retrieval/contract_requirements.py`: `requirements_for(contract_type, as_of)` lọc payload (không qua embedding), trả chunk sắp theo `doc_id`, locator, áp lọc `as_of` của T027; test trong `be/tests/test_contract_requirements.py`
+
+**Checkpoint**: US4 xong → PR.
+
+---
+
+## Phase 8: Polish & Cross-Cutting
+
+- [ ] T040 [P] Cập nhật bản đồ trong `AGENTS.md` (gói `be/intake/`, thư mục `Data/`, lệnh `python -m intake`) và mục kiểm tra nếu lệnh test đổi
+- [ ] T041 [P] Đối chiếu `.Agent/skills/intake-b3/SKILL.md` với định dạng thật của `intake.json`, `text.md`, `structure.json` sau T016–T017; sửa skill nếu lệch
+- [ ] T042 [P] Kiểm mọi file mới dưới 300 dòng và không có đường dẫn máy cá nhân, tên thật, email (repo public): `git grep` trên `be/intake/`, `be/ingestion/v2_*`
+- [ ] T043 Chạy toàn bộ `specs/002-ingestion-v2/quickstart.md`; bật `AS_OF_FILTER` mặc định khi SC-003, SC-004 đạt (chủ dự án quyết); ghi kết quả vào handoff
+
+---
+
+## Dependencies & Execution Order
+
+### Phase
+
+- Setup (T001–T003) → Foundational (T004–T012) → các user story.
+- US0 chỉ cần Foundational. US1–US4 cần Foundational để viết và test (dùng manifest mẫu), nhưng bước đo trên VM
+  (T029, T036) cần dữ liệu đã duyệt từ US0 (T024) và VM GCP (#35).
+- Polish sau các story muốn giao.
+
+### User story
+
+| Story | Cần | Ghi chú |
+|---|---|---|
+| US0 | Phase 2 | MVP; không cần VM |
+| US1 | Phase 2; đo cần T024 + VM | T025–T028 làm song song với US0 |
+| US2 | Phase 2 | T030–T032 không phụ thuộc US1 |
+| US3 | Phase 2; T035 sau T027 (cùng file `retriever.py`); đo cần T029 | |
+| US4 | Phase 2; T039 cần T027 | |
+
+### Trong một story
+
+Task ghi "Cần …" phải chờ task đó. Hai task cùng sửa một file (`v2_chunker.py`: T012, T025 (gọi), T033, T034, T038;
+`retriever.py`: T027, T035) làm tuần tự, không giao song song.
+
+### Song song
+
+- Phase 2: T004, T005, T006, T007, T008, T009 cùng lúc; T011 sau T007; T010 sau T006 + T009; T012 cuối.
+- US0: T013, T014, T015 cùng lúc; T020 song song với T018–T019.
+- Sau Phase 2: một agent làm US0, một agent làm US1 (T025–T028) và US2 (T030–T032), khác file.
+
+## Parallel Example: Phase 2 và User Story 0
+
+```text
+# Phase 2, cùng lúc (worktree con theo .Agent/rules/jobs.md luật 3):
+T004 fixtures_docx.py | T005 jsonio.py | T006 ids.py | T007 schemas.py | T008 catalog.py | T009 docx_text.py
+
+# US0, cùng lúc:
+T013 pdf_text.py | T014 html_text.py | T015 evidence.py
+```
+
+## Implementation Strategy
+
+### MVP: User Story 0
+
+1. Phase 1 + Phase 2.
+2. Phase 3 (US0) tới T023 (test đầu-cuối xanh) → PR.
+3. T024: lô thử 5 văn bản thật. Qua thì mở nhập 56 văn bản theo `Data/danh_muc/catalog.csv`.
+
+### Tăng dần
+
+1. US1 + US2 (P1) khi đã có văn bản duyệt và VM: chunk v2 có hiệu lực và tiêu đề → đo SC-002, SC-003 → PR.
+2. US3 (P2): chunk sạch, ưu tiên VBHN → đo SC-001, SC-004 → PR.
+3. US4 (P2): `contract_types` → PR; phục vụ spec 007, 011.
+
+### Gợi ý giao việc (điều phối viên quyết khi giao)
+
+- Task logic pháp lý hoặc nhiều quy tắc (T010, T016, T018, T019, T021, T025): Opus (high) viết plan chi tiết trong
+  `specs/002-ingestion-v2/notes/<task>.md` trước, rồi giao `implementer`.
+- Task cơ học (T001–T009, T011, T013–T015, T020, T026, T030, T032): `implementer` (sonnet) hoặc Gemini trong
+  Antigravity qua worktree con.
+- T024, T037: cần người (người tải, người duyệt, chủ dự án).
+
+## Notes
+
+- Mỗi commit trên `ide/*` có trailer `Job: T0xx` và `Agent: <agent>` (hook chặn nếu thiếu).
+- Không ghi văn bản luật thật vào test; test chỉ dùng dữ liệu sinh trong code.
+- Không sửa `be/ingestion/loader.py`, `legal_parser.py`, `chunker.py`, collection `legal_chunks` (v1 giữ làm baseline).

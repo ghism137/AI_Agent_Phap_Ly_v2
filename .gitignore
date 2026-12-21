@@ -30,9 +30,13 @@ be/eval/results/*
 
 # Full third-party pages fetched only to find template links (not redistributed); templates live in extra/original and DATA/word/extra
 DATA/legal_forms/extra/raw/
-# File tải tay và kết quả trung gian của quy trình B1–B4 (spec 002); file gốc lưu ở đâu: #17
-DATA_v2/_inbox/
-DATA_v2/_work/
+# Dữ liệu nằm ngoài repo, trong Data/ cạnh repo (#17, be/data_paths.py); không tạo lại trong repo
+/DATA_v2/
+/danh_muc/
+/nhap/
+/xu_ly/
+/van_ban/
+/bieu_mau/
 be/embeddings_output/sparse_*.jsonl
 
 # Không đưa lên git
@@ -60,5 +64,8 @@ kientruc.md
 # Khóa ghi worktree (.Agent/scripts/wt.py), chỉ có nghĩa trên máy đó
 .lease
 
-# Dữ liệu cũ nằm ngoài repo, trong Data/DATA cạnh repo (#17, be/data_paths.py)
+# Thư mục dữ liệu cũ, không tạo lại trong repo
 /DATA/
+
+# Trạng thái điều phối agy (dispatch.py, agy_gate.py): không commit
+.handoff/

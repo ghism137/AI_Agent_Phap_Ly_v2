@@ -1,0 +1,16 @@
+{
+  "tro-ly-luat-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/agy_gate.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -20,7 +20,7 @@ bắt buộc (PDF không bắt buộc).
 
 ### User Story 1 - Đội crawl nộp lô văn bản và nhận kết quả kiểm tra (Priority: P1)
 
-Người crawl đặt văn bản vào `DATA_v2/` theo chuẩn thư mục, tên file và `*.meta.json`, rồi chạy bộ kiểm tra. Bộ kiểm tra
+Người crawl đặt văn bản vào `Data/van_ban/` theo chuẩn thư mục, tên file và `*.meta.json`, rồi chạy bộ kiểm tra. Bộ kiểm tra
 trả danh sách lỗi cụ thể theo từng file (thiếu trường, sai enum, sai quy tắc tên, nguồn ngoài danh sách, trùng hash,
 doc_id trùng) và chỉ ghi các văn bản đạt vào `manifest.jsonl`.
 
@@ -40,8 +40,8 @@ sẵn được báo đúng loại, văn bản đạt vào manifest.
 
 ### User Story 2 - Chuyển dữ liệu lao động hiện có sang chuẩn v2 (Priority: P1)
 
-Bộ dữ liệu lao động đã crawl (release `phase1-febf5129f0e33d40`, 61 văn bản, 3.110 chunk) được chuyển sang cấu trúc
-`DATA_v2/lao_dong/` (và `chung/` khi dùng chung) với metadata cấp văn bản theo file 4. Trường không có bằng chứng từ
+File lao động tải ở đợt trước, sau khi được đánh giá là dùng được (spec 002, T044), được đưa vào
+`Data/van_ban/lao_dong/` (và `chung/` khi dùng chung) với metadata cấp văn bản theo file 4. Trường không có bằng chứng từ
 nguồn thì để trống và bị đánh dấu "cần bổ sung", không điền giá trị giả.
 
 **Why this priority**: Lao động là lĩnh vực demo trước; dữ liệu đã có nhưng chưa theo chuẩn.
@@ -117,7 +117,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **FR-006**: Hệ thống MUST ghi `manifest.jsonl` một cách xác định (cùng đầu vào → cùng nội dung) và chỉ chứa văn bản đạt.
 - **FR-007**: Hệ thống MUST xuất báo cáo kiểm tra đọc được bởi người (theo file, theo loại lỗi) và máy (JSON).
 - **FR-008**: Hệ thống MUST cung cấp bộ chuyển đổi một chiều từ release lao động hiện có sang chuẩn v2, không ghi đè dữ liệu gốc.
-- **FR-009**: Danh mục văn bản cần tải MUST lưu ở `DATA_v2/catalog.csv` (CSV UTF-8 có BOM, mở được bằng Excel/Google Sheets), mỗi dòng một văn bản với mã dòng cố định (`LD-01`, `HN-03`, `DD-12`, `CH-05`); cột: `id`, `title`, `official_number`, `doc_id` (máy sinh từ số hiệu), `domain`, `groups`, `role`, `priority`, `verify`, `download_status` (`chua_tim`, `da_tim_link`, `da_tai`, `da_duyet`, `bo_qua`), `source_url`, `source_site`, `assignee` (mã thành viên), `notes`. Đây là nơi duy nhất ghi link nguồn trước khi tải; bảng ở file 4 mục 5–8 chỉ để đọc. Hệ thống MUST có báo cáo độ phủ từ danh mục này.
+- **FR-009**: Danh mục văn bản cần tải MUST lưu ở `Data/danh_muc/catalog.csv` (CSV UTF-8 có BOM, mở được bằng Excel/Google Sheets), mỗi dòng một văn bản với mã dòng cố định (`LD-01`, `HN-03`, `DD-12`, `CH-05`); cột: `id`, `title`, `official_number`, `doc_id` (máy sinh từ số hiệu), `domain`, `groups`, `role`, `priority`, `verify`, `download_status` (`chua_tim`, `da_tim_link`, `da_tai`, `da_duyet`, `bo_qua`), `source_url`, `source_site`, `assignee` (mã thành viên), `notes`. Đây là nơi duy nhất ghi link nguồn trước khi tải; bảng ở file 4 mục 5–8 chỉ để đọc. Hệ thống MUST có báo cáo độ phủ từ danh mục này.
 - **FR-010**: Bộ kiểm tra MUST chạy được độc lập với backend (đội crawl dùng mà không cần Qdrant, model hay khóa API).
 - **FR-011**: `verified_by` MUST có giá trị trước khi văn bản được nhận vào ingestion.
 - **FR-012**: Bản xử lý MUST là docx (`.doc` chuyển sang docx ở bước xử lý, giữ file gốc). PDF gốc KHÔNG bắt buộc; chỉ tải khi văn bản không có docx. Với PDF, hệ thống MUST tự kiểm có lớp chữ: có thì trích bằng code (không OCR), không có thì ghi `text_source = ocr` và gắn cờ.
@@ -127,7 +127,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **FR-016**: Báo cáo kiểm tra MUST liệt kê riêng các giá trị `method = agent` để người duyệt xem trước khi điền `verified_by`.
 - **FR-017**: Quan hệ giữa văn bản MUST lưu ở `relations.jsonl`, mỗi dòng một quan hệ: loại (`amends`, `supplements`, `repeals`, `replaces`, `guides`, `consolidates`), văn bản và vị trí nguồn, văn bản và vị trí đích (null = cả văn bản), `effective_from`, bằng chứng. Các trường cấp văn bản `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` MUST được sinh từ `relations.jsonl`, không nhập tay riêng.
 - **FR-018**: Văn bản `het_hieu_luc_mot_phan` MUST có ít nhất một quan hệ `repeals` hoặc `replaces` nhắm vào vị trí cụ thể.
-- **FR-019**: `crawler` và `verified_by` MUST là mã thành viên khai trong `DATA_v2/members.csv` (chỉ mã và vai trò), không phải tên thật hay email: repo public.
+- **FR-019**: `crawler` và `verified_by` MUST là mã thành viên khai trong `Data/danh_muc/members.csv` (chỉ mã và vai trò), không phải tên thật hay email: repo public.
 - **FR-020**: `chunk_id` MUST theo mẫu `{doc_id}#d{dieu}[k{khoan}][p{diem}]`; số Điều có thể kèm chữ thường (`10a`); điểm chuyển ASCII (`đ` → `dd`). Dấu chú thích bị bỏ khỏi `content` và lưu trong `footnotes`. Bảng lưu trong `content` dạng bảng Markdown, `has_table = true`. Chunk MUST ghi `text_source` (`docx`, `pdf_text`, `ocr`) và `parser_version`.
 - **FR-021**: JSON Schema trong `contracts/` (văn bản, quan hệ, chunk) MUST là nguồn kiểm tra bằng máy duy nhất; bộ kiểm tra dùng chúng, không chép lại luật trong code.
 
@@ -156,6 +156,6 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 
 - Danh mục và nguồn theo file 4 phiên bản 1.0 (19/12/2026); schema metadata theo spec này và `contracts/` (thay file 4 mục 9).
 - Văn bản tải tay (các cổng chính thống chặn tải tự động; không xin được API). Agent (Gemini trong Antigravity, Claude) chỉ xử lý sau khi đã có file; mọi giá trị agent trích phải có bằng chứng theo FR-014–FR-016.
-- Thư mục dữ liệu v2 là `DATA_v2/` ở gốc repo; dữ liệu cũ `DATA/` giữ nguyên cho đến khi spec 002 chuyển xong.
-- Link nguồn đầy đủ của dữ liệu lao động có thể nằm ngoài release (danh sách crawl của chủ dự án) [NEEDS CLARIFICATION: link nguồn và ngày hiệu lực thật của 61 văn bản lao động đang lưu ở đâu, hay phải crawl lại theo file 4?]
-- File lớn (docx/pdf) có được commit vào git hay chỉ manifest [NEEDS CLARIFICATION: lưu file gốc trong git, Git LFS, hay ngoài repo?]
+- Dữ liệu nằm **ngoài repo**, trong `Data/` cạnh repo, chia theo việc: `danh_muc/`, `nhap/`, `xu_ly/`, `van_ban/`, `bieu_mau/`; code tìm qua `be/data_paths.py` (biến `DATA_ROOT`); chủ dự án chốt 2026-12-21, #17. Không chia theo phiên bản cũ/mới: dữ liệu hoặc đang dùng, hoặc bị xóa.
+- File lao động tải ở đợt trước không ghi đủ người tải, nguồn và thời điểm tải: chủ dự án quyết định (2026-12-21) không truy thêm, coi là do chủ dự án tải (mã `m1`). Từng file được đánh giá dùng/bỏ (spec 002, T044); file dùng được đi qua quy trình nhập của spec 002 như văn bản mới, nên metadata vẫn phải có bằng chứng từ trang nguồn.
+- File gốc (docx/pdf/html), danh mục, manifest và quan hệ đều lưu ngoài repo, trong `Data/` (#17).

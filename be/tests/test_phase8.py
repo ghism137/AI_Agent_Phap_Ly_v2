@@ -20,9 +20,9 @@ from forms.documents import answer_document, raw_view
 from forms.lookup import FormIndex
 from forms.index import indexable, load_rows, to_points
 from api.main import app
-from data_paths import legacy_data_dir
+from data_paths import forms_dir
 
-HAS_LEGACY_FORMS = (legacy_data_dir() / "legal_forms").is_dir()  # data lives outside the repo; absent on CI
+HAS_LEGACY_FORMS = forms_dir().is_dir()  # data lives outside the repo; absent on CI
 
 
 def real_index():

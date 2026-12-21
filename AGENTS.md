@@ -23,7 +23,7 @@ Bảy tình huống sử dụng: hỏi đáp có trích dẫn (UC1), tải tài 
 chính xác đo bằng eval.
 
 **Hiện trạng:** đang ở pha viết spec. Code trong `be/` và `fe/` là bản kế thừa (hỏi đáp lao động, rule engine, validator,
-biểu mẫu); mọi thay đổi mới đi theo spec trong `specs/`. Dữ liệu nằm **ngoài repo**, trong thư mục `Data/` cạnh repo (`Data/DATA` cũ, `Data/DATA_v2` mới; đường dẫn: `be/data_paths.py`, biến `DATA_ROOT`); dữ liệu cũ chỉ có lĩnh vực lao động và **chưa sạch**
+biểu mẫu); mọi thay đổi mới đi theo spec trong `specs/`. Dữ liệu nằm **ngoài repo**, trong thư mục `Data/` cạnh repo, chia theo việc (`danh_muc/`, `nhap/`, `xu_ly/`, `van_ban/`, `bieu_mau/`; đường dẫn: `be/data_paths.py`, biến `DATA_ROOT`); văn bản lao động tải đợt trước đang được đánh giá dùng/bỏ và **chưa sạch**
 (epic #1): không coi metadata hiện có là đúng.
 
 ## 3. Cách làm việc (tóm tắt; luật đầy đủ ở `.Agent/rules/`)
