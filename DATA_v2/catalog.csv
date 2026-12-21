@@ -1,0 +1,57 @@
+﻿id,title,official_number,doc_id,domain,groups,role,priority,verify,download_status,source_url,source_site,assignee,notes
+LD-01,Bộ luật Lao động 45/2019/QH14 (lấy VBHN mới nhất),45/2019/QH14,,lao_dong,*,"Gốc, hợp nhất",P0,,chua_tim,,,,"Repo cũ: Có (VBPLHN2026, cần đổi tên)"
+LD-02,"NĐ 145/2020/NĐ-CP điều kiện lao động và quan hệ lao động (kèm phụ lục, mẫu)",145/2020/NĐ-CP,,lao_dong,LD1 LD3 LD4 LD6 LD8 LD9,Hướng dẫn,P0,,chua_tim,,,,"Repo cũ: Có. Đang có dự thảo sửa đổi năm 2026, theo dõi"
+LD-03,TT 10/2020/TT-BLĐTBXH nội dung hợp đồng lao động,10/2020/TT-BLĐTBXH,,lao_dong,LD1 LD8,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Có
+LD-04,NĐ 337/2025/NĐ-CP hợp đồng lao động điện tử,337/2025/NĐ-CP,,lao_dong,LD1,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Có
+LD-05,NĐ 293/2025/NĐ-CP mức lương tối thiểu,293/2025/NĐ-CP,,lao_dong,LD2,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Có
+LD-06,Luật Bảo hiểm xã hội 41/2024/QH15 (VBHN mới nhất),41/2024/QH15,,lao_dong,LD5,Gốc,P0,,chua_tim,,,,Repo cũ: Cũ (có Luật 58/2014)
+LD-07,NĐ 158/2025/NĐ-CP bảo hiểm xã hội bắt buộc,158/2025/NĐ-CP,,lao_dong,LD5,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Thiếu
+LD-08,TT 12/2025/TT-BNV bảo hiểm xã hội bắt buộc,12/2025/TT-BNV,,lao_dong,LD5,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+LD-09,Luật Việc làm 74/2025/QH15,74/2025/QH15,,lao_dong,LD4 LD5,Gốc,P0,,chua_tim,,,,Repo cũ: Cũ (có Luật 38/2013)
+LD-10,NĐ 374/2025/NĐ-CP bảo hiểm thất nghiệp,374/2025/NĐ-CP,,lao_dong,LD4 LD5,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Thiếu
+LD-11,"Luật Bảo hiểm y tế (VBHN mới nhất, gồm Luật 51/2024/QH15)",51/2024/QH15,,lao_dong,LD5,Gốc,P1,,chua_tim,,,,Repo cũ: Thiếu
+LD-12,NĐ 188/2025/NĐ-CP hướng dẫn Luật Bảo hiểm y tế,188/2025/NĐ-CP,,lao_dong,LD5,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+LD-13,"Luật An toàn, vệ sinh lao động 84/2015/QH13 (VBHN mới nhất)",84/2015/QH13,,lao_dong,LD7,Gốc,P1,,chua_tim,,,,Repo cũ: Cũ (bản gốc trong DATA/word)
+LD-14,"TT 11/2020/TT-BLĐTBXH danh mục nghề nặng nhọc, độc hại",11/2020/TT-BLĐTBXH,,lao_dong,LD7 LD8,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Có
+LD-15,NĐ 88/2020/NĐ-CP bảo hiểm tai nạn lao động (xác minh còn hiệu lực sau Luật BHXH 2024),88/2020/NĐ-CP,,lao_dong,LD7,Hướng dẫn,P2,co,chua_tim,,,,Repo cũ: Có trong DATA/word
+LD-16,TT 09/2020/TT-BLĐTBXH lao động chưa thành niên,09/2020/TT-BLĐTBXH,,lao_dong,LD8,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Có
+LD-17,NĐ 219/2025/NĐ-CP người lao động nước ngoài,219/2025/NĐ-CP,,lao_dong,LD8,Hướng dẫn,P2,,chua_tim,,,,Repo cũ: Có
+LD-18,"NĐ 283/2026/NĐ-CP xử phạt lĩnh vực lao động, BHXH (thay NĐ 12/2022, hiệu lực 10/9/2026)",283/2026/NĐ-CP,,lao_dong,LD9,Xử phạt,P0,,chua_tim,,,,Repo cũ: Có
+LD-19,Luật Công đoàn 50/2024/QH15 (VBHN mới nhất),50/2024/QH15,,lao_dong,LD10,Gốc,P2,,chua_tim,,,,Repo cũ: Cũ (có Luật 12/2012)
+LD-20,NĐ 105/2026/NĐ-CP tài chính công đoàn,105/2026/NĐ-CP,,lao_dong,LD10,Hướng dẫn,P2,,chua_tim,,,,Repo cũ: Thiếu
+LD-21,NĐ 135/2020/NĐ-CP tuổi nghỉ hưu; TT 26/2025/TT-BNV,135/2020/NĐ-CP,,lao_dong,LD11,Hướng dẫn,P2,,chua_tim,,,,Repo cũ: Có; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+HN-01,"Luật Hôn nhân và gia đình 52/2014/QH13, lấy VBHN 121/VBHN-VPQH (2025) hoặc mới hơn",52/2014/QH13,,hon_nhan_gia_dinh,*,"Gốc, hợp nhất",P0,,chua_tim,,,,Repo cũ: Thiếu; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+HN-02,NĐ 126/2014/NĐ-CP hướng dẫn Luật Hôn nhân và gia đình,126/2014/NĐ-CP,,hon_nhan_gia_dinh,HN1 HN2 HN3,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Thiếu
+HN-03,NQ 01/2024/NQ-HĐTP giải quyết vụ việc hôn nhân và gia đình (TANDTC),01/2024/NQ-HĐTP,,hon_nhan_gia_dinh,HN1 HN3 HN4,Hướng dẫn áp dụng,P0,,chua_tim,,,,Repo cũ: Thiếu
+HN-04,TTLT 01/2016/TTLT-TANDTC-VKSNDTC-BTP (xác minh phần còn hiệu lực sau NQ 01/2024),01/2016/TTLT-TANDTC-VKSNDTC-BTP,,hon_nhan_gia_dinh,HN1 HN3 HN4,Hướng dẫn,P1,co,chua_tim,,,,Repo cũ: Thiếu
+HN-05,Luật Hộ tịch 60/2014/QH13 (VBHN) và NĐ 123/2015/NĐ-CP (xác minh bản hợp nhất mới),60/2014/QH13,,hon_nhan_gia_dinh,HN1 HN5,Liên quan,P1,co,chua_tim,,,,Repo cũ: Thiếu; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+HN-06,"Luật Hộ tịch (sửa đổi) thông qua 23/4/2026, hiệu lực 1/3/2027",,,hon_nhan_gia_dinh,HN1 HN5,Gốc (tương lai),P2,,chua_tim,,,,Repo cũ: Thiếu. Ghi status = chua_co_hieu_luc; Chưa có số hiệu đầy đủ: tra trên vbpl.vn
+HN-07,"NĐ 207/2025/NĐ-CP sinh con bằng kỹ thuật hỗ trợ sinh sản, mang thai hộ (xác minh thay NĐ 10/2015)",207/2025/NĐ-CP,,hon_nhan_gia_dinh,HN5,Hướng dẫn,P1,co,chua_tim,,,,Repo cũ: Thiếu
+HN-08,"Luật Nuôi con nuôi 52/2010/QH12; Luật Nuôi con nuôi (sửa đổi) thông qua 20/11/2026, hiệu lực 1/3/2027",52/2010/QH12,,hon_nhan_gia_dinh,HN6,Gốc,P2,,chua_tim,,,,Repo cũ: Thiếu
+HN-09,Luật Trẻ em 102/2016/QH13 (VBHN),102/2016/QH13,,hon_nhan_gia_dinh,HN4,Liên quan,P2,,chua_tim,,,,Repo cũ: Thiếu
+HN-10,"Luật Phòng, chống bạo lực gia đình 13/2022/QH15",13/2022/QH15,,hon_nhan_gia_dinh,HN8,Liên quan,P2,,chua_tim,,,,Repo cũ: Thiếu
+HN-11,"NĐ 109/2026/NĐ-CP xử phạt lĩnh vực hành chính tư pháp, hôn nhân và gia đình (xác minh thay NĐ 82/2020)",109/2026/NĐ-CP,,hon_nhan_gia_dinh,HN9,Xử phạt,P1,co,chua_tim,,,,Repo cũ: Cũ (có NĐ 82/2020 trong Dan_Su)
+DD-01,"Luật Đất đai 31/2024/QH15, lấy VBHN mới nhất (đã sửa đổi bởi nhiều luật năm 2024–2025)",31/2024/QH15,,dat_dai,* HN2 HN3,"Gốc, hợp nhất",P0,,chua_tim,,,,Repo cũ: Thiếu
+DD-02,"Các luật sửa đổi Luật Đất đai (43/2024, 47/2024, 58/2024, 71/2025, 84/2025, 93/2025, 95/2025 và các luật sau, xác minh đủ danh sách trên vbpl.vn)",,,dat_dai,*,Sửa đổi,P1,co,chua_tim,,,,Repo cũ: Thiếu. Tải để dựng amended_by; Chưa có số hiệu đầy đủ: tra trên vbpl.vn
+DD-03,NĐ 102/2024/NĐ-CP quy định chi tiết Luật Đất đai (VBHN mới nhất),102/2024/NĐ-CP,,dat_dai,DD0 DD1 DD2 DD3 DD4 DD7,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Thiếu
+DD-04,NĐ 226/2025/NĐ-CP sửa đổi các nghị định hướng dẫn Luật Đất đai,226/2025/NĐ-CP,,dat_dai,DD0,Sửa đổi,P0,,chua_tim,,,,Repo cũ: Thiếu
+DD-05,"NĐ 151/2025/NĐ-CP phân định thẩm quyền chính quyền 2 cấp, phân cấp lĩnh vực đất đai",151/2025/NĐ-CP,,dat_dai,DD0 DD3 DD5,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+DD-06,"NĐ 101/2024/NĐ-CP đăng ký đất đai, cấp Giấy chứng nhận (VBHN mới nhất)",101/2024/NĐ-CP,,dat_dai,DD1 DD4 DD5 HN2 HN3,Hướng dẫn,P0,,chua_tim,,,,Repo cũ: Thiếu
+DD-07,"TT 10/2024/TT-BTNMT hồ sơ địa chính, Giấy chứng nhận",10/2024/TT-BTNMT,,dat_dai,DD5,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+DD-08,"NĐ 103/2024/NĐ-CP tiền sử dụng đất, tiền thuê đất (VBHN mới nhất)",103/2024/NĐ-CP,,dat_dai,DD1 DD3,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+DD-09,"NĐ 230/2025/NĐ-CP miễn, giảm tiền sử dụng đất, tiền thuê đất",230/2025/NĐ-CP,,dat_dai,DD3,Hướng dẫn,P2,,chua_tim,,,,Repo cũ: Thiếu
+DD-10,NĐ 112/2024/NĐ-CP đất trồng lúa,112/2024/NĐ-CP,,dat_dai,DD2,Hướng dẫn,P2,,chua_tim,,,,Repo cũ: Thiếu
+DD-11,"NĐ 88/2024/NĐ-CP bồi thường, hỗ trợ, tái định cư",88/2024/NĐ-CP,,dat_dai,DD6,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+DD-12,NĐ 71/2024/NĐ-CP giá đất,71/2024/NĐ-CP,,dat_dai,DD3 DD6,Hướng dẫn,P1,,chua_tim,,,,Repo cũ: Thiếu
+DD-13,"NĐ 123/2024/NĐ-CP xử phạt lĩnh vực đất đai, sửa đổi bởi NĐ 281/2026/NĐ-CP (hiệu lực 31/8/2026); lấy VBHN 73/2026/VBHN-NĐ-BNNMT",123/2024/NĐ-CP,,dat_dai,DD8,"Xử phạt, hợp nhất",P1,,chua_tim,,,,Repo cũ: Thiếu; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+DD-14,NĐ 21/2021/NĐ-CP bảo đảm thực hiện nghĩa vụ; NĐ 99/2022/NĐ-CP đăng ký biện pháp bảo đảm (xác minh bản hiện hành),21/2021/NĐ-CP,,dat_dai,DD4,Liên quan: thế chấp quyền sử dụng đất,P1,co,chua_tim,,,,Repo cũ: Có (trong Dan_Su); Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+CH-01,Bộ luật Dân sự 91/2015/QH13 (VBHN mới nhất),91/2015/QH13,,chung,HN2 HN4 HN7 DD4,lien_quan,P0,,chua_tim,,,,"Repo cũ: Cũ (bản gốc); Lý do: Giao dịch dân sự, hợp đồng, phạt vi phạm, thừa kế, giám hộ; Dùng cho: mọi rà soát hợp đồng"
+CH-02,"NQ 01/2019/NQ-HĐTP lãi, lãi suất, phạt vi phạm",01/2019/NQ-HĐTP,,chung,DD4,lien_quan,P1,,chua_tim,,,,"Repo cũ: Có; Lý do: Kiểm tra điều khoản phạt vi phạm, lãi chậm trả; Dùng cho: mọi rà soát hợp đồng"
+CH-03,Bộ luật Tố tụng dân sự 92/2015/QH13 (VBHN 99/VBHN-VPQH hoặc mới hơn),92/2015/QH13,,chung,LD9 HN3 HN4 DD7,lien_quan,P0,,chua_tim,,,,"Repo cũ: Có; Lý do: Thủ tục khởi kiện, ly hôn, tranh chấp đất; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link"
+CH-04,"Nghị quyết về án phí, lệ phí Tòa án (NQ 326/2016/UBTVQH14, xác minh bản hiện hành)",326/2016/UBTVQH14,,chung,HN3 DD7 LD9 HN4,lien_quan,P1,co,chua_tim,,,,"Repo cũ: Thiếu; Lý do: Án phí ly hôn, tranh chấp đất, tranh chấp lao động"
+CH-05,Luật Công chứng 46/2024/QH15 (VBHN) và NĐ 104/2025/NĐ-CP; Luật sửa đổi Luật Công chứng thông qua 23/4/2026 (hiệu lực 1/1/2027),46/2024/QH15,,chung,HN2 HN7 DD4,lien_quan,P0,,chua_tim,,,,"Repo cũ: Thiếu; Lý do: Hình thức bắt buộc của hợp đồng đất, thỏa thuận tài sản; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link"
+CH-06,Luật Thuế thu nhập cá nhân 109/2025/QH15 (hiệu lực 1/7/2026) và VBHN 103/VBHN-VPQH của luật cũ (cho giao dịch trước 1/7/2026),109/2025/QH15,,chung,DD4 HN3 HN7 LD2,lien_quan,P1,,chua_tim,,,,Repo cũ: Thiếu; Lý do: Thuế chuyển nhượng bất động sản; thuế tiền lương; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link
+CH-07,"Nghị định về lệ phí trước bạ (NĐ 10/2022/NĐ-CP, xác minh bản hiện hành)",10/2022/NĐ-CP,,chung,DD4,lien_quan,P2,co,chua_tim,,,,Repo cũ: Thiếu; Lý do: Chi phí sang tên
+CH-08,Luật Nhà ở 27/2023/QH15 (VBHN),27/2023/QH15,,chung,DD1 DD4,lien_quan,P1,,chua_tim,,,,"Repo cũ: Thiếu; Lý do: Mua bán, thuê nhà ở"
+CH-09,Luật Kinh doanh bất động sản 29/2023/QH15 (VBHN) và NĐ 96/2024/NĐ-CP,29/2023/QH15,,chung,DD4,lien_quan,P2,,chua_tim,,,,"Repo cũ: Thiếu; Lý do: Hợp đồng với chủ đầu tư, môi giới; Dòng gộp nhiều văn bản: tách thành nhiều dòng khi tìm link"
+DD-15,Luật Hòa giải ở cơ sở (sửa đổi 2026),,,dat_dai,DD7,Liên quan,P2,co,chua_tim,,,,Repo cũ: Thiếu; Chưa có số hiệu đầy đủ: tra trên vbpl.vn

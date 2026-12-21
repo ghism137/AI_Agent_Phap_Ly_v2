@@ -117,7 +117,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **FR-006**: Hệ thống MUST ghi `manifest.jsonl` một cách xác định (cùng đầu vào → cùng nội dung) và chỉ chứa văn bản đạt.
 - **FR-007**: Hệ thống MUST xuất báo cáo kiểm tra đọc được bởi người (theo file, theo loại lỗi) và máy (JSON).
 - **FR-008**: Hệ thống MUST cung cấp bộ chuyển đổi một chiều từ release lao động hiện có sang chuẩn v2, không ghi đè dữ liệu gốc.
-- **FR-009**: Hệ thống MUST có báo cáo độ phủ so với danh mục file 4 mục 5–8 (danh mục lưu dạng dữ liệu, không viết cứng trong code).
+- **FR-009**: Danh mục văn bản cần tải MUST lưu ở `DATA_v2/catalog.csv` (CSV UTF-8 có BOM, mở được bằng Excel/Google Sheets), mỗi dòng một văn bản với mã dòng cố định (`LD-01`, `HN-03`, `DD-12`, `CH-05`); cột: `id`, `title`, `official_number`, `doc_id` (máy sinh từ số hiệu), `domain`, `groups`, `role`, `priority`, `verify`, `download_status` (`chua_tim`, `da_tim_link`, `da_tai`, `da_duyet`, `bo_qua`), `source_url`, `source_site`, `assignee` (mã thành viên), `notes`. Đây là nơi duy nhất ghi link nguồn trước khi tải; bảng ở file 4 mục 5–8 chỉ để đọc. Hệ thống MUST có báo cáo độ phủ từ danh mục này.
 - **FR-010**: Bộ kiểm tra MUST chạy được độc lập với backend (đội crawl dùng mà không cần Qdrant, model hay khóa API).
 - **FR-011**: `verified_by` MUST có giá trị trước khi văn bản được nhận vào ingestion.
 - **FR-012**: Bản xử lý MUST là docx (`.doc` chuyển sang docx ở bước xử lý, giữ file gốc). PDF gốc KHÔNG bắt buộc; chỉ tải khi văn bản không có docx. Với PDF, hệ thống MUST tự kiểm có lớp chữ: có thì trích bằng code (không OCR), không có thì ghi `text_source = ocr` và gắn cờ.
@@ -127,7 +127,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **FR-016**: Báo cáo kiểm tra MUST liệt kê riêng các giá trị `method = agent` để người duyệt xem trước khi điền `verified_by`.
 - **FR-017**: Quan hệ giữa văn bản MUST lưu ở `relations.jsonl`, mỗi dòng một quan hệ: loại (`amends`, `supplements`, `repeals`, `replaces`, `guides`, `consolidates`), văn bản và vị trí nguồn, văn bản và vị trí đích (null = cả văn bản), `effective_from`, bằng chứng. Các trường cấp văn bản `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` MUST được sinh từ `relations.jsonl`, không nhập tay riêng.
 - **FR-018**: Văn bản `het_hieu_luc_mot_phan` MUST có ít nhất một quan hệ `repeals` hoặc `replaces` nhắm vào vị trí cụ thể.
-- **FR-019**: `crawler` và `verified_by` MUST là mã thành viên (khai trong một file cấu hình), không phải tên thật hay email: repo public.
+- **FR-019**: `crawler` và `verified_by` MUST là mã thành viên khai trong `DATA_v2/members.csv` (chỉ mã và vai trò), không phải tên thật hay email: repo public.
 - **FR-020**: `chunk_id` MUST theo mẫu `{doc_id}#d{dieu}[k{khoan}][p{diem}]`; số Điều có thể kèm chữ thường (`10a`); điểm chuyển ASCII (`đ` → `dd`). Dấu chú thích bị bỏ khỏi `content` và lưu trong `footnotes`. Bảng lưu trong `content` dạng bảng Markdown, `has_table = true`. Chunk MUST ghi `text_source` (`docx`, `pdf_text`, `ocr`) và `parser_version`.
 - **FR-021**: JSON Schema trong `contracts/` (văn bản, quan hệ, chunk) MUST là nguồn kiểm tra bằng máy duy nhất; bộ kiểm tra dùng chúng, không chép lại luật trong code.
 
