@@ -1,0 +1,49 @@
+# Dependabot: báo và mở PR nâng thư viện. Gộp mỗi tuần một PR cho mỗi hệ sinh thái để đỡ nhiễu;
+# PR vá lỗ hổng (security updates) vẫn mở riêng ngay khi có cảnh báo.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /be
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      # Các gói langgraph ràng buộc phiên bản lẫn nhau: luôn nâng cùng một PR (PR #60 vỡ vì nâng lệch nhau).
+      langgraph:
+        patterns: ["langgraph*", "langchain-core"]
+      python:
+        patterns: ["*"]
+        exclude-patterns: ["langgraph*", "langchain-core"]
+    ignore:
+      # Gói ML CI không cài (torch, FlagEmbedding, scikit-learn): chỉ nhận bản vá; minor/major nâng tay sau khi chạy thử trên VM.
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "FlagEmbedding"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "scikit-learn"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: npm
+    directory: /fe
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"

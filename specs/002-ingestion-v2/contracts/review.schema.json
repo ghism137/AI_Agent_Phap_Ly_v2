@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/review.schema.json",
+  "title": "B5: xu_ly/{id}/review.json (người duyệt điền)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "report_sha256",
+    "decisions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(LD|HN|DD|CH)-[0-9]{2}$"
+    },
+    "report_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Hash report.json lúc duyệt; report đổi thì phải duyệt lại"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "action"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Khớp items[].key trong report.json"
+          },
+          "action": {
+            "enum": [
+              "accept",
+              "override",
+              "drop"
+            ]
+          },
+          "value": {},
+          "provenance": {
+            "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/provenance"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "properties": {
+            "action": {
+              "const": "override"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "value",
+            "provenance"
+          ]
+        }
+      }
+    },
+    "add_relations": {
+      "type": "array",
+      "items": {
+        "$ref": "proposed-relation.schema.json"
+      }
+    }
+  }
+}

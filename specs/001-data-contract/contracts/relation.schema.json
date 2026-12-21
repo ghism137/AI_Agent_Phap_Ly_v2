@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json",
+  "title": "Một dòng relations.jsonl: quan hệ giữa hai vị trí văn bản (FR-017)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "relation_id",
+    "type",
+    "source_doc_id",
+    "source_locator",
+    "target_doc_id",
+    "target_locator",
+    "effective_from",
+    "provenance"
+  ],
+  "properties": {
+    "relation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "16 ký tự đầu sha256 của type|source|target, để chạy lại không nhân đôi"
+    },
+    "type": {
+      "enum": [
+        "amends",
+        "supplements",
+        "repeals",
+        "replaces",
+        "guides",
+        "consolidates"
+      ]
+    },
+    "source_doc_id": {
+      "$ref": "common.schema.json#/$defs/doc_id"
+    },
+    "source_locator": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/locator"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Vị trí trong văn bản gây ra quan hệ (ví dụ Điều 1 khoản 2 của luật sửa đổi)"
+    },
+    "target_doc_id": {
+      "$ref": "common.schema.json#/$defs/doc_id"
+    },
+    "target_locator": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/locator"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "null = cả văn bản"
+    },
+    "effective_from": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "enum": [
+          "amends",
+          "supplements",
+          "repeals",
+          "replaces"
+        ]
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "effective_from": {
+        "$ref": "common.schema.json#/$defs/date"
+      }
+    }
+  }
+}

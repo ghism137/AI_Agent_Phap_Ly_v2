@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/proposed-relation.schema.json",
+  "title": "B3: một dòng xu_ly/{id}/proposed.relations.jsonl",
+  "description": "Như relation.schema.json của spec 001 nhưng không có relation_id (B4 tính). Luật effective_from bắt buộc theo type được kiểm lại khi B4 ghép relation_id và kiểm theo relation.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "source_doc_id",
+    "source_locator",
+    "target_doc_id",
+    "target_locator",
+    "effective_from",
+    "provenance"
+  ],
+  "properties": {
+    "type": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/type"
+    },
+    "source_doc_id": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/source_doc_id"
+    },
+    "source_locator": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/source_locator"
+    },
+    "target_doc_id": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/target_doc_id"
+    },
+    "target_locator": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/target_locator"
+    },
+    "effective_from": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/effective_from"
+    },
+    "provenance": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json#/properties/provenance"
+    }
+  }
+}

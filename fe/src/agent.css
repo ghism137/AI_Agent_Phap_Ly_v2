@@ -1,0 +1,54 @@
+/* Phần agent (Phần E): dùng lại biến giao diện của index.css nên tự theo chế độ sáng/tối. */
+.agent-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+.agent-card {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-main);
+}
+.agent-card-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 8px; }
+
+.agent-bases { margin: 8px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 12px; }
+
+.agent-steps { font-size: 12px; color: var(--text-muted); }
+.agent-steps summary { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.agent-steps ol { margin: 6px 0 0; padding-left: 20px; }
+.agent-steps li { margin: 2px 0; overflow-wrap: anywhere; }
+
+.agent-progress { display: block; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.agent-model { font-size: 11px; color: var(--text-dim); }
+
+/* Ô chọn model và biểu tượng cảnh báo cạnh nút gửi */
+.composer-actions { gap: 6px; }
+.model-select {
+  font: inherit;
+  font-size: 12px;
+  max-width: 190px;
+  padding: 5px 6px;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.model-select:focus-visible, .privacy-info:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.model-select:disabled { opacity: 0.6; cursor: not-allowed; }
+.privacy-info { display: inline-flex; color: var(--text-muted); cursor: help; border-radius: var(--radius-full); }
+@media (max-width: 480px) { .model-select { max-width: 120px; } }
+
+/* Phần I: biểu mẫu */
+.form-card { display: flex; flex-direction: column; gap: 8px; }
+.form-fragment { display: flex; gap: 6px; align-items: flex-start; color: var(--danger-text); background-color: var(--danger-bg); border-radius: var(--radius-sm); padding: 6px 8px; font-size: 12px; }
+.form-checklist { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 6px 10px; margin: 0; }
+.form-checklist legend { font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 0 4px; }
+.form-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 2px 0; cursor: pointer; overflow-wrap: anywhere; }
+.form-check input { margin-top: 3px; accent-color: var(--primary); }
+.form-check input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.form-group { font-size: 12px; color: var(--text-secondary); }
+.form-group ul { margin: 4px 0 0; padding-left: 18px; }
+.form-group li { margin: 2px 0; overflow-wrap: anywhere; }
+.form-privacy { display: flex; gap: 6px; align-items: flex-start; font-size: 11px; color: var(--text-muted); }
