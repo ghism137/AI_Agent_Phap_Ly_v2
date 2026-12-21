@@ -9,8 +9,20 @@ updates:
       day: monday
     open-pull-requests-limit: 3
     groups:
+      # Các gói langgraph ràng buộc phiên bản lẫn nhau: luôn nâng cùng một PR (PR #60 vỡ vì nâng lệch nhau).
+      langgraph:
+        patterns: ["langgraph*", "langchain-core"]
       python:
         patterns: ["*"]
+        exclude-patterns: ["langgraph*", "langchain-core"]
+    ignore:
+      # Gói ML CI không cài (torch, FlagEmbedding, scikit-learn): chỉ nhận bản vá; minor/major nâng tay sau khi chạy thử trên VM.
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "FlagEmbedding"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "scikit-learn"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "chore(deps)"
 
