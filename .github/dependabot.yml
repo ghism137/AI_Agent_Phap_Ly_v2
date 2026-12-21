@@ -1,0 +1,25 @@
+# Dependabot: báo và mở PR nâng thư viện. Gộp mỗi tuần một PR cho mỗi hệ sinh thái để đỡ nhiễu;
+# PR vá lỗ hổng (security updates) vẫn mở riêng ngay khi có cảnh báo.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /be
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"

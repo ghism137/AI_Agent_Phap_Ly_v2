@@ -1,0 +1,39 @@
+# CodeRabbit: bot review PR. Chỉ bình luận, không chặn merge (cổng chặn là CI + CODEOWNERS + ruleset).
+# Tài liệu: https://docs.coderabbit.ai/reference/configuration
+language: vi-VN
+tone_instructions: "Ngắn gọn, thẳng. Chỉ nêu lỗi có thật và cách sửa; không khen."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_title_keywords: ["WIP", "chore(deps)"]
+  path_filters:
+    - "!**/*.lock"
+    - "!STATE.md"
+    - "!docs/handoffs/**"
+  path_instructions:
+    - path: "be/**/*.py"
+      instructions: |
+        Đối chiếu AGENTS.md và .Agent/rules/. Kiểm: test cần Qdrant/GPU/mạng phải tự skip khi thiếu dịch vụ;
+        không gọi API có máy chủ ở Trung Quốc; không hard-code đường dẫn dữ liệu (dùng be/data_paths.py);
+        không đọc/ghi .env; logic pháp lý (hiệu lực, viện dẫn) phải có test.
+    - path: ".Agent/**"
+      instructions: "Cấu hình agent: chỉ chủ dự án được sửa. Báo nếu PR của người khác đụng vào đây."
+    - path: ".github/**"
+      instructions: "Báo mọi thay đổi làm yếu CI hoặc quyền (permissions) của workflow."
+    - path: "specs/**"
+      instructions: "Kiểm tính nhất quán giữa spec.md, plan.md, tasks.md; dòng job theo .Agent/rules/jobs.md."
+chat:
+  auto_reply: true
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - ".Agent/rules/*.md"
