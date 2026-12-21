@@ -19,7 +19,7 @@ Văn bản được **tải tay** (các cổng chính thống chặn tải tự 
 | Bước | Ai | Việc | Ra |
 |---|---|---|---|
 | B1 Nhận file | Code | Khớp `_inbox/{id}` với dòng danh mục; `file_sha256`, loại bản trùng; `.doc` → `.docx` (giữ gốc); PDF: kiểm lớp chữ; sinh `doc_id` từ `official_number`; đặt tên, chuyển vào thư mục lĩnh vực | file đã đặt tên, `_work/{id}/intake.json` |
-| B2 Tách cấu trúc | Code | Phần/Chương/Mục/Điều/Khoản/Điểm; bảng Markdown; tách chú thích VBHN; trích sẵn các trường có quy luật (số hiệu, dòng "…, ngày … tháng … năm …", cơ quan ban hành) | `_work/{id}/structure.json`, giá trị `method = file_text` |
+| B2 Tách cấu trúc | Code | Phần/Chương/Mục/Điều/Khoản/Điểm; bảng Markdown; tách chú thích VBHN; trích sẵn các trường có quy luật (số hiệu, dòng "…, ngày … tháng … năm …", cơ quan ban hành) | `_work/{id}/text.md` (toàn văn bản chữ, nơi agent chép câu trích), `structure.json`, giá trị `method = file_text` |
 | B3 Đề xuất | Agent (Gemini trong Antigravity; Claude làm được cùng định dạng) | Đọc phần đầu văn bản, trang nguồn đã lưu, chú thích, điều khoản thi hành; đề xuất các trường còn thiếu và quan hệ, **mỗi giá trị kèm câu trích nguyên văn** | `_work/{id}/proposed.meta.json`, `proposed.relations.jsonl` (`method = agent`) |
 | B4 Kiểm | Code | JSON Schema (spec 001); câu trích có trong file nguồn và khớp giá trị; checklist file 4 mục 10; so văn bản ↔ trang nguồn ↔ danh mục | `_work/{id}/report.md` + `report.json`, hàng đợi duyệt |
 | B5 Duyệt | Người (khác người tải) | Xem báo cáo, sửa/chấp nhận mục bị gắn cờ, điền `verified_by` | `.meta.json`, `manifest.jsonl`, `relations.jsonl`; danh mục `da_duyet` |
@@ -134,8 +134,8 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 - **FR-012**: B1 MUST nhận file từ `DATA_v2/_inbox/{id}/`, khớp với dòng `id` của `catalog.csv`, và không sửa file trong inbox. Thiếu docx (hoặc PDF khi không có bản chữ) hoặc thiếu bản lưu trang nguồn thì dừng ở B1.
 - **FR-013**: B1 MUST chuyển `.doc` sang `.docx` (giữ file gốc), kiểm PDF có lớp chữ (có: trích bằng code, `text_source = pdf_text`; không: `text_source = ocr`, chuyển spec 009), sinh `doc_id` từ `official_number` theo quy tắc spec 001 và đặt tên, đặt thư mục theo spec 001.
 - **FR-014**: B2 MUST tách cấu trúc bằng code, không gọi LLM; trích sẵn bằng code các trường có quy luật (số hiệu, ngày ban hành, cơ quan ban hành) với `method = file_text` và câu trích.
-- **FR-015**: B3 MUST chạy được bởi agent trong IDE (Gemini trong Antigravity) mà không cần khóa API: lời giao việc chuẩn (prompt mẫu) nằm trong repo; agent chỉ ghi vào `_work/{id}/proposed.*`, không ghi `manifest.jsonl`, `relations.jsonl` hay file trong thư mục lĩnh vực.
-- **FR-016**: B4 MUST kiểm theo spec 001 (schema, câu trích, quan hệ) và đối chiếu ba nguồn: nội dung văn bản, trang nguồn đã lưu, dòng danh mục; mọi chỗ lệch vào hàng đợi duyệt kèm lý do.
+- **FR-015**: B3 MUST chạy được bởi agent trong IDE (Gemini trong Antigravity) mà không cần khóa API: lời giao việc chuẩn là skill `.Agent/skills/intake-b3/SKILL.md` (gọi `intake-b3 <id>`); agent chỉ ghi vào `_work/{id}/proposed.*`, không ghi `manifest.jsonl`, `relations.jsonl` hay file trong thư mục lĩnh vực.
+- **FR-016**: B4 MUST kiểm theo spec 001 (schema, câu trích, quan hệ) và đối chiếu ba nguồn: nội dung văn bản, trang nguồn đã lưu, dòng danh mục; mọi chỗ lệch vào hàng đợi duyệt kèm lý do. B4 tính `relation_id` cho quan hệ B3 đề xuất; câu trích của quan hệ phải chứa số hiệu văn bản kia, và `effective_from` bằng ngày trong câu trích, hoặc bằng `valid_from` đã kiểm của văn bản source khi câu không có ngày.
 - **FR-017**: B5 MUST là bước duy nhất ghi `.meta.json`, `manifest.jsonl`, `relations.jsonl` và đổi `download_status = da_duyet`; người duyệt khác người tải.
 - **FR-018**: B1, B2, B4 MUST chạy offline (không mạng, không model, không khóa API), xác định (cùng đầu vào → cùng kết quả) và chạy lại an toàn.
 
