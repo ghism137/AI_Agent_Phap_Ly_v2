@@ -10,6 +10,12 @@
 
 Nguồn: Doc_for_v2 file 4 (mục 3, 9, 10), file 2 (vấn đề 1, 2, 5, 6, 7), file 3 (D1, D2, D5).
 
+**Sửa đổi so với file 4 (chủ dự án chốt 2026-12-21):** spec này và các JSON Schema trong `contracts/` **thay thế file 4
+mục 9** làm chuẩn metadata; file 4 giữ danh mục văn bản (mục 5–8) và quy tắc nguồn (mục 2). Các điểm mới: quan hệ sửa đổi
+cấp Điều (`relations.jsonl`), hiệu lực từng phần, chú thích VBHN tách khỏi nội dung, nguồn gốc và bằng chứng cho từng
+trường quan trọng, bản lưu trang nguồn, bí danh thay tên người, quy tắc `chunk_id`, bảng dạng Markdown, docx là bản xử lý
+bắt buộc (PDF không bắt buộc).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Đội crawl nộp lô văn bản và nhận kết quả kiểm tra (Priority: P1)
@@ -64,6 +70,28 @@ còn thiếu, văn bản nào là bản cũ (đã bị thay).
 
 1. **Given** manifest không có NĐ 158/2025, **When** chạy báo cáo, **Then** văn bản hiện ở nhóm "thiếu, P0".
 
+---
+
+### User Story 4 - Quan hệ sửa đổi cấp Điều và hiệu lực từng phần, có bằng chứng (Priority: P1)
+
+Người xử lý (hoặc agent, ví dụ Gemini trong Antigravity) đọc chú thích của văn bản hợp nhất và điều khoản thi hành của văn
+bản sửa đổi, ghi mỗi quan hệ thành một dòng `relations.jsonl` kèm câu trích nguyên văn làm bằng chứng. Bộ kiểm tra đối
+chiếu bằng chứng với file nguồn; quan hệ không có bằng chứng khớp bị loại. Hiệu lực của từng Điều/Khoản tại một ngày
+được suy ra từ các quan hệ này.
+
+**Why this priority**: Tra luật tại thời điểm xảy ra việc (constitution, lọc `as_of`) cần biết Điều nào bị sửa và từ ngày
+nào; quan hệ cấp văn bản không đủ. Bằng chứng bắt buộc để không lặp lại lỗi ngày giả (#3).
+
+**Independent Test**: Lấy một VBHN có chú thích (ví dụ BLLĐ hợp nhất); ghi tay 3 quan hệ đúng và 2 quan hệ có bằng chứng
+bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng chứng không có trong nguồn".
+
+**Acceptance Scenarios**:
+
+1. **Given** chú thích "[3] Khoản này được sửa đổi theo khoản 2 Điều 1 Luật số X, có hiệu lực từ ngày 01/01/2025", **When** ghi quan hệ, **Then** có một dòng `amends` với `target_locator` là Khoản đó, `effective_from = 2025-01-01`, bằng chứng là câu chú thích.
+2. **Given** một quan hệ có `evidence` không xuất hiện (sau chuẩn hóa NFC và khoảng trắng) trong file được nêu, **When** chạy kiểm tra, **Then** quan hệ bị loại.
+3. **Given** văn bản `status = het_hieu_luc_mot_phan` không có quan hệ `repeals`/`replaces` nào nhắm vào một Điều/Khoản cụ thể, **When** chạy kiểm tra, **Then** văn bản không đạt.
+4. **Given** nội dung Khoản chứa dấu chú thích `[3]`, **When** tách chunk, **Then** `content` không còn `[3]`, chú thích nằm trong trường `footnotes` của chunk.
+
 ### Edge Cases
 
 - Văn bản thuộc nhiều lĩnh vực: phải nằm ở `chung/`, `groups` ghi đủ mã nhóm; cùng doc_id ở hai thư mục bị từ chối.
@@ -72,6 +100,10 @@ còn thiếu, văn bản nào là bản cũ (đã bị thay).
 - Unicode tổ hợp và dựng sẵn: chuẩn hóa NFC trước khi băm và so khớp.
 - `status_checked_at` quá 30 ngày trước ngày ingest: cảnh báo.
 - VBHN thiếu `consolidated_through`: từ chối.
+- Điều được bổ sung có chữ (Điều 10a): `chunk_id` dạng `#d10a`. Điểm "đ": `pdd`.
+- Chỉ có PDF, có lớp chữ: trích chữ bằng code, `text_source = pdf_text`, không OCR. PDF scan (không có lớp chữ): `text_source = ocr`, chuyển spec 009, gắn cờ cần duyệt.
+- Giá trị do agent trích (`method = agent`) có bằng chứng khớp vẫn chỉ là đề xuất cho tới khi có `verified_by`.
+- Một Khoản bị sửa nhiều lần: mỗi lần một quan hệ; hiệu lực tại một ngày lấy quan hệ có `effective_from` gần nhất không sau ngày đó.
 
 ## Requirements *(mandatory)*
 
@@ -88,6 +120,16 @@ còn thiếu, văn bản nào là bản cũ (đã bị thay).
 - **FR-009**: Hệ thống MUST có báo cáo độ phủ so với danh mục file 4 mục 5–8 (danh mục lưu dạng dữ liệu, không viết cứng trong code).
 - **FR-010**: Bộ kiểm tra MUST chạy được độc lập với backend (đội crawl dùng mà không cần Qdrant, model hay khóa API).
 - **FR-011**: `verified_by` MUST có giá trị trước khi văn bản được nhận vào ingestion.
+- **FR-012**: Bản xử lý MUST là docx (`.doc` chuyển sang docx ở bước xử lý, giữ file gốc). PDF gốc KHÔNG bắt buộc; chỉ tải khi văn bản không có docx. Với PDF, hệ thống MUST tự kiểm có lớp chữ: có thì trích bằng code (không OCR), không có thì ghi `text_source = ocr` và gắn cờ.
+- **FR-013**: Mỗi văn bản MUST kèm bản lưu trang chi tiết trên nguồn (thuộc tính, lược đồ) dạng HTML: `{so_hieu_chuan}__{ten_ngan}__nguon[-n].html`, là nơi đối chiếu `status`, ngày hiệu lực và quan hệ.
+- **FR-014**: Các trường `official_number`, `issued_date`, `valid_from`, `valid_to`, `status` và mọi quan hệ MUST có nguồn gốc (`provenance`): cách lấy (`source_page`, `file_text`, `human`, `agent`), câu trích nguyên văn làm bằng chứng, file chứa câu đó, tên agent nếu do agent trích.
+- **FR-015**: Bộ kiểm tra MUST đối chiếu bằng chứng: câu trích (chuẩn hóa NFC, gộp khoảng trắng) phải có trong file được nêu, và giá trị phải khớp với câu trích (ngày đọc ra từ câu trích bằng giá trị; số hiệu xuất hiện trong câu). Không khớp thì giá trị bị coi là thiếu.
+- **FR-016**: Báo cáo kiểm tra MUST liệt kê riêng các giá trị `method = agent` để người duyệt xem trước khi điền `verified_by`.
+- **FR-017**: Quan hệ giữa văn bản MUST lưu ở `relations.jsonl`, mỗi dòng một quan hệ: loại (`amends`, `supplements`, `repeals`, `replaces`, `guides`, `consolidates`), văn bản và vị trí nguồn, văn bản và vị trí đích (null = cả văn bản), `effective_from`, bằng chứng. Các trường cấp văn bản `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` MUST được sinh từ `relations.jsonl`, không nhập tay riêng.
+- **FR-018**: Văn bản `het_hieu_luc_mot_phan` MUST có ít nhất một quan hệ `repeals` hoặc `replaces` nhắm vào vị trí cụ thể.
+- **FR-019**: `crawler` và `verified_by` MUST là mã thành viên (khai trong một file cấu hình), không phải tên thật hay email: repo public.
+- **FR-020**: `chunk_id` MUST theo mẫu `{doc_id}#d{dieu}[k{khoan}][p{diem}]`; số Điều có thể kèm chữ thường (`10a`); điểm chuyển ASCII (`đ` → `dd`). Dấu chú thích bị bỏ khỏi `content` và lưu trong `footnotes`. Bảng lưu trong `content` dạng bảng Markdown, `has_table = true`. Chunk MUST ghi `text_source` (`docx`, `pdf_text`, `ocr`) và `parser_version`.
+- **FR-021**: JSON Schema trong `contracts/` (văn bản, quan hệ, chunk) MUST là nguồn kiểm tra bằng máy duy nhất; bộ kiểm tra dùng chúng, không chép lại luật trong code.
 
 ### Key Entities
 
@@ -95,6 +137,9 @@ còn thiếu, văn bản nào là bản cũ (đã bị thay).
 - **ManifestEntry**: một dòng của `manifest.jsonl` = DocumentMeta đã đạt kiểm tra.
 - **ValidationReport**: danh sách lỗi/cảnh báo theo file và tổng hợp theo loại.
 - **CatalogItem**: một văn bản trong danh mục file 4 (nhóm, vai trò, ưu tiên, tình trạng repo).
+- **Relation**: một quan hệ sửa đổi/bổ sung/bãi bỏ/thay thế/hướng dẫn/hợp nhất giữa hai vị trí (văn bản, Điều, Khoản, Điểm), có ngày hiệu lực và bằng chứng.
+- **Provenance**: nguồn gốc của một giá trị: cách lấy, câu trích, file chứa câu trích, agent.
+- **ChunkMeta**: metadata cấp chunk (file 4 mục 9, bổ sung `footnotes`, `text_source`, `parser_version`).
 
 ## Success Criteria *(mandatory)*
 
@@ -104,10 +149,13 @@ còn thiếu, văn bản nào là bản cũ (đã bị thay).
 - **SC-002**: 100% văn bản trong manifest có `official_number`, `short_name`, `valid_from`, `status`, `source_url` hợp lệ.
 - **SC-003**: Báo cáo chuyển đổi dữ liệu lao động nêu chính xác số văn bản đạt và số văn bản thiếu theo từng trường.
 - **SC-004**: Đội crawl chạy kiểm tra một lô 50 văn bản trong dưới 1 phút trên máy dev.
+- **SC-005**: Trên bộ mẫu cài bằng chứng bịa (câu không có trong nguồn, ngày lệch với câu trích), bộ kiểm tra loại 100%; 0 báo nhầm trên quan hệ đúng.
+- **SC-006**: 100% quan hệ và trường ở FR-014 trong manifest có bằng chứng đã qua đối chiếu.
 
 ## Assumptions
 
-- Danh mục, nguồn và schema theo file 4 phiên bản 1.0 (19/12/2026); khi file 4 đổi, schema đổi theo phiên bản.
+- Danh mục và nguồn theo file 4 phiên bản 1.0 (19/12/2026); schema metadata theo spec này và `contracts/` (thay file 4 mục 9).
+- Văn bản tải tay (các cổng chính thống chặn tải tự động; không xin được API). Agent (Gemini trong Antigravity, Claude) chỉ xử lý sau khi đã có file; mọi giá trị agent trích phải có bằng chứng theo FR-014–FR-016.
 - Thư mục dữ liệu v2 là `DATA_v2/` ở gốc repo; dữ liệu cũ `DATA/` giữ nguyên cho đến khi spec 002 chuyển xong.
 - Link nguồn đầy đủ của dữ liệu lao động có thể nằm ngoài release (danh sách crawl của chủ dự án) [NEEDS CLARIFICATION: link nguồn và ngày hiệu lực thật của 61 văn bản lao động đang lưu ở đâu, hay phải crawl lại theo file 4?]
 - File lớn (docx/pdf) có được commit vào git hay chỉ manifest [NEEDS CLARIFICATION: lưu file gốc trong git, Git LFS, hay ngoài repo?]
