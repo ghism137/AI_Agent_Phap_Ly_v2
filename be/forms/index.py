@@ -15,10 +15,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from data_paths import legacy_data_dir
 from forms.parse import parse
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "DATA" / "legal_forms" / "v1" / "form_chunks.jsonl"
+SOURCE = legacy_data_dir() / "legal_forms" / "v1" / "form_chunks.jsonl"
 COLLECTION = "legal_forms"
 # A (owner, 2026-10-21): list-of-forms fragments labelled as the form they list; kept in the source data, never indexed.
 # Full text of each and of the real form it shadows: docs/form_map.md section 9.

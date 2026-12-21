@@ -9,9 +9,11 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from data_paths import legacy_data_dir
+
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "be/config/phase8_forms.json"
-RAW_ROOT = ROOT / "DATA/word"
+RAW_ROOT = legacy_data_dir() / "word"
 
 
 def enabled() -> bool:
