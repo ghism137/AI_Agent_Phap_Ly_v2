@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/review.schema.json",
-  "title": "B5: _work/{id}/review.json (người duyệt điền)",
+  "title": "B5: xu_ly/{id}/review.json (người duyệt điền)",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -41,6 +41,6 @@ dòng mới; vấn đề mới tạo thẳng trên GitHub.
 | ISS-022 | [#7](https://github.com/ghism137/tro-ly-luat-dan-su/issues/7) | Metadata cấp văn bản chỉ có 6 trường (`doc_id`, `doc_number`, `doc_type`, `issued_date`, `valid_from`, `title`… |
 | ISS-023 | [#8](https://github.com/ghism137/tro-ly-luat-dan-su/issues/8) | Văn bản đã hết hiệu lực/bị thay thế nằm trong release mà không có `valid_to` nên sẽ bị áp như còn hiệu lực: BL… |
 | ISS-024 | [#9](https://github.com/ghism137/tro-ly-luat-dan-su/issues/9) | Thiếu so với danh mục lao động file 4 mục 5: NĐ 283/2026 (xử phạt, **P0**), NĐ 337/2025 (HĐLĐ điện tử, P1), TT… |
-| ISS-025 | [#10](https://github.com/ghism137/tro-ly-luat-dan-su/issues/10) | Cấu trúc và tên file chưa theo file 4 mục 3: chưa có `DATA_v2/lao_dong/{loai}/`, `{so_hieu}__{ten-ngan}`, `.me… |
+| ISS-025 | [#10](https://github.com/ghism137/tro-ly-luat-dan-su/issues/10) | Cấu trúc và tên file chưa theo file 4 mục 3: chưa có `Data/van_ban/lao_dong/{loai}/`, `{so_hieu}__{ten-ngan}`, `.me… |
 | ISS-026 | [#11](https://github.com/ghism137/tro-ly-luat-dan-su/issues/11) | `DATA/legal_forms/extra` (tk01–tk09: đơn xin nghỉ việc, HĐLĐ mẫu…) là mẫu tham khảo của bên thứ ba, chưa đối c… |
 | ISS-027 | [#33](https://github.com/ghism137/tro-ly-luat-dan-su/issues/33) | Đã xóa dữ liệu Dân sự/Tố tụng dân sự chưa kiểm khỏi repo, nhưng `be/rules/dan_su/_common.py` (`LAW_SOURCE`) và… |

@@ -23,7 +23,7 @@ Lý do và phương án đã xét: [research.md](./research.md). Thực thể v�
 thêm `jsonschema` (R8) và `pypdf` (R5); giữ `qdrant-client`, `FlagEmbedding` (BGE-M3) cho ingestion; LibreOffice
 `soffice` tùy chọn cho `.doc` (R4)
 
-**Storage**: file trong `DATA_v2/` ngoài repo (CSV, JSON, JSONL, docx/pdf/html; `be/data_paths.py`, R10); Qdrant collection
+**Storage**: file trong `Data/` ngoài repo (CSV, JSON, JSONL, docx/pdf/html; `be/data_paths.py`, R10); Qdrant collection
 `legal_chunks_v2`
 
 **Testing**: `unittest` trong `be/tests/`, chạy trong CI `backend-tests`; docx mẫu sinh trong test; lô thử 5 văn bản
@@ -81,7 +81,7 @@ specs/002-ingestion-v2/
 be/
 ├── intake/                      # mới: B1, B2, B4, B5
 │   ├── __main__.py              # CLI (contracts/cli.md)
-│   ├── paths.py                 # đường dẫn _inbox/_work/domain trên v2_data_dir() của be/data_paths.py
+│   ├── paths.py                 # đường dẫn danh_muc/nhap/xu_ly/van_ban qua be/data_paths.py
 │   ├── catalog.py               # đọc/ghi catalog.csv (giữ BOM, thứ tự), members.csv
 │   ├── ids.py                   # official_number → doc_id, doc_type từ đuôi số hiệu, locator, relation_id
 │   ├── schemas.py               # nạp contracts spec 001 + 002 vào registry jsonschema
@@ -111,8 +111,8 @@ be/
     ├── test_intake_b1.py, test_intake_text.py, test_intake_structure.py,
     ├── test_intake_b4.py, test_intake_b5.py
     └── test_ingestion_v2.py
-.gitignore                       # chặn /DATA_v2/ trong repo (R10)
-../Data/DATA_v2/                 # ngoài repo: catalog.csv, members.csv, contract_requirements.json (mới), …
+.gitignore                       # chặn thư mục dữ liệu trong repo (R10)
+../Data/                 # ngoài repo: catalog.csv, members.csv, contract_requirements.json (mới), …
 ```
 
 **Structure Decision**: backend hiện có (`be/`), thêm gói `be/intake/` và các module `v2_*` trong `be/ingestion/`; không

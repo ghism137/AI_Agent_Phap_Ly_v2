@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/intake.schema.json",
-  "title": "B1: _work/{id}/intake.json",
+  "title": "B1: xu_ly/{id}/intake.json",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -115,7 +115,7 @@
     },
     "file_path": {
       "type": "string",
-      "description": "Đường dẫn tương đối từ DATA_v2/"
+      "description": "Đường dẫn tương đối từ Data/"
     },
     "file_format": {
       "enum": [

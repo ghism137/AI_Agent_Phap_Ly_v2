@@ -6,18 +6,20 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 ## 1. Thư mục
 
 ```text
-Data/DATA_v2/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
-├── catalog.csv, members.csv              # người ghi (spec 001 FR-009, FR-019)
-├── contract_requirements.json            # chủ dự án duyệt (User Story 4)
-├── manifest.jsonl, relations.jsonl       # chỉ B5 ghi
-├── _inbox/{id}/                          # người tải thả file; không ai sửa (gitignore)
-├── _work/{id}/                           # file trung gian B1–B5 (gitignore)
-└── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
+Data/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
+├── danh_muc/catalog.csv, members.csv     # người ghi (spec 001 FR-009, FR-019)
+├── nhap/{id}/                            # người tải thả file; không ai sửa
+├── xu_ly/{id}/                           # file trung gian B1–B4, bản chép đã đặt tên
+├── van_ban/                              # chỉ B5 ghi: văn bản đã duyệt
+│   ├── manifest.jsonl, relations.jsonl
+│   ├── contract_requirements.json        # chủ dự án duyệt (User Story 4)
+│   └── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
+└── bieu_mau/                             # biểu mẫu (Part I), ngoài spec này
 ```
 
 Không file nào trong cây này được commit vào repo (#17, research R10).
 
-## 2. WorkItem: một văn bản trong `_work/{id}/`
+## 2. WorkItem: một văn bản trong `xu_ly/{id}/`
 
 | File | Bước ghi | Nội dung | Schema |
 |---|---|---|---|
@@ -39,7 +41,7 @@ inbox ──B1──▶ received ──B2──▶ structured ──B3──▶ 
                                                                   └─ needs_review (còn cờ) ──người──▶ checked
 ```
 
-- Trạng thái không lưu riêng: suy từ file đang có trong `_work/{id}/` và cờ `stopped` trong file của bước đó
+- Trạng thái không lưu riêng: suy từ file đang có trong `xu_ly/{id}/` và cờ `stopped` trong file của bước đó
   (`python -m intake status` in bảng). Một nơi ghi, không lệch.
 - `approved` ↔ dòng danh mục `download_status = da_duyet` (B5 đổi).
 - Đầu vào của một bước đổi (`inputs_sha256` khác) → kết quả các bước sau bị coi là cũ; `status` báo "cần chạy lại".
@@ -84,7 +86,8 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 
 `approve` ghép meta = giá trị B1 + B2 + B3 đã qua B4 + sửa của người trong `review.json`, rồi:
 1. chạy lại B4 trên kết quả ghép; còn mục `block` thì dừng, không ghi gì;
-2. ghi `{domain}/{doc_type}/{file_name}.meta.json` (đạt `document-meta.schema.json`), `verified_by = --by`;
+2. chép file văn bản và trang nguồn đã đặt tên từ `xu_ly/{id}/` vào `van_ban/{domain}/{doc_type}/`, ghi
+   `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`;
 3. thay dòng của `doc_id` trong `manifest.jsonl`; thay các dòng quan hệ có `source_doc_id = doc_id` trong
    `relations.jsonl` (quan hệ có `relation_id` = 16 ký tự đầu sha256 của `type|source_doc_id#source_locator|target_doc_id#target_locator`);
 4. sinh lại `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` của mọi văn bản bị ảnh hưởng từ `relations.jsonl`
@@ -126,7 +129,7 @@ Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `group
 
 ## 8. ContractRequirement
 
-`DATA_v2/contract_requirements.json`: mảng `{contract_type, doc_id, locator, note}`; `contract_type` theo danh sách
+`Data/van_ban/contract_requirements.json`: mảng `{contract_type, doc_id, locator, note}`; `contract_type` theo danh sách
 trong file 4 mục 9 (`contract_types`). Schema: `contracts/contract-requirements.schema.json`. Chủ dự án duyệt nội dung.
 
 ## 9. IngestReport

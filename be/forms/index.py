@@ -15,11 +15,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from data_paths import legacy_data_dir
+from data_paths import forms_dir
 from forms.parse import parse
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = legacy_data_dir() / "legal_forms" / "v1" / "form_chunks.jsonl"
+SOURCE = forms_dir() / "chunk" / "form_chunks.jsonl"
 COLLECTION = "legal_forms"
 # A (owner, 2026-10-21): list-of-forms fragments labelled as the form they list; kept in the source data, never indexed.
 # Full text of each and of the real form it shadows: docs/form_map.md section 9.
@@ -106,7 +106,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0, help="index only the first N forms (trial)")
     args = ap.parse_args(argv)
     from forms.extra import rows as extra_rows
-    rows = indexable(load_rows()) + extra_rows()  # v1 + forms added 2026-10-24 (DATA/legal_forms/extra/sources.json)
+    rows = indexable(load_rows()) + extra_rows()  # v1 + forms added 2026-10-24 (Data/bieu_mau/them/sources.json)
     collisions = key_collisions(rows)
     if collisions:
         print(f"DỪNG: {len(collisions)} khóa trùng giữa các mẫu khác nội dung (điều kiện 5). Không ghi gì vào index.")

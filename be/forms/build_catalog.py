@@ -8,7 +8,7 @@ import uuid
 from collections import defaultdict
 from pathlib import Path
 
-from data_paths import legacy_data_dir
+from data_paths import forms_dir
 from forms.catalog import CATALOG, RAW_ROOT, ROOT
 from forms.docx_reader import read_docx
 from forms.index import indexable, load_rows, to_points
@@ -35,7 +35,7 @@ def title_for(text: str) -> str:
 
 
 def build() -> dict:
-    registry = json.loads((legacy_data_dir() / "legal_forms/v1/source_registry.json").read_text(encoding="utf-8"))
+    registry = json.loads((forms_dir() / "chunk/source_registry.json").read_text(encoding="utf-8"))
     hashes: dict[str, list] = defaultdict(list)
     for source in registry:
         hashes[source["sha256"]].append(source)
@@ -77,7 +77,7 @@ def build() -> dict:
                           "mapping": "source_sha256_match", "fidelity": raw["fidelity"], "warnings": raw["warnings"]})
         except (ValueError, OSError, KeyError) as exc:
             errors.append({"path": path.relative_to(RAW_ROOT).as_posix(), "error": str(exc)})
-    from forms.extra import catalog_items  # forms added 2026-10-24, matched by DATA/legal_forms/extra/sources.json
+    from forms.extra import catalog_items  # forms added 2026-10-24, matched by Data/bieu_mau/them/sources.json
     extra, extra_errors = catalog_items()
     return {"version": 1, "items": items + extra, "errors": errors + extra_errors}
 

@@ -40,8 +40,9 @@ và cổng thông tin của cơ quan ban hành. Mỗi văn bản đi kèm metada
 trạng hiệu lực, quan hệ sửa đổi/thay thế, đường dẫn nguồn và người kiểm tra. Chuẩn dữ liệu và bộ kiểm tra:
 [`specs/001-data-contract`](specs/001-data-contract/spec.md).
 
-Dữ liệu không nằm trong repo: đặt thư mục `Data/` cạnh thư mục repo (hoặc đặt biến `DATA_ROOT`), gồm `Data/DATA` (văn bản
-lao động `Lao_Dong`, `word` và biểu mẫu `legal_forms`) và `Data/DATA_v2` (danh mục, dữ liệu theo chuẩn mới). Dữ liệu cũ đang được đối chiếu lại với chuẩn trên. Hôn nhân và gia đình, đất đai và các văn bản dùng chung
+Dữ liệu không nằm trong repo: đặt thư mục `Data/` cạnh thư mục repo (hoặc đặt biến `DATA_ROOT`), chia theo việc:
+`danh_muc/` (danh mục văn bản cần tải), `nhap/` (file tải tay), `xu_ly/` (file trung gian), `van_ban/` (văn bản đã duyệt) và
+`bieu_mau/` (biểu mẫu). Văn bản lao động tải đợt trước đang được đánh giá dùng/bỏ. Hôn nhân và gia đình, đất đai và các văn bản dùng chung
 sẽ được bổ sung khi qua kiểm tra. Các vấn đề dữ liệu đã biết: [epic #1](https://github.com/ghism137/tro-ly-luat-dan-su/issues/1).
 
 ## Kiến trúc
@@ -78,7 +79,7 @@ venv\Scripts\python.exe -m pip install -r be\requirements.txt
 cd fe; npm install; cd ..
 docker compose up -d                                   # Qdrant
 cd be
-..\venv\Scripts\python.exe -m ingestion.indexer        # index Data/DATA vào Qdrant
+..\venv\Scripts\python.exe -m ingestion.indexer        # index Data/van_ban vào Qdrant
 ..\venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
 ```
 

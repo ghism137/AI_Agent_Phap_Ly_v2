@@ -16,7 +16,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - **Quyết định**: `be/intake/structure.py` tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
   `locator` theo spec 001. B2 dùng để ghi `structure.json`; ingestion v2 gọi lại cùng hàm trên file đã duyệt (xác định,
-  nên ra cùng kết quả) thay vì đọc `_work/` (thư mục tạm, không commit).
+  nên ra cùng kết quả) thay vì đọc `xu_ly/` (thư mục tạm, không commit).
 - **Lý do**: hai bộ tách khác nhau thì `locator` của quan hệ (B3/B4) và `chunk_id` (ingestion) có thể lệch nhau.
 - **Đã xét**: giữ `legal_parser.py` cho ingestion v2 (không sinh `locator`, không tách chú thích, tách theo cửa sổ ký tự
   khi quá dài). Các regex `CHAPTER_RE`, `ARTICLE_RE`, `CLAUSE_RE`, `POINT_RE` của v1 được chép sang làm điểm khởi đầu.
@@ -27,6 +27,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   Đoạn văn theo thứ tự thân văn bản; bảng → bảng Markdown (FR-020 spec 001); `w:footnoteReference` → dấu `[^n]` tạm trong
   `text.md`, nội dung chú thích ghi riêng. Chú thích kiểu chữ thường (số mũ `[1]` và khối chú thích cuối văn bản, hay gặp
   ở VBHN tải từ cổng) được nhận bằng mẫu và đánh dấu như trên.
+  Số tự đánh của Word (`w:numPr` trỏ tới `word/numbering.xml`: `lvlText` như `"Điều %1."`, `start` và ghi đè `w:lvlOverride/w:startOverride` theo `numId`) được tính lại và chèn vào đầu đoạn, vì chữ trong docx không chứa số Điều/Khoản/Điểm đó.
 - **Lý do**: `python-docx` không đọc chú thích và không giữ vị trí dấu chú thích trong run; `text.md` phải là bản chữ
   duy nhất mà B3 chép câu trích và B4 đối chiếu (R7), nên cần kiểm soát từng ký tự.
 - **Đã xét**: `python-docx` (đang có trong requirements; dùng cho v1, không bỏ); pandoc (không có trên máy dev, không
@@ -35,7 +36,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R4. `.doc` → `.docx`: LibreOffice nếu có, không thì dừng
 
-- **Quyết định**: B1 gọi `soffice --headless --convert-to docx` vào `_work/{id}/`, file gốc giữ nguyên trong inbox. Không có
+- **Quyết định**: B1 gọi `soffice --headless --convert-to docx` vào `xu_ly/{id}/`, file gốc giữ nguyên trong inbox. Không có
   `soffice`: văn bản dừng ở B1, lỗi hướng dẫn mở bằng Word và lưu thành `.docx` vào inbox.
 - **Lý do**: giữ cách v1 (`loader._convert_doc_text`) đã chạy; dữ liệu ít file `.doc`; fail-closed (constitution V).
 - **Đã xét**: điều khiển Word qua COM (chỉ Windows, thêm đường code khó test trên CI Ubuntu).
@@ -84,13 +85,15 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R10. Nơi để dữ liệu (#17, chủ dự án chốt 2026-12-21: ngoài repo)
 
-- **Quyết định**: toàn bộ `DATA_v2/` (danh mục, inbox, `_work`, file đã đặt tên trong `{domain}/{doc_type}/`, `.meta.json`,
-  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`) nằm ngoài repo, trong `Data/DATA_v2` cạnh repo (cùng thư mục `Data/` với dữ liệu cũ `Data/DATA`, PR #50). Code
-  tìm qua `be/data_paths.py` (`DATA_ROOT`, `DATA_V2_ROOT`); không thấy thư mục thì dừng với lỗi rõ ràng. `.gitignore`
-  chặn `/DATA_v2/` để không ai tạo lại trong repo. Test chỉ dùng cây `DATA_v2` tạm sinh trong test.
+- **Quyết định**: mọi dữ liệu nằm ngoài repo, trong thư mục `Data/` cạnh repo, chia theo việc (chủ dự án duyệt
+  2026-12-21; không chia theo phiên bản cũ/mới): `danh_muc/` (catalog, members), `nhap/{id}/` (người tải thả file),
+  `xu_ly/{id}/` (file trung gian B1–B4), `van_ban/` (B5 ghi: văn bản đã duyệt, `.meta.json`, `manifest.jsonl`,
+  `relations.jsonl`, `contract_requirements.json`), `bieu_mau/` (biểu mẫu). Code tìm qua `be/data_paths.py` (`DATA_ROOT`;
+  `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()`, `forms_dir()`); không thấy thư mục thì dừng với lỗi rõ
+  ràng. `.gitignore` chặn các tên thư mục này ở gốc repo. Test chỉ dùng cây `Data/` tạm sinh trong test.
 - **Lý do**: repo public không chứa văn bản và dữ liệu chưa duyệt; dữ liệu không phình lịch sử git.
 - **Hệ quả**: lịch sử thay đổi của danh mục và manifest không nằm trong git của repo. Muốn có lịch sử thì `git init` riêng
-  trong `DATA_v2/` (repo riêng tư) hoặc đồng bộ lên Drive; việc này ngoài code.
+  trong `Data/` (repo riêng tư) hoặc đồng bộ lên Drive; việc này ngoài code.
 - `doc_type` để chọn thư mục: B1 suy từ đuôi số hiệu (`NĐ-CP` → `nghi_dinh`, `TT-…` → `thong_tu`, `TTLT-…` →
   `thong_tu_lien_tich`, `QĐ-TTg` → `quyet_dinh_ttg`, `NQ-HĐTP` → `nghi_quyet_hdtp`, `VBHN-…` → `vbhn`); số hiệu `…/QH..`
   hoặc `…/UBTVQH..` đọc thêm dòng tên loại ở đầu văn bản (`LUẬT`, `BỘ LUẬT`, `NGHỊ QUYẾT`, `HIẾN PHÁP`). Không xác định
@@ -98,7 +101,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R11. B5 là CLI, không có giao diện web
 
-- **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `_work/{id}/review.json` (chấp
+- **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `xu_ly/{id}/review.json` (chấp
   nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <mã>` chạy lại B4 trên
   kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục hoặc không có
   trong `members.csv` (spec 001 FR-019, spec 002 FR-017).
@@ -134,7 +137,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R15. Thẻ `contract_types` (User Story 4)
 
-- **Quyết định**: dữ liệu duyệt tay ở `DATA_v2/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
+- **Quyết định**: dữ liệu duyệt tay ở `Data/van_ban/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
   kiểm bằng schema trong `contracts/`; ingestion gắn thẻ vào chunk có `locator` khớp (và locator con). Truy xuất theo
   loại hợp đồng là lọc payload, không qua embedding.
 - **Lý do**: spec 002 giả định: danh sách do chủ dự án duyệt; constitution II (quyết định ổn định nằm trong dữ liệu/code).

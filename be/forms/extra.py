@@ -1,4 +1,4 @@
-"""Added forms (2026-10-24): rows for `legal_forms` and catalog items, rebuilt from DATA/legal_forms/extra/sources.json
+"""Added forms (2026-10-24): rows for `legal_forms` and catalog items, rebuilt from Data/bieu_mau/them/sources.json
 and the downloaded files, so the index and the catalog are reproducible and every text is traceable to its file.
 
 official  = a form issued with a legal document (Mẫu 23-DS, Nghị quyết 01/2017/NQ-HĐTP)
@@ -13,10 +13,10 @@ import json
 import uuid
 from typing import Any
 
-from data_paths import legacy_data_dir
+from data_paths import forms_dir
 
-EXTRA = legacy_data_dir() / "legal_forms" / "extra"
-WORD = legacy_data_dir() / "word"
+EXTRA = forms_dir() / "them"
+WORD = forms_dir() / "goc"
 DOC_LABEL = {"nghi_quyet": "Nghị quyết", "nghi_dinh": "Nghị định", "thong_tu": "Thông tư"}
 REFERENCE_WARNING = ("Mẫu tham khảo của bên thứ ba ({publisher}), không phải mẫu do cơ quan nhà nước ban hành; pháp luật "
                      "không bắt buộc dùng mẫu này.")

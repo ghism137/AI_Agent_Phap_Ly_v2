@@ -1,6 +1,6 @@
 ---
 name: "intake-b3"
-description: "Bước B3 của quy trình nhập văn bản luật tải tay (spec 002): đọc văn bản đã qua B1/B2 và trang nguồn đã lưu, đề xuất metadata còn thiếu và quan hệ sửa đổi/thay thế/hướng dẫn, mỗi giá trị kèm câu trích nguyên văn. Ghi duy nhất vào DATA_v2/_work/{id}/proposed.*. Dùng khi được giao 'chạy B3', 'đề xuất metadata', 'intake-b3 LD-02'."
+description: "Bước B3 của quy trình nhập văn bản luật tải tay (spec 002): đọc văn bản đã qua B1/B2 và trang nguồn đã lưu, đề xuất metadata còn thiếu và quan hệ sửa đổi/thay thế/hướng dẫn, mỗi giá trị kèm câu trích nguyên văn. Ghi duy nhất vào Data/xu_ly/{id}/proposed.*. Dùng khi được giao 'chạy B3', 'đề xuất metadata', 'intake-b3 LD-02'."
 argument-hint: "<id> [<id> ...] | all [--redo]"
 ---
 
@@ -15,16 +15,16 @@ Chuẩn gốc: `specs/001-data-contract/contracts/` (schema), `specs/001-data-co
 
 ## 0. Phạm vi ghi (bắt buộc)
 
-- **Chỉ ghi** `DATA_v2/_work/{id}/proposed.meta.json` và `DATA_v2/_work/{id}/proposed.relations.jsonl`.
-- **Không** sửa `_inbox/`, `catalog.csv`, file trong thư mục lĩnh vực, `.meta.json`, `manifest.jsonl`, `relations.jsonl`,
-  code, spec. Không commit (`_work/` bị gitignore). Không gọi API model, không tải gì từ mạng.
-- `DATA_v2/` nằm **ngoài repo**, trong thư mục `Data/` cạnh repo (`Data/DATA_v2/`; biến `DATA_V2_ROOT` hoặc `DATA_ROOT` đổi được). Mọi đường dẫn
-  `DATA_v2/…` trong skill này tính từ đó. Không tự tạo worktree; không cần worktree vì không sửa file nào của repo.
+- **Chỉ ghi** `Data/xu_ly/{id}/proposed.meta.json` và `Data/xu_ly/{id}/proposed.relations.jsonl`.
+- **Không** sửa `nhap/`, `catalog.csv`, file trong `van_ban/`, `.meta.json`, `manifest.jsonl`, `relations.jsonl`,
+  code, spec. Không commit (`xu_ly/` bị gitignore). Không gọi API model, không tải gì từ mạng.
+- Dữ liệu nằm **ngoài repo**, trong `Data/` cạnh repo, chia theo việc: `danh_muc/`, `nhap/`, `xu_ly/`, `van_ban/`, `bieu_mau/` (biến `DATA_ROOT` đổi được).
+  Mọi đường dẫn `Data/…` trong skill này tính từ đó. Không tự tạo worktree; không cần worktree vì không sửa file nào của repo.
 
 ## 1. Chọn văn bản
 
 - Đối số là mã dòng danh mục (`LD-02`, `HN-03`…). `all` = mọi dòng có `download_status = da_tai` trong
-  `DATA_v2/catalog.csv` mà `_work/{id}/` đã có đầu vào ở mục 2 và **chưa** có `proposed.meta.json`.
+  `Data/danh_muc/catalog.csv` mà `xu_ly/{id}/` đã có đầu vào ở mục 2 và **chưa** có `proposed.meta.json`.
 - `--redo`: làm lại cả dòng đã có `proposed.*` (ghi đè).
 - Làm **từng văn bản một**, ghi file xong rồi mới sang văn bản sau.
 
@@ -32,10 +32,10 @@ Chuẩn gốc: `specs/001-data-contract/contracts/` (schema), `specs/001-data-co
 
 | File | Do ai sinh | Dùng để |
 |---|---|---|
-| Dòng `{id}` trong `DATA_v2/catalog.csv` | Người | `official_number`, `doc_id`, `domain`, `groups`, `role`, `notes` |
-| `_work/{id}/intake.json` | B1 | Tên file văn bản đã đặt (`file_name`), đường dẫn, các bản lưu trang nguồn |
-| `_work/{id}/text.md` | B2 | Toàn văn bản chữ của file văn bản. **Câu trích từ văn bản chép từ đây** |
-| `_work/{id}/structure.json` | B2 | Cây Điều/Khoản/Điểm (để ghi vị trí), chú thích VBHN, các trường B2 đã trích |
+| Dòng `{id}` trong `Data/danh_muc/catalog.csv` | Người | `official_number`, `doc_id`, `domain`, `groups`, `role`, `notes` |
+| `xu_ly/{id}/intake.json` | B1 | Tên file văn bản đã đặt (`file_name`), đường dẫn, các bản lưu trang nguồn |
+| `xu_ly/{id}/text.md` | B2 | Toàn văn bản chữ của file văn bản. **Câu trích từ văn bản chép từ đây** |
+| `xu_ly/{id}/structure.json` | B2 | Cây Điều/Khoản/Điểm (để ghi vị trí), chú thích VBHN, các trường B2 đã trích |
 | `{so_hieu_chuan}__…__nguon[-n].html` | Người tải | Trang chi tiết trên nguồn: tình trạng hiệu lực, ngày hiệu lực, lược đồ quan hệ |
 
 Thiếu `intake.json`, `text.md` hoặc bản lưu trang nguồn: **dừng văn bản đó**, ghi một dòng vào báo cáo cuối (mục 7)

@@ -32,10 +32,10 @@ trong `.Agent/skills/intake-b3/SKILL.md` đạt `proposed-meta.schema.json` và 
 
 ## 4. Lô thử 5 văn bản (User Story 0, SC-005)
 
-1. Người tải thả vào `DATA_v2/_inbox/`: 1 VBHN có chú thích, 1 nghị định có phụ lục, 1 văn bản chỉ có PDF có lớp chữ, 1 file
+1. Người tải thả vào `Data/nhap/`: 1 VBHN có chú thích, 1 nghị định có phụ lục, 1 văn bản chỉ có PDF có lớp chữ, 1 file
    `.doc`, 1 bản trùng của một văn bản trong lô; mỗi thư mục kèm `__nguon.html`; đổi `download_status = da_tai`.
 2. `python -m intake run --all` → `python -m intake status --all`.
-   Mong đợi: bản trùng dừng ở B1 (`duplicate_of`), `.doc` có bản `.docx` trong `_work/`, PDF có `text_source = pdf_text`,
+   Mong đợi: bản trùng dừng ở B1 (`duplicate_of`), `.doc` có bản `.docx` trong `xu_ly/`, PDF có `text_source = pdf_text`,
    VBHN có chú thích trong `structure.json` và không còn trong nội dung đơn vị.
 3. Trong Antigravity: `intake-b3 all`. Mong đợi: mỗi văn bản có `proposed.meta.json` và `proposed.relations.jsonl`.
 4. Cài sẵn lỗi để kiểm B4: sửa một chữ trong một câu trích của `proposed.meta.json`; sửa `official_number` của một dòng

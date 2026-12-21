@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sys
 
-from data_paths import legacy_data_dir
+from data_paths import docs_dir
 
 from .cleaner import clean_text
 from .legal_parser import to_chunk_records
@@ -15,16 +15,16 @@ from .loader import discover_documents, load_document
 
 
 def default_data_root(project_root: Path) -> Path:
-    # Legacy data lives outside the repo (data_paths.py); old in-repo folders are still accepted.
-    legacy = legacy_data_dir()
-    if legacy.is_dir():
-        return legacy
+    # Approved documents live outside the repo (data_paths.py); an old VBPLdatafull/ folder is still accepted.
+    docs = docs_dir()
+    if docs.is_dir() and any(docs.iterdir()):
+        return docs
     for base in (project_root, project_root.parent):
-        for name in ("VBPLdatafull", "DATA"):
+        for name in ("VBPLdatafull",):
             candidate = base / name
             if candidate.is_dir():
                 return candidate
-    raise FileNotFoundError(f"Could not find legacy data at {legacy} (set DATA_ROOT) or VBPLdatafull/ under the repository")
+    raise FileNotFoundError(f"Could not find documents at {docs} (set DATA_ROOT) or VBPLdatafull/ under the repository")
 
 
 def build_chunks(data_root: Path, limit: int | None = None) -> tuple[list[dict[str, object]], list[str]]:
@@ -46,7 +46,7 @@ def build_chunks(data_root: Path, limit: int | None = None) -> tuple[list[dict[s
 def main(argv: list[str] | None = None) -> int:
     project_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=None, help="Source folder (default: Data/DATA outside the repo, see data_paths.py)")
+    parser.add_argument("--data-dir", type=Path, default=None, help="Source folder (default: Data/van_ban outside the repo, see data_paths.py)")
     parser.add_argument("--output", type=Path, default=project_root / "ingestion_output.json")
     parser.add_argument("--limit", type=int, default=None, help="Process only the first N documents")
     args = parser.parse_args(argv)

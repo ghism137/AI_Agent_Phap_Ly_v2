@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/proposed-relation.schema.json",
-  "title": "B3: một dòng _work/{id}/proposed.relations.jsonl",
+  "title": "B3: một dòng xu_ly/{id}/proposed.relations.jsonl",
   "description": "Như relation.schema.json của spec 001 nhưng không có relation_id (B4 tính). Luật effective_from bắt buộc theo type được kiểm lại khi B4 ghép relation_id và kiểm theo relation.schema.json.",
   "type": "object",
   "additionalProperties": false,

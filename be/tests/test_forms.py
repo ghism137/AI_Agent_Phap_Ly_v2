@@ -6,10 +6,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from data_paths import legacy_data_dir
+from data_paths import forms_dir
 from forms.parse import parse
 
-HAS_LEGACY_FORMS = (legacy_data_dir() / "legal_forms").is_dir()  # data lives outside the repo; absent on CI
+HAS_LEGACY_FORMS = forms_dir().is_dir()  # data lives outside the repo; absent on CI
 
 FORM = "\n".join([
     "Mẫu số 09/PLIII",
