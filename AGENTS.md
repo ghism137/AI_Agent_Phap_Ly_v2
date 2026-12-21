@@ -105,6 +105,7 @@ uv run --no-project --python 3.14 --with-requirements /tmp/req-ci.txt python -m 
 | Đặc tả từng tính năng | `specs/README.md`, `specs/NNN-*/` |
 | Luật làm việc | `.Agent/rules/` |
 | Agent con của Claude Code, skills | `.Agent/agents/`, `.Agent/skills/` |
+| Review một PR (mọi model dùng được) | `.Agent/skills/review-pr/SKILL.md` |
 | Vấn đề, nợ kỹ thuật | GitHub Issues + Project #5; mã ISS cũ ở `docs/issues.md` |
 | Lịch sử phiên làm việc | `docs/handoffs/` (chuỗi nối bằng `prev:`) |
 | Tài liệu và quyết định của bản trước (không còn trong repo) | `docs/handoffs/2026-11-03-00-v1-final-state.md`; remote `v1` |

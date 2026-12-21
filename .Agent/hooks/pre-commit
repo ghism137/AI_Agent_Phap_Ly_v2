@@ -1,0 +1,21 @@
+#!/bin/sh
+# Không commit trên main (hay master) ở máy: main chỉ nhận code qua PR (.Agent/rules/branching.md).
+# Cài: git config core.hooksPath .Agent/hooks   (setup-links.ps1 làm việc này)
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0   # detached (rebase...): bỏ qua
+case "$branch" in
+  main|master) ;;
+  *) exit 0 ;;
+esac
+
+cat >&2 <<MSG
+pre-commit: không commit trên nhánh '$branch'. main chỉ nhận code qua PR.
+Làm trong worktree của mục:
+
+    python .Agent/scripts/wt.py new <tên-mục>        # tạo ide/<tên-mục> từ origin/main
+    cd .worktrees/<tên-mục>
+
+Đã lỡ sửa file trên main: chuyển phần sửa sang nhánh mới trước khi commit:
+
+    git switch -c ide/<tên-mục>
+MSG
+exit 1

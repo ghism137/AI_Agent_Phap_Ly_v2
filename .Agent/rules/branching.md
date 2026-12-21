@@ -54,5 +54,7 @@ VM. Không tắt check để merge cho nhanh.
 ## 6. Không làm
 
 - Không merge `ais/*` nguyên nhánh. Không đẩy lên remote `v1`. Không force push `main`, không tắt branch protection.
+- Không commit trên `main` ở máy (kể cả bản checkout chính): hook `.Agent/hooks/pre-commit` chặn. Bản checkout chính chỉ
+  `git pull --ff-only`; mọi sửa đổi làm trong worktree `ide/*`. Trên GitHub, ruleset `main-guard` chặn đẩy thẳng lên `main`.
 
 Spec-kit xác định feature qua `.specify/feature.json`, không qua tên nhánh, nên tiền tố `ide/` không ảnh hưởng `/speckit-*`.
