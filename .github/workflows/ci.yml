@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       # torch / FlagEmbedding / scikit-learn chỉ cần cho embedding và rerank thật; test offline không dùng
       - name: Requirements nhẹ cho CI
         run: grep -v -E '^(torch|FlagEmbedding|scikit-learn)==' be/requirements.txt > "$RUNNER_TEMP/req-ci.txt"
