@@ -59,3 +59,6 @@ kientruc.md
 .worktrees/
 # Khóa ghi worktree (.Agent/scripts/wt.py), chỉ có nghĩa trên máy đó
 .lease
+
+# Dữ liệu cũ nằm ngoài repo, trong Data/DATA cạnh repo (#17, be/data_paths.py)
+/DATA/

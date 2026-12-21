@@ -15,7 +15,10 @@ from ingestion.legal_parser import parse_structure, to_chunk_records
 from ingestion.loader import LegalDocument, discover_documents, load_document
 
 
-DATA_ROOT = default_data_root(PROJECT_ROOT)
+try:
+    DATA_ROOT = default_data_root(PROJECT_ROOT)
+except FileNotFoundError:  # data lives outside the repo (data_paths.py); absent on CI
+    DATA_ROOT = None
 
 
 class LegalParserTests(unittest.TestCase):
@@ -75,6 +78,7 @@ class LegalParserTests(unittest.TestCase):
         self.assertTrue(all(len(chunk["content"]) <= 2_000 for chunk in chunks))
         self.assertEqual("".join(chunk["content"] for chunk in chunks), clean_text(text))
 
+    @unittest.skipIf(DATA_ROOT is None, "legacy data folder not found (set DATA_ROOT)")
     def test_chunks_from_multiple_domains_have_valid_unique_metadata(self):
         samples = {
             "Dan_Su": "luat",

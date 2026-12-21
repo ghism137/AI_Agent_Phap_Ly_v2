@@ -23,7 +23,7 @@ Bảy tình huống sử dụng: hỏi đáp có trích dẫn (UC1), tải tài 
 chính xác đo bằng eval.
 
 **Hiện trạng:** đang ở pha viết spec. Code trong `be/` và `fe/` là bản kế thừa (hỏi đáp lao động, rule engine, validator,
-biểu mẫu); mọi thay đổi mới đi theo spec trong `specs/`. Dữ liệu trong repo chỉ có lĩnh vực lao động và **chưa sạch**
+biểu mẫu); mọi thay đổi mới đi theo spec trong `specs/`. Dữ liệu nằm **ngoài repo**, trong thư mục `Data/` cạnh repo (`Data/DATA` cũ, `Data/DATA_v2` mới; đường dẫn: `be/data_paths.py`, biến `DATA_ROOT`); dữ liệu cũ chỉ có lĩnh vực lao động và **chưa sạch**
 (epic #1): không coi metadata hiện có là đúng.
 
 ## 3. Cách làm việc (tóm tắt; luật đầy đủ ở `.Agent/rules/`)
@@ -85,6 +85,7 @@ uv run --no-project --python 3.14 --with-requirements /tmp/req-ci.txt python -m 
 
 - **Repo public.** Không commit, in hay ghi vào log/issue: `.env`, API key, dữ liệu cá nhân, tài liệu người dùng,
   đường dẫn máy cá nhân. Không đọc giá trị trong `be/.env`.
+- Không đặt dữ liệu vào repo; code đọc dữ liệu qua `be/data_paths.py`, test cần dữ liệu thật tự bỏ qua khi thiếu (CI không có dữ liệu).
 - Không xóa hoặc ghi đè dữ liệu gốc, embedding đã sinh khi chưa được yêu cầu rõ. Ingest chạy lặp lại phải an toàn, ID ổn định.
 - **Lệnh gọi LLM tốn tiền** (ngân sách OpenAI nhỏ, `docs/plan.md` mục 6). Eval có gọi LLM (`eval.run_eval`,
   `run_multistep`, `run_forms --golden`, `run_intent`, `run_retrieval --mode qu_mq`): nêu ước tính token trước và chờ
