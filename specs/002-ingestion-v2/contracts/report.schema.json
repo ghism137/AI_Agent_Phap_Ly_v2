@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/report.schema.json",
+  "title": "B4: _work/{id}/report.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "doc_id",
+    "inputs_sha256",
+    "passed",
+    "items",
+    "merged_meta",
+    "relations"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(LD|HN|DD|CH)-[0-9]{2}$"
+    },
+    "doc_id": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/doc_id"
+    },
+    "inputs_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "passed": {
+      "type": "boolean",
+      "description": "true khi không còn mục severity = block"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "key",
+          "code",
+          "severity",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "field",
+              "relation",
+              "document"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "schema",
+              "evidence_not_found",
+              "value_mismatch",
+              "catalog_mismatch",
+              "source_mismatch",
+              "doc_type_mismatch",
+              "agent_value",
+              "agent_conflict",
+              "missing_required",
+              "partial_repeal_without_relation",
+              "unknown_target",
+              "checklist",
+              "stale_input"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "block",
+              "warn"
+            ]
+          },
+          "value": {},
+          "method": {
+            "enum": [
+              "source_page",
+              "file_text",
+              "human",
+              "agent"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "evidence_file": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "merged_meta": {
+      "type": "object",
+      "description": "Meta ghép B1+B2+B3 sau khi bỏ giá trị bị loại; chưa có verified_by"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/relation.schema.json"
+      },
+      "description": "Quan hệ đã qua kiểm, có relation_id"
+    }
+  }
+}

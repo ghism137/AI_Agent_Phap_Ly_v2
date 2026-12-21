@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/contract-requirements.schema.json",
+  "title": "DATA_v2/contract_requirements.json (User Story 4)",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "contract_type",
+      "doc_id",
+      "locator"
+    ],
+    "properties": {
+      "contract_type": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      },
+      "doc_id": {
+        "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/doc_id"
+      },
+      "locator": {
+        "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/locator"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "uniqueItems": true
+}

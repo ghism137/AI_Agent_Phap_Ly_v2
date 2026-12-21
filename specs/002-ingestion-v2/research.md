@@ -1,0 +1,150 @@
+# Research: 002-ingestion-v2
+
+Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương án đã xét. Code hiện có được đọc ở `be/ingestion/`
+(`loader.py`, `legal_parser.py`, `indexer.py`) và `be/retrieval/` (`retriever.py`, `qdrant_store.py`).
+
+## R1. Chỗ đặt code: gói mới `be/intake/` cho B1–B5, v2 cạnh v1 trong `be/ingestion/`
+
+- **Quyết định**: B1, B2, B4, B5 nằm trong gói mới `be/intake/` (CLI `python -m intake`). Ingestion v2 là các module mới
+  trong `be/ingestion/` (`v2_*.py`) cạnh code v1; code v1 và collection `legal_chunks` giữ nguyên để so sánh.
+- **Lý do**: B1–B5 là việc dữ liệu (offline, chạy trên máy dev), khác vòng đời với ingestion vào Qdrant (chạy trên VM).
+  Constitution VIII: không đập code v1; spec 002 edge case: collection cũ giữ nguyên.
+- **Đã xét**: sửa thẳng `loader.py`/`legal_parser.py` (mất baseline để so; v1 suy metadata từ thư mục, gán
+  `status = in_force` cứng, trái FR-001); gói riêng ngoài `be/` (CI chỉ chạy test trong `be/`).
+
+## R2. Một bộ tách cấu trúc dùng chung cho B2 và ingestion v2
+
+- **Quyết định**: `be/intake/structure.py` tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
+  `locator` theo spec 001. B2 dùng để ghi `structure.json`; ingestion v2 gọi lại cùng hàm trên file đã duyệt (xác định,
+  nên ra cùng kết quả) thay vì đọc `_work/` (thư mục tạm, không commit).
+- **Lý do**: hai bộ tách khác nhau thì `locator` của quan hệ (B3/B4) và `chunk_id` (ingestion) có thể lệch nhau.
+- **Đã xét**: giữ `legal_parser.py` cho ingestion v2 (không sinh `locator`, không tách chú thích, tách theo cửa sổ ký tự
+  khi quá dài). Các regex `CHAPTER_RE`, `ARTICLE_RE`, `CLAUSE_RE`, `POINT_RE` của v1 được chép sang làm điểm khởi đầu.
+
+## R3. Đọc docx bằng thư viện chuẩn, tự xử lý chú thích và bảng
+
+- **Quyết định**: `docx_text.py` đọc `word/document.xml` và `word/footnotes.xml` bằng `zipfile` + `xml.etree`.
+  Đoạn văn theo thứ tự thân văn bản; bảng → bảng Markdown (FR-020 spec 001); `w:footnoteReference` → dấu `[^n]` tạm trong
+  `text.md`, nội dung chú thích ghi riêng. Chú thích kiểu chữ thường (số mũ `[1]` và khối chú thích cuối văn bản, hay gặp
+  ở VBHN tải từ cổng) được nhận bằng mẫu và đánh dấu như trên.
+- **Lý do**: `python-docx` không đọc chú thích và không giữ vị trí dấu chú thích trong run; `text.md` phải là bản chữ
+  duy nhất mà B3 chép câu trích và B4 đối chiếu (R7), nên cần kiểm soát từng ký tự.
+- **Đã xét**: `python-docx` (đang có trong requirements; dùng cho v1, không bỏ); pandoc (không có trên máy dev, không
+  có trong CI); `docx2python` (thêm phụ thuộc, khó kiểm soát định dạng chú thích).
+- **Rủi ro**: chú thích chữ thường có nhiều biến thể; lô thử 5 văn bản (quickstart, bước 4) là nơi chốt mẫu.
+
+## R4. `.doc` → `.docx`: LibreOffice nếu có, không thì dừng
+
+- **Quyết định**: B1 gọi `soffice --headless --convert-to docx` vào `_work/{id}/`, file gốc giữ nguyên trong inbox. Không có
+  `soffice`: văn bản dừng ở B1, lỗi hướng dẫn mở bằng Word và lưu thành `.docx` vào inbox.
+- **Lý do**: giữ cách v1 (`loader._convert_doc_text`) đã chạy; dữ liệu ít file `.doc`; fail-closed (constitution V).
+- **Đã xét**: điều khiển Word qua COM (chỉ Windows, thêm đường code khó test trên CI Ubuntu).
+
+## R5. PDF có lớp chữ: `pypdf`, ngưỡng ký tự
+
+- **Quyết định**: thêm `pypdf` (thuần Python, giấy phép BSD). PDF có lớp chữ khi trung bình ≥ 200 ký tự chữ/trang và
+  ≥ 1% ký tự có dấu tiếng Việt (lọc PDF mã hóa font hỏng). Có: trích bằng code, `text_source = pdf_text`. Không: dừng ở
+  B1 với cờ `ocr` (spec 009). Không bao giờ OCR PDF có lớp chữ (spec 001 FR-012).
+- **Đã xét**: PyMuPDF (giấy phép AGPL, không hợp với repo public dùng làm CV); `pdfminer.six` (chậm hơn, API rườm rà).
+
+## R6. Trang nguồn đã lưu: chữ hiển thị bằng `html.parser`
+
+- **Quyết định**: `html_text.py` bỏ `script`/`style`, lấy chữ hiển thị, chuẩn hóa như R7; đọc thêm dòng
+  `<!-- saved from url=(…)… -->` mà trình duyệt chèn khi lưu trang (để B4 so với `source_url` của danh mục). Nhãn
+  "Tình trạng hiệu lực", "Ngày có hiệu lực", "Ngày hết hiệu lực" đọc bằng bảng nhãn theo `source_site` (nhỏ, trong
+  code), chỉ để đối chiếu với đề xuất B3, không thay B3.
+- **Đã xét**: BeautifulSoup (thêm phụ thuộc, không cần); bóc trang theo cấu trúc DOM của từng cổng (dễ vỡ khi cổng đổi giao diện).
+
+## R7. Đối chiếu câu trích
+
+- **Quyết định**: chuẩn hóa = Unicode NFC, thay mọi khoảng trắng liên tiếp (kể cả xuống dòng, NBSP) bằng một dấu cách,
+  bỏ dấu chú thích `[^n]`; phân biệt hoa/thường. Câu trích phải là chuỗi con của bản đã chuẩn hóa của `text.md` (với file
+  văn bản) hoặc chữ hiển thị (với `__nguon*.html`). Giá trị khớp câu trích: ngày đọc bằng mẫu
+  `ngày D tháng M năm YYYY` và `D/M/YYYY`, đúng một ngày trong câu hoặc ngày đứng ngay sau cụm "hiệu lực"; số hiệu: có
+  mặt nguyên văn trong câu (so sau khi chuẩn hóa `Đ`/`D` không phân biệt). Luật quan hệ: spec 002 FR-016.
+- **Lý do**: spec 001 FR-015; xác định, không cần model.
+- **Đã xét**: so mờ (fuzzy) theo tỷ lệ giống nhau: cho qua câu trích bị agent sửa chữ, trái mục đích "nguyên văn".
+
+## R8. Kiểm schema: thêm `jsonschema`
+
+- **Quyết định**: thêm `jsonschema` (draft 2020-12, kèm `referencing`). `schemas.py` nạp mọi file trong
+  `specs/001-data-contract/contracts/` và `specs/002-ingestion-v2/contracts/` qua một registry theo `$id`.
+- **Lý do**: spec 001 FR-021: schema là nguồn kiểm tra duy nhất, không chép luật vào code. 22 ca thử của spec 001 đã chạy
+  bằng thư viện này.
+- **Đã xét**: tự viết kiểm tra (chép luật vào code, trái FR-021); `fastjsonschema` (hỗ trợ `$ref` chéo file kém).
+
+## R9. Chạy lại an toàn và xác định (FR-018)
+
+- **Quyết định**: mọi file ra ghi tạm rồi `os.replace`; JSON ghi `sort_keys`, `ensure_ascii=False`, xuống dòng `\n`;
+  không ghi giờ chạy vào file kết quả (nhật ký chạy in ra stderr). `retrieved_at` lấy từ thời điểm sửa của bản lưu
+  trang nguồn. Bước sau chỉ chạy khi đầu vào của nó đổi: mỗi file ra ghi `inputs_sha256` của đầu vào; trùng thì bỏ qua.
+  Bản trùng: cùng `file_sha256` với một văn bản đã nhận → B1 ghi cờ `duplicate_of`, không chép file.
+- **Đã xét**: chạy lại toàn bộ mỗi lần (vẫn đúng nhưng ghi đè `proposed.*` không cần thiết khi B1/B2 không đổi; B3 tốn
+  công người).
+
+## R10. Nơi để file văn bản đã đặt tên (liên quan #17)
+
+- **Quyết định**: B1 chép file đã đặt tên vào `DATA_v2/{domain}/{doc_type}/`. Cho tới khi chốt #17, `.gitignore` chặn file
+  gốc (`*.docx`, `*.doc`, `*.pdf`, `*.html`) trong `DATA_v2/`; chỉ commit `catalog.csv`, `members.csv`, `*.meta.json`,
+  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`. Đường gốc đổi được bằng biến `DATA_V2_ROOT`.
+- **Lý do**: không chặn tiến độ chờ #17; repo public không chứa file gốc chưa duyệt; đổi sang Git LFS hay lưu ngoài repo
+  chỉ là đổi `.gitignore` và biến môi trường.
+- `doc_type` để chọn thư mục: B1 suy từ đuôi số hiệu (`NĐ-CP` → `nghi_dinh`, `TT-…` → `thong_tu`, `TTLT-…` →
+  `thong_tu_lien_tich`, `QĐ-TTg` → `quyet_dinh_ttg`, `NQ-HĐTP` → `nghi_quyet_hdtp`, `VBHN-…` → `vbhn`); số hiệu `…/QH..`
+  hoặc `…/UBTVQH..` đọc thêm dòng tên loại ở đầu văn bản (`LUẬT`, `BỘ LUẬT`, `NGHỊ QUYẾT`, `HIẾN PHÁP`). Không xác định
+  được: dừng ở B1. B4 gắn cờ khi `doc_type` của B3 khác B1; B5 chuyển thư mục nếu người duyệt sửa.
+
+## R11. B5 là CLI, không có giao diện web
+
+- **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `_work/{id}/review.json` (chấp
+  nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <mã>` chạy lại B4 trên
+  kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục hoặc không có
+  trong `members.csv` (spec 001 FR-019, spec 002 FR-017).
+- **Lý do**: 56 văn bản, 2–3 người duyệt; constitution VIII (đơn giản trước).
+- **Đã xét**: trang duyệt trong `fe/` (tốn công, để sau nếu số văn bản tăng); sửa thẳng `.meta.json` (mất dấu ai sửa gì).
+
+## R12. Hiệu lực cấp chunk từ quan hệ đã duyệt
+
+- **Quyết định**: chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt nhắm vào đúng `locator` (và
+  các locator con):
+  - `repeals`, `replaces` nhắm vào chunk của văn bản đích: `valid_to = effective_from − 1 ngày`.
+  - `amends`, `supplements` nhắm vào chunk của văn bản gốc: `valid_to = effective_from − 1 ngày`; chunk cùng locator
+    trong VBHN hợp nhất quan hệ đó: `valid_from = effective_from`.
+  - Nhiều quan hệ cùng locator: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
+    thì chặn văn bản và báo.
+  - Ghi `amended_by_ref` = các `relation_id` đã áp.
+- **Lý do**: spec 002 edge case 1; constitution III. Văn bản gốc giữ nguyên văn (constitution IV), chỉ đổi khoảng hiệu lực.
+
+## R13. Lọc `as_of` trong Qdrant
+
+- **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
+  `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
+  `Filter`. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
+  sẵn có (`legal_chunks_v2`).
+- **Đã xét**: lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
+  null (giá trị giả trong kho, trái constitution V).
+
+## R14. VBHN và văn bản gốc không cùng chiếm top-k
+
+- **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
+  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù.
+- **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
+
+## R15. Thẻ `contract_types` (User Story 4)
+
+- **Quyết định**: dữ liệu duyệt tay ở `DATA_v2/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
+  kiểm bằng schema trong `contracts/`; ingestion gắn thẻ vào chunk có `locator` khớp (và locator con). Truy xuất theo
+  loại hợp đồng là lọc payload, không qua embedding.
+- **Lý do**: spec 002 giả định: danh sách do chủ dự án duyệt; constitution II (quyết định ổn định nằm trong dữ liệu/code).
+
+## R16. Phiên bản Python
+
+- **Quyết định**: code chạy được trên 3.12 (constitution) và 3.14 (CI hiện tại): không dùng cú pháp mới hơn 3.12.
+- **Ghi chú**: lệch giữa constitution (3.12) và CI (3.14) đã có từ trước, theo dõi ở #25.
+
+## Không xử lý trong plan này
+
+- **FR-011 (router miền liên lĩnh vực)**: còn `NEEDS CLARIFICATION`, chờ chủ dự án quyết ở #18. Không phụ thuộc vào
+  B1–B5 hay chunk v2; tách thành việc riêng sau khi #18 có quyết định. Ingestion v2 vẫn ghi `domain`, `groups` vào
+  payload để cả hai cách (lọc cứng, lọc mềm) dùng được.
+- OCR PDF scan: spec 009.

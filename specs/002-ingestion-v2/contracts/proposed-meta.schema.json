@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/002-ingestion-v2/contracts/proposed-meta.schema.json",
+  "title": "B3: _work/{id}/proposed.meta.json (skill intake-b3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "doc_id",
+    "agent",
+    "created_at",
+    "fields",
+    "not_found",
+    "conflicts"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(LD|HN|DD|CH)-[0-9]{2}$"
+    },
+    "doc_id": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/doc_id"
+    },
+    "agent": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{2,20}$"
+    },
+    "created_at": {
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/date"
+    },
+    "fields": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "doc_type",
+          "official_title",
+          "short_name",
+          "valid_from",
+          "valid_to",
+          "status",
+          "is_consolidated",
+          "consolidates",
+          "consolidated_through",
+          "parent_doc_id",
+          "source_doc_id"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {},
+          "provenance": {
+            "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/provenance"
+          }
+        }
+      },
+      "description": "Giá trị khác null phải có provenance (B4 kiểm); valid_to = null không cần"
+    },
+    "not_found": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "detail"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/provenance"
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
