@@ -35,3 +35,5 @@
 - Spec cố ý nhắc tên artefact của repo (Qdrant, LangGraph, rule engine, đường dẫn file) vì v2 là nâng cấp repo có sẵn
   (constitution VIII); các mục "implementation details" để mở cho bước `/speckit-clarify`.
 - Còn 2 câu [NEEDS CLARIFICATION]: chạy `/speckit-clarify` trước `/speckit-plan`.
+- 2026-12-21: chủ dự án chốt các sửa đổi so với file 4 (US4, FR-012–FR-021, SC-005–006); JSON Schema nháp trong
+  `contracts/` (22 ca thử đúng/sai đều qua). Luật không biểu diễn được bằng schema: `contracts/README.md`.
