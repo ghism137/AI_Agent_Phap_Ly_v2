@@ -1,6 +1,6 @@
 """Q4 — topics known to be missing from the law data: answered at once by code, with the reason and a form hint,
 instead of a ~110 s lookup that ends in "chưa đủ căn cứ". Keep the list narrow: each entry was checked against
-be/ingestion_output.json (docs/query_understanding_plan.md §2)."""
+the chunker output (docs/query_understanding_plan.md §2)."""
 
 from __future__ import annotations
 

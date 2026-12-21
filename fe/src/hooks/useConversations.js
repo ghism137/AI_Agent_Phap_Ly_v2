@@ -192,7 +192,7 @@ export function useConversations() {
     const assistantMsg = {
       role: 'assistant', content: content || '',
       sources: Array.isArray(sources) ? sources : [],
-      error: error || null, agent: agent || null, // agent: status, steps, tool, missingFields (Phần E)
+      error: error || null, agent: agent || null, // agent: status, steps, form, model (Phần E)
       createdAt: now
     }
 

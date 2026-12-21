@@ -17,7 +17,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from legal_tools.specs import tool_specs
 from retrieval.qdrant_store import QdrantStore  # also loads .env
 from api.forms import router as forms_router
 
@@ -51,7 +50,7 @@ _state: dict[str, Any] = {}
 class ChatRequest(BaseModel):
     message: str
     history: list[dict[str, Any]] = []  # sanitised by rag.reflection.clean_history; never logged
-    thread_id: str | None = None  # conversation id; with the graph (default) an answer to an ask-back resumes this thread
+    thread_id: str | None = None  # conversation id, echoed back in the answer
     model: Literal["sol", "groq"] = "sol"  # main model, or Groq gpt-oss as the owner's fallback (picked in the UI)
 
 
@@ -76,7 +75,6 @@ def get_pipeline() -> Any:
             from rag.pipeline import RagPipeline
             from retrieval.retriever import RerankingRetriever
             from router.semantic_router import SemanticRouter
-            from router.tool_router import route_tool
 
             llm = OpenAICompatClient()  # fail on a missing key before loading models
             embedder = BgeM3Embedder()
@@ -85,7 +83,7 @@ def get_pipeline() -> Any:
             retriever = RerankingRetriever(HybridRetriever(embedder, get_store()), reranker)
             from query.retriever import UnderstandingRetriever  # Phase QU; passes through while QU_ENABLED=0
             retriever = UnderstandingRetriever(retriever, get_store(), None)
-            pipeline = RagPipeline(SemanticRouter(embedder), retriever, llm, tool_router=route_tool)
+            pipeline = RagPipeline(SemanticRouter(embedder), retriever, llm)
             retriever.owner = pipeline  # reads pipeline.llm / pipeline.articles at call time
             try:  # Điều numbers per document, for questions naming a Điều that does not exist
                 pipeline.articles = get_store().articles_by_doc()
@@ -130,44 +128,8 @@ def to_response(result: dict[str, Any]) -> dict[str, Any]:
     """One body for /api/chat and the SSE `done` event; old fields unchanged, Part E fields added (E1, E3)."""
     return {"answer": result["answer"], "sources": to_sources(result.get("citations", [])),
             "status": result.get("status"), "steps": result.get("steps", []), "thread_id": result.get("thread_id"),
-            "waiting_for_user": result.get("waiting_for_user", False), "tool": _tool_view(result.get("tool_call")),
-            "missing_fields": _missing_fields(result), "decline_reason": result.get("decline_reason"),
+            "waiting_for_user": result.get("waiting_for_user", False), "calculation": result.get("calculation", False),
             "model": result.get("model"), "form": result.get("form")}
-
-
-def _tool_view(call: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Parameters used and legal bases of a rule result, labelled from legal_tools.specs (written by code, not LLM)."""
-    if not call:
-        return None
-    params = tool_specs().get(call["name"], {}).get("params", {})
-
-    def shown(name: str, value: Any) -> Any:  # choice codes and flags in the user's words, not "public_holiday"/False
-        value = value.get("text") if isinstance(value, dict) else value
-        if isinstance(value, bool):
-            return "Có" if value else "Không"
-        return (params.get(name, {}).get("choices") or {}).get(value, value)
-
-    inputs = [{"name": k, "label": params.get(k, {}).get("ask", k), "value": shown(k, v)}
-              for k, v in (call.get("inputs") or {}).items() if params.get(k, {}).get("kind") != "config"]
-    bases = [*((call.get("output") or {}).get("legal_bases") or []), *(call.get("extra_bases") or [])]
-    return {"name": call["name"], "description": tool_specs().get(call["name"], {}).get("description", call["name"]),
-            "inputs": [i for i in inputs if i["value"] not in (None, "")],
-            "bases": [{k: b.get(k) for k in ("document", "article", "clause")} for b in bases]}
-
-
-def _missing_fields(result: dict[str, Any]) -> list[dict[str, Any]]:
-    """Form fields for the facts an ask-back needs: the question and, for choices, the allowed labels."""
-    if result.get("status") != "need_more_info" or not result.get("tool_call"):
-        return []
-    params = tool_specs().get(result["tool_call"]["name"], {}).get("params", {})
-    fields = []
-    for name in result.get("missing") or []:
-        spec = params.get(name, {})
-        choices = [{"value": k, "label": v} for k, v in (spec.get("choices") or {}).items()]
-        if spec.get("kind") == "flag":
-            choices = [{"value": "yes", "label": "Có"}, {"value": "no", "label": "Không"}]
-        fields.append({"name": name, "kind": spec.get("kind"), "ask": spec.get("ask", name), "choices": choices})
-    return fields
 
 
 @app.get("/api/health")

@@ -11,7 +11,7 @@ from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rag.pipeline import RagPipeline
-from rag.prompt import INSUFFICIENT, build_prompt, render_answer
+from rag.prompt import CALC_INSTRUCTION, CALC_NOTICE, INSUFFICIENT, build_prompt, render_answer
 from rag.reflection import reflect_question
 from retrieval.retriever import RerankingRetriever, Retriever
 
@@ -159,13 +159,34 @@ class RagTests(unittest.TestCase):
         self.assertIsNone(result["citations"][0]["clause"])
         self.assertEqual(json.loads(prompt)["retrieved_context"][0]["content"], item["content"])
 
-    def test_chitchat_and_legal_tools_do_not_generate_legal_conclusions(self):
-        for intent, status in (("chitchat", "chitchat"), ("legal_tool", "requires_rule_engine")):
-            self.router.route.return_value = {"intent": intent, "domain": None, "confidence": 0.99}
-            result = self.pipeline.answer("question")
-            self.assertEqual(result["status"], status)
-            self.assertEqual(result["citations"], [])
+    def test_chitchat_does_not_generate_legal_conclusions(self):
+        self.router.route.return_value = {"intent": "chitchat", "domain": None, "confidence": 0.99}
+        result = self.pipeline.answer("question")
+        self.assertEqual((result["status"], result["citations"]), ("chitchat", []))
         self.llm.generate.assert_not_called()
+
+    def test_calculation_question_is_looked_up_and_ends_with_the_fixed_notice(self):
+        self.router.route.return_value = {"intent": "legal_tool", "domain": None, "confidence": 0.99}
+        result = self.pipeline.answer("Tính tiền làm thêm giờ cho tôi")
+        self.retriever.search.assert_called_once()
+        self.assertEqual((result["status"], result["calculation"]), ("answered", True))
+        self.assertTrue(result["citations"])
+        self.assertEqual(result["answer"].count(CALC_NOTICE), 1)
+        self.assertTrue(result["answer"].endswith(CALC_NOTICE))
+        self.assertEqual(json.loads(self.llm.generate.call_args.args[0])["instruction"], CALC_INSTRUCTION)
+
+    def test_calculation_question_without_a_grounded_answer_gets_no_notice(self):
+        self.router.route.return_value = {"intent": "legal_tool", "domain": None, "confidence": 0.99}
+        self.retriever.search.return_value = ([], [])
+        result = self.pipeline.answer("Tính tiền làm thêm giờ cho tôi")
+        self.assertEqual((result["status"], result["calculation"]), ("insufficient_context", True))
+        self.assertNotIn(CALC_NOTICE, result["answer"])
+
+    def test_a_lookup_question_has_no_notice_and_no_instruction(self):
+        result = self.pipeline.answer("Điều kiện là gì?")
+        self.assertNotIn(CALC_NOTICE, result["answer"])
+        self.assertNotIn("calculation", result)
+        self.assertNotIn("instruction", json.loads(self.llm.generate.call_args.args[0]))
 
     def test_reflection_keeps_numbers_and_does_not_invent_facts(self):
         self.assertEqual(reflect_question("  Ngày 01/02/2025, 5.000.000 đồng?\r\n"),

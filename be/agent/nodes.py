@@ -6,12 +6,11 @@ import time
 from typing import Any
 
 from langgraph.config import get_config
-from langgraph.types import interrupt
 
 from agent import planner
 from agent.fallback import RELATED_NOTE, clarification, related_enabled, related_query
 from agent.state import AgentState
-from legal_tools.specs import tool_specs
+from rag.pipeline import add_calc_notice
 from rag.prompt import INSUFFICIENT, build_prompt
 from rag.reflection import EVIDENCE_HEADER, clean_history, reflect_question, reflect_route, rewrite_followup
 from rag.doc_names import display_name
@@ -91,40 +90,17 @@ class Nodes:
         if not planner.needs_plan(state["query"]):  # no LLM call (D25 e1)
             return {"asks": [state["query"]], **_step("split", "one question", started)}
         try:
-            raw = self.p.llm.generate(planner.build_prompt(state["query"], "chưa dùng công cụ"),
+            raw = self.p.llm.generate(planner.build_prompt(state["query"]),
                                       system_instruction=planner.SYSTEM, schema=planner.SCHEMA, reasoning_effort="none")
         except RuntimeError as exc:  # planner down: the whole question is one ask, as in the single-step pipeline
             raw = {"error": str(exc)}
-        steps, notes = planner.validate_plan(raw, state["query"], tool_answered=False)
+        steps, notes = planner.validate_plan(raw, state["query"])
         return {"asks": [s["query"] for s in steps], **_step("split", "; ".join([f"{len(steps)} ask(s)", *notes]), started)}
 
-    def tool(self, state: AgentState) -> dict:
-        """Each ask goes through the phase 2 tool selector (unchanged, D29); the first ask a tool takes is the rule part.
-        shortcut: one rule result per question (later asks are looked up); several tools per question if users need it."""
-        started = time.perf_counter()
-        asks = [state["tool_ask"]] if state.get("tool_ask") else state["asks"]  # resume: only the ask that asked back
-        for ask in asks:
-            previous = state.get("tool_result") if state.get("tool_ask") else None  # resume: last round's reading
-            result = self.p.answer_with_tool(ask, reflect_question(state["question"]), state.get("history"),
-                                             self._base(state), extra_user_texts=state.get("user_answers"),
-                                             known=(previous or {}).get("tool_route"),
-                                             hints=(state.get("understanding") or {}).get("terms"))
-            if result is not None:
-                detail = f"{(result.get('tool_call') or {}).get('name', 'menu')}: {result['status']}" + (f" ({ask})" if len(state["asks"]) > 1 else "")
-                return {"tool_result": result, "tool_ask": ask, **_step("tool", detail, started)}
-        return {"tool_result": None, "tool_ask": None, **_step("tool", "none", started)}
-
-    def ask_user(self, state: AgentState) -> dict:
-        # Re-runs from the top on resume (LangGraph interrupt semantics): keep this node free of side effects.
-        result = state["tool_result"]
-        answer = interrupt({"question": result["answer"], "missing": result.get("missing", []),
-                            "tool": result["tool_call"]["name"]})
-        return {"user_answers": [str(answer)], "steps": [{"node": "ask_user", "detail": "resumed", "latency_s": 0.0}]}
-
     def plan(self, state: AgentState) -> dict:
-        """Code only: every ask the tool did not take is looked up (one ask with a rule answer: no lookup)."""
+        """Code only: every ask is looked up."""
         started = time.perf_counter()
-        steps = [{"action": "retrieve", "query": a} for a in state["asks"] if a != state.get("tool_ask")]
+        steps = [{"action": "retrieve", "query": a} for a in state["asks"]]
         return {"plan": steps, "cursor": 0, **_step("plan", f"{len(steps)} lookup(s)", started)}
 
     def execute(self, state: AgentState) -> dict:
@@ -132,9 +108,11 @@ class Nodes:
         if _over_deadline():
             return {"timed_out": True, "cursor": len(state["plan"]), **_step("execute", "timeout", started)}
         step = state["plan"][state["cursor"]]
+        calculation = self._calculation(state, step["query"])
         part = self.p.answer_with_rag(step["query"], reflect_question(state["question"]), state.get("history"),
-                                      self._base(state), state["route"], **(state.get("filters") or {}))
-        part = {**part, "subquery": step["query"]}
+                                      self._base(state), state["route"], calculation=calculation,
+                                      **(state.get("filters") or {}))
+        part = {**part, "subquery": step["query"], **({"calculation": True} if calculation else {})}
         if step["action"] == "retrieve_related":  # D43 layer 2: answers the closest question, said so in the answer
             part["related"] = True
         detail = f"{part['status']} ({len(part.get('citations', []))} citation(s))"
@@ -142,11 +120,19 @@ class Nodes:
             detail += f" · {getattr(self.p.retriever, 'last_route', 'dense')}"
         return {"parts": [part], "cursor": state["cursor"] + 1, **_step(step["action"], detail, started)}
 
+    def _calculation(self, state: AgentState, query: str) -> bool:
+        """A calculation ask: the question's route says so, or (several asks) the route of that one ask."""
+        if state["route"]["intent"] == "legal_tool":
+            return True
+        if len(state.get("asks") or []) < 2 or query not in state["asks"]:
+            return False
+        return reflect_route(self.p.router.route(query))["intent"] == "legal_tool"
+
     def check(self, state: AgentState) -> dict:
-        """Nothing grounded yet and no rule answer: one retrieve_again with the whole question, then (D43 layer 2) one
+        """Nothing grounded yet: one retrieve_again with the whole question, then (D43 layer 2) one
         lookup of the closest searchable question."""
         nothing = not any(p["status"] == "answered" for p in state.get("parts", []))
-        stuck = nothing and state.get("tool_result") is None and not state.get("timed_out")
+        stuck = nothing and not state.get("timed_out")
         if stuck and not state.get("retried") and all(p.get("subquery") != state["query"] for p in state.get("parts", [])):
             plan = [*state["plan"], {"action": "retrieve_again", "query": state["query"]}]
             return {"plan": plan, "retried": True, "steps": [{"node": "check", "detail": "retrieve_again", "latency_s": 0.0}]}
@@ -170,17 +156,15 @@ class Nodes:
     def _users(self, state: AgentState) -> list[str]:
         """Everything the user wrote in this conversation (the corpus an LLM sentence may draw numbers from)."""
         users = [m["content"] for m in clean_history(state.get("history")) if m["role"] == "user"]
-        return users + [reflect_question(state["question"]), *state.get("user_answers", [])]
+        return users + [reflect_question(state["question"])]
 
     def synthesize(self, state: AgentState) -> dict:
-        """Join already-validated parts by code (no LLM): rule answer first, then each grounded lookup."""
-        tool, parts = state.get("tool_result"), state.get("parts", [])
-        if tool is not None and not parts:
-            final = tool
-        elif tool is None and len(parts) == 1 and not state.get("timed_out"):
+        """Join already-validated parts by code (no LLM): each grounded lookup in turn."""
+        parts = state.get("parts", [])
+        if len(parts) == 1 and not state.get("timed_out"):
             final = parts[0]  # identical to the single-step pipeline
         else:
-            final = _combine(tool, parts, self._base(state), state.get("timed_out", False))
+            final = _combine(parts, self._base(state), state.get("timed_out", False))
         return {"final": {**final, "plan": state.get("plan", [])}}
 
     def final_check(self, state: AgentState) -> dict:
@@ -189,8 +173,10 @@ class Nodes:
         sources: dict[str, dict] = {}
         for part in state.get("parts", []):
             sources.update(build_prompt("", part.get("top_5_after_rerank", []))[1])
-        final = validate_final(state["final"], sources, self._users(state), tool_specs(), EVIDENCE_HEADER)
+        final = validate_final(state["final"], sources, self._users(state), EVIDENCE_HEADER)
         detail = "ok" if final["final_validation"]["ok"] else "blocked"
+        if any(p.get("calculation") for p in state.get("parts", [])):  # fixed notice, after validation, once
+            final = add_calc_notice(final)
         if state.get("form_note"):  # written by code, said after validation so its form number is not checked as law
             final = {**final, "answer": f"{state['form_note']}\n\n{final['answer']}"}
         return {"final": final, **_step("final_check", detail, started)}
@@ -229,10 +215,8 @@ def _no_such_article(missing: list[tuple[str, list[str]]], articles: dict[str, s
     return " ".join(lines) + " Bạn kiểm tra lại số điều, hoặc hỏi theo nội dung cần tra cứu."
 
 
-def _combine(tool: dict | None, parts: list[dict], base: dict, timed_out: bool) -> dict:
+def _combine(parts: list[dict], base: dict, timed_out: bool) -> dict:
     sections, evidence, citations, top5, seen, missing = [], [], [], [], set(), False
-    if tool is not None:
-        sections.append(tool["answer"])
     for part in parts:
         if part["status"] == "answered":
             explanation, _, block = part["answer"].partition(EVIDENCE_HEADER)
@@ -249,16 +233,16 @@ def _combine(tool: dict | None, parts: list[dict], base: dict, timed_out: bool) 
                 top5.append(chunk)
     answered = [p for p in parts if p["status"] == "answered"]
     only_related = bool(answered) and all(p.get("related") for p in answered)
-    if not citations and tool is None:
+    if not citations:
         sections.append(INSUFFICIENT)
     elif missing and not only_related:  # the related note already says the question itself was not grounded
         sections.append(PART_MISSING)  # said once however many parts failed (D05)
     if timed_out:
         sections.append(TIMED_OUT)
-    status = tool["status"] if tool else ("answered" if citations else (parts[0]["status"] if parts else "insufficient_context"))
+    status = "answered" if citations else (parts[0]["status"] if parts else "insufficient_context")
     if status == "answered" and only_related:
         status = "answered_related"  # grounded, but for the closest question, not the user's
     answer = "\n\n".join(s for s in sections if s) + (EVIDENCE_HEADER + "\n\n" + "\n\n".join(evidence) if evidence else "")
-    result = {**base, **(tool or {}), "answer": answer, "citations": citations, "status": status, "top_5_after_rerank": top5}
+    result = {**base, "answer": answer, "citations": citations, "status": status, "top_5_after_rerank": top5}
     result["parts"] = [{"subquery": p.get("subquery"), "status": p["status"]} for p in parts]
     return result

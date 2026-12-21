@@ -81,4 +81,15 @@ Người dùng bấm vào một sai lệch để thấy đoạn gốc trong hợ
 ## Assumptions
 
 - Đợt đầu chỉ hợp đồng lao động; hợp đồng dân sự/đất đai mở rộng sau.
-- Các rule hiện có (`be/rules/lao_dong/`) dùng lại; ngưỡng mới thêm dưới dạng rule có `rule_id`, `rule_version`.
+- Bộ tính toán v1 (`be/rules/`) đã gỡ ở #52, không có rule nào để dùng lại; ngưỡng mới viết dưới dạng rule có `rule_id`, `rule_version`.
+
+## Bài học từ bộ tính toán v1 (đã gỡ, #52)
+
+1. **Thiếu dữ kiện thì hỏi lại, không ném lỗi.** Ví dụ #26: tổng tháng đóng BHTN cộng tháng đã nhận trợ cấp lớn hơn
+   tháng làm việc làm rule ném `ValueError` thay vì báo dữ kiện mâu thuẫn và hỏi người dùng.
+2. **Nguồn luật trỏ `doc_id` trong `van_ban/`, không trỏ đường dẫn file.** Ví dụ #33: `LAW_SOURCE` trỏ file Bộ luật Dân
+   sự đã bị xóa nên căn cứ của rule hỏng âm thầm.
+3. **LLM chọn tool và trích dữ kiện không ổn định** giữa các lần chạy và giữa các model; cần bộ eval cố định, chạy lại
+   mỗi khi đổi model hay prompt, trước khi tin kết quả.
+4. **Trước khi có tính tự động, hệ thống chỉ trả điều luật và công thức** kèm trích dẫn, cộng một câu cố định "chưa hỗ
+   trợ tính tự động"; LLM không tự tính ra số.

@@ -1,6 +1,6 @@
 """Planner: splits a question with several asks into one sub-question per ask (closed action list); code keeps only
-valid ones. Each ask then goes through the phase 2 tool selector (D7, D29); asks no tool handles are looked up.
-The planner's own "tool" / "ask_user" / "retrieve_again" entries are logged and dropped: code triggers those.
+valid ones, and every ask is then looked up. The planner's own "retrieve_again" entries are logged and dropped: code
+triggers those.
 """
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-ACTIONS = ("retrieve", "tool", "retrieve_again", "ask_user", "answer")
-MAX_RETRIEVE = 3  # with the tool step: at most 4 working steps per question
+ACTIONS = ("retrieve", "retrieve_again", "answer")
+MAX_RETRIEVE = 3
 MAX_QUERY_CHARS = 300
 
 SCHEMA = {
@@ -45,11 +45,11 @@ def needs_plan(query: str) -> bool:
     return any(ASK.search(q[:m.start()]) and ASK.search(q[m.end():]) for m in JOIN.finditer(q))
 
 
-def build_prompt(query: str, tool_summary: str) -> str:
-    return f"Câu hỏi: {query}\nKết quả công cụ tính toán: {tool_summary}"
+def build_prompt(query: str) -> str:
+    return f"Câu hỏi: {query}"
 
 
-def validate_plan(raw: Any, query: str, tool_answered: bool) -> tuple[list[dict], list[str]]:
+def validate_plan(raw: Any, query: str) -> tuple[list[dict], list[str]]:
     """Retrieve steps to run and notes on what was dropped. Falls back to one lookup of the question itself."""
     notes, steps, seen = [], [], set()
     items = raw.get("steps") if isinstance(raw, dict) and isinstance(raw.get("steps"), list) else None
@@ -70,6 +70,6 @@ def validate_plan(raw: Any, query: str, tool_answered: bool) -> tuple[list[dict]
         elif text.lower() not in seen and len(steps) < MAX_RETRIEVE:
             seen.add(text.lower())
             steps.append({"action": "retrieve", "query": text})
-    if not steps and not tool_answered:
+    if not steps:
         steps = [{"action": "retrieve", "query": query}]  # same as the single-step pipeline
     return steps, notes

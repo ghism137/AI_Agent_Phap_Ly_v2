@@ -11,10 +11,11 @@ breaks the answer; the step trace names it.
 from __future__ import annotations
 
 import os
+import re
+import unicodedata
 from typing import Any
 
 from rag.doc_names import display_name
-from legal_tools.parsing import normalize
 from validator.checks import check
 
 MAX_QUESTIONS = 3
@@ -30,6 +31,11 @@ tra cứu có nghĩa thì trả về chuỗi rỗng."""
 CLARIFY_SYSTEM = """Câu hỏi pháp luật của người dùng chưa tìm được căn cứ trong dữ liệu. Viết tối đa 3 câu hỏi NGẮN để
 người dùng nói rõ hơn điều còn thiếu (đối tượng, hoàn cảnh, khoản tiền hay thủ tục nào, lĩnh vực nào). Chỉ hỏi: KHÔNG
 trả lời, KHÔNG nêu nội dung luật, KHÔNG đưa con số."""
+
+
+def normalize(text: str) -> str:
+    """NFC, collapsed spacing, lower case: two questions that differ only in this are the same question."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip().lower()
 
 
 def related_enabled() -> bool:

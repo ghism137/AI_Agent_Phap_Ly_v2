@@ -135,8 +135,8 @@ export async function getIndexInfo() {
  * 3. API: Gửi câu hỏi pháp lý cho agent
  * POST /api/chat/stream (SSE: sự kiện `step` cho từng bước, `done` là câu trả lời, `error` là lỗi máy chủ).
  * Luồng SSE lỗi đường truyền hoặc máy chủ chưa có endpoint → gọi lại POST /api/chat (dự phòng, E2).
- * Payload: { message, history, thread_id } — thread_id = id cuộc trò chuyện, để trả lời câu hỏi lại chạy tiếp đúng chỗ.
- * Trả về: { answer, sources, status, steps, threadId, waitingForUser, tool, missingFields, declineReason }
+ * Payload: { message, history, thread_id } — thread_id = id cuộc trò chuyện (backend trả lại nguyên giá trị).
+ * Trả về: { answer, sources, status, steps, threadId, calculation, form, model }
  */
 export async function sendChatMessage(question, conversationHistory = [], { threadId, onStep, model = 'sol' } = {}) {
   const trimmed = question?.trim() || ''
@@ -280,10 +280,7 @@ function normalize(data) {
     status: data.status || null,
     steps: Array.isArray(data.steps) ? data.steps : [],
     threadId: data.thread_id || null,
-    waitingForUser: Boolean(data.waiting_for_user),
-    tool: data.tool || null,
-    missingFields: Array.isArray(data.missing_fields) ? data.missing_fields : [],
-    declineReason: data.decline_reason || null,
+    calculation: Boolean(data.calculation), // câu tính tiền: câu trả lời đã có thông báo "chưa hỗ trợ tính tự động"
     form: data.form || null, // Phần I: biểu mẫu (checklist)
     model: data.model || null // model thật đã trả lời (backend báo)
   }

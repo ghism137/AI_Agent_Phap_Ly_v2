@@ -16,7 +16,7 @@ import time
 
 from eval.run_eval import EVAL_DIR, CountingLLM
 
-OLD_SETS = ("golden", "golden_followup", "golden_tools", "golden_heldout", "golden_heldout_validator",
+OLD_SETS = ("golden", "golden_followup", "golden_heldout", "golden_heldout_validator",
             "golden_heldout_validator_v2", "golden_multistep", "golden_multistep_v2")
 # Phase 8 answers the same intents in new shapes (24/10): a clear need opens the form ("document") instead of listing it,
 # a named form opens as a reader, a number shared by documents is a list with buttons ("candidates"), a missing form says

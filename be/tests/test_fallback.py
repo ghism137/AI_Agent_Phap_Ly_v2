@@ -1,4 +1,4 @@
-"""D43 offline tests: layer 0 (computation menu), layer 1 (clarifying questions), layer 2 (closest-question lookup).
+"""D43 offline tests: layer 1 (clarifying questions), layer 2 (closest-question lookup).
 Fake LLM answering by system instruction / schema, mock retriever; no services."""
 
 import os
@@ -13,67 +13,41 @@ from agent import fallback, planner
 from agent.graph import AgentRunner
 from rag.pipeline import RagPipeline
 from rag.prompt import RESPONSE_SCHEMA
-from router.tool_consolidator import EXTRACT_SYSTEM
-from router.tool_router import route_tool
 
 CHUNK = {"chunk_id": "c1", "content": "Điều 98. Tiền lương làm thêm giờ, làm việc vào ban đêm\n1. Nội dung điều luật.",
          "vector_score": 0.8, "rerank_score": 0.9,
          "metadata": {"doc_name": "Luật A", "article": "Điều 98", "source_file": "a.docx"}}
 RAG = {"sufficient": True, "answer": "Theo Điều 98.", "evidence": [{"chunk_id": "c1", "quote": "Nội dung điều luật"}]}
 UNGROUNDED = {**RAG, "answer": "Theo Điều 98, thời hạn là 230 ngày."}  # 230 is in no source: blocked
-OFF = {"RELATED_LOOKUP": "0", "CLARIFY_LOOKUP": "0", "CLARIFY_TOOL": "0", "QU_ENABLED": "0"}
+OFF = {"RELATED_LOOKUP": "0", "CLARIFY_LOOKUP": "0", "QU_ENABLED": "0"}
 
 
 class FakeLLM:
-    """Replies by what is asked: rewrite, old tool router, two-step selector, RAG, related question, clarification."""
+    """Replies by what is asked: rewrite, RAG, related question, clarification."""
 
-    def __init__(self, rag=(), select="none", related="", questions=(), fail=()):
-        self.rag, self.select, self.related, self.questions, self.fail = list(rag), select, related, list(questions), fail
+    def __init__(self, rag=(), related="", questions=(), fail=()):
+        self.rag, self.related, self.questions, self.fail = list(rag), related, list(questions), fail
         self.calls = []
 
     def generate(self, prompt, *, system_instruction, schema, reasoning_effort=None):
         props = schema.get("properties", {})
         kind = ("rag" if schema is RESPONSE_SCHEMA else "plan" if schema is planner.SCHEMA
                 else "rewrite" if "standalone" in props else "related" if system_instruction == fallback.RELATED_SYSTEM
-                else "clarify" if system_instruction == fallback.CLARIFY_SYSTEM
-                else "extract" if system_instruction == EXTRACT_SYSTEM else "select" if list(props) == ["tool"] else "tool")
+                else "clarify")
         self.calls.append(kind)
         if kind in self.fail:
             raise RuntimeError("down")
         if kind == "rag":
             return self.rag.pop(0) if self.rag else UNGROUNDED
         return {"rewrite": {"standalone": True, "rewritten": ""}, "plan": {"steps": []},
-                "tool": {"tool": "none", "facts": {}}, "select": {"tool": self.select},
-                "related": {"query": self.related}, "clarify": {"questions": self.questions}, "extract": {"facts": {}}}[kind]
+                "related": {"query": self.related}, "clarify": {"questions": self.questions}}[kind]
 
 
 def runner(llm):
     router, retriever = Mock(), Mock()
     router.route.return_value = {"intent": "legal_question", "domain": None, "confidence": 0.9}
     retriever.search.return_value = ([CHUNK], [CHUNK])
-    return AgentRunner(RagPipeline(router, retriever, llm, tool_router=route_tool)), retriever
-
-
-class LayerZeroTests(unittest.TestCase):
-    def test_computation_without_a_tool_gets_the_menu_and_no_lookup(self):
-        llm = FakeLLM(select="clarify")
-        agent, retriever = runner(llm)
-        with patch.dict(os.environ, {"TOOL_CONSOLIDATE": "1", "TOOLS_V2": "1", "QU_ENABLED": "0"}):
-            out = agent.answer("Tính lương cho tôi")
-        self.assertEqual(out["status"], "clarify_tool")
-        self.assertIn("Bạn muốn tính khoản nào?", out["answer"])
-        self.assertIn("Tiền lương làm thêm giờ tối thiểu", out["answer"])
-        self.assertNotIn("Tiền đóng bảo hiểm xã hội, y tế", out["answer"])  # always declined: not offered
-        self.assertTrue(out["final_validation"]["ok"], out["final_validation"])
-        retriever.search.assert_not_called()
-
-    def test_switch_off_offers_no_clarify_choice(self):
-        llm = Mock()
-        llm.generate.return_value = {"tool": "none"}
-        from router.tool_consolidator import consolidate
-        with patch.dict(os.environ, {"CLARIFY_TOOL": "0", "TOOLS_V2": "1"}):
-            consolidate("Tính lương cho tôi", ["Tính lương cho tôi"], llm)
-        self.assertNotIn("clarify", llm.generate.call_args.kwargs["schema"]["properties"]["tool"]["enum"])
+    return AgentRunner(RagPipeline(router, retriever, llm)), retriever
 
 
 class LayerTwoTests(unittest.TestCase):

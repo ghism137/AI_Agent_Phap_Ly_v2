@@ -5,7 +5,6 @@ On failure the answer becomes "chưa đủ căn cứ" plus the valid citations (
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from typing import Any
@@ -108,24 +107,10 @@ def validate_rag(result: dict, sources: dict[str, dict], user_texts: list[str], 
             "answer": f"{FAILED} ({describe(verdict['problems'])})." + evidence_header + evidence}
 
 
-def validate_tool(result: dict, user_texts: list[str], specs: dict) -> dict:
-    """Tool answers are written by code: everything shown must come from tool_call, the tool specs or the user."""
-    corpus = [json.dumps(result.get("tool_call"), ensure_ascii=False), json.dumps(specs, ensure_ascii=False), *user_texts]
-    verdict = {**check(result["answer"], corpus), "warnings": []}
-    result = {**result, "validation": verdict}
-    if verdict["ok"]:
-        return result
-    return {**result, "status": "validation_failed", "pre_validation_answer": result["answer"],
-            "answer": f"{FAILED} ({describe(verdict['problems'])})."}
-
-
-def validate_final(result: dict, sources: dict[str, dict], user_texts: list[str], specs: dict,
-                   evidence_header: str) -> dict:
+def validate_final(result: dict, sources: dict[str, dict], user_texts: list[str], evidence_header: str) -> dict:
     """Agent's last step: re-check the joined answer against everything its parts were grounded on (Part C fix a)."""
     explanation, _, evidence = result["answer"].partition(evidence_header)
     corpus = [*user_texts, *rag_corpus(result.get("citations") or [], sources)]
-    if result.get("tool_call") or result.get("status") == "clarify_tool":  # the menu lists tool descriptions
-        corpus += [json.dumps(result.get("tool_call"), ensure_ascii=False), json.dumps(specs, ensure_ascii=False)]
     verdict = check(explanation, corpus)
     result = {**result, "final_validation": verdict}
     if verdict["ok"]:

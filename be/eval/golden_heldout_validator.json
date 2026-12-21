@@ -164,13 +164,8 @@
    "probe": "tool có quy ước tính (365 ngày)",
    "question": "Tôi cho em gái vay 40 triệu không lấy lãi, em trả trễ 73 ngày, hai chị em chưa từng thỏa thuận gì về lãi suất chậm trả. Em phải trả bao nhiêu tiền lãi chậm trả?",
    "expect": {
-    "tool": "dan_su.late_payment",
-    "inputs": {
-     "principal": "40000000",
-     "overdue_days": "73"
-    }
-   },
-   "basis": "Điều 466 (91_2015_QH13_296215): \"Trường hợp vay không có lãi mà khi đến hạn bên vay không trả nợ hoặc trả không đầy đủ t…\" + Điều 468 K2 (10%/năm); 40.000.000 × 10% × 73/365 = 800.000 đ"
+    "calc_notice": true
+   }
   },
   {
    "id": "V14",
@@ -178,26 +173,8 @@
    "probe": "tool tính, câu trả lời nhiều con số",
    "question": "Chủ nhật là ngày nghỉ hằng tuần của tôi, hôm đó tôi làm thêm 3 tiếng buổi chiều, lương giờ 45.000 đồng, không có giờ nào ban đêm. Công ty phải trả tôi tối thiểu bao nhiêu?",
    "expect": {
-    "tool": "lao_dong.overtime",
-    "inputs": {
-     "hourly_wage": "45000",
-     "hours": "3",
-     "day_type": "weekly_rest",
-     "night": false
-    }
-   },
-   "basis": "Điều 98 (VBPLHN2026): \"Người lao động làm thêm giờ được trả lương tính theo đơn giá tiền lương hoặc tiền lương thực trả theo công việc đang làm như sau: a) Vào ngày thường, ít nhất bằng 150%; b…\" → 45.000 × 3 × 200% = 270.000 đ"
-  },
-  {
-   "id": "V15",
-   "category": "declined",
-   "probe": "tool từ chối, thông báo có con số do code tính",
-   "question": "Bạn tôi mượn 15 triệu không lãi, hẹn trả mà trễ 20 ngày; hai đứa có viết giấy thỏa thuận lãi suất chậm trả 36%/năm. Tính tiền lãi chậm trả giúp tôi.",
-   "expect": {
-    "tool": "dan_su.late_payment",
-    "reason": "rate_above_cap"
-   },
-   "basis": "Điều 468 (91_2015_QH13_296215): \"Trường hợp các bên có thỏa thuận về lãi suất thì lãi suất theo thỏa thuận không được vượt quá 20%/năm của khoản tiền vay, trừ trường hợp luật khác có liên quan q…\""
+    "calc_notice": true
+   }
   },
   {
    "id": "V16",
@@ -205,16 +182,8 @@
    "probe": "tool có điều kiện, lời văn hợp pháp/trái luật",
    "question": "Công ty và tôi thỏa thuận chấm dứt hợp đồng. Tôi làm thực tế 54 tháng, đóng bảo hiểm thất nghiệp 30 tháng, chưa nhận trợ cấp thôi việc hay mất việc lần nào, lương bình quân 06 tháng liền kề theo hợp đồng là 12 triệu. Trợ cấp thôi việc của tôi là bao nhiêu?",
    "expect": {
-    "tool": "lao_dong.severance",
-    "inputs": {
-     "actual_worked_months": "54",
-     "unemployment_insurance_months": "30",
-     "previously_compensated_months": "0",
-     "average_salary": "12000000"
-    },
-    "eligible_undetermined": true
-   },
-   "basis": "Điều 46 (VBPLHN2026): \"Thời gian làm việc để tính trợ cấp thôi việc là tổng thời gian người lao động đã làm việc thực tế cho ng…\" → (54 − 30) = 24 tháng = 2 năm × 0,5 × 12.000.000 = 12.000.000 đ, nếu đủ điều kiện"
+    "calc_notice": true
+   }
   },
   {
    "id": "V17",

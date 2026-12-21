@@ -4,8 +4,6 @@ export const NODE_LABELS = {
   route: 'Phân loại câu hỏi',
   chitchat: 'Chào hỏi',
   split: 'Tách các ý của câu hỏi',
-  tool: 'Tính bằng quy tắc pháp lý',
-  ask_user: 'Nhận dữ kiện bổ sung',
   plan: 'Lập kế hoạch tra cứu',
   execute: 'Tra cứu',
   retrieve: 'Tra cứu',

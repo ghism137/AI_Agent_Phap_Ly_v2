@@ -30,7 +30,8 @@ không phải xác suất đúng đã hiệu chỉnh.
 - `--domain` là filter do người dùng chủ động chỉ định, vẫn được giữ nguyên.
 - Các filter `--doc-type`, `--year`, `--status` được giữ khi mở rộng domain.
 - Chitchat rõ ràng trả danh sách chunk rỗng. Chitchat không chắc vẫn retrieval.
-- `legal_tool` chỉ định tuyến và lấy căn cứ; chưa có thực thi rule/tool pháp lý.
+- `legal_tool` là nhãn nhận ra câu tính tiền. Câu này đi đường tra cứu như `legal_question`; code gắn thêm câu
+  "chưa hỗ trợ tính tự động" vào câu trả lời (`rag/prompt.py: CALC_NOTICE`). Không có thực thi rule/tool nào.
 
 Reflection ở đây là kiểm tra routing và mở rộng retrieval. Việc viết lại câu hỏi
 nối tiếp theo history nằm trong `rag/reflection.py` (`rewrite_followup`, xem

@@ -158,7 +158,7 @@ def retrieve_with_reflection(
     """Route, retrieve Top 20/Top 5, retry empty auto-domain searches without domain.
 
     An explicit caller domain is an intentional filter and is never broadened.
-    legal_tool is a routing label only: this function does not execute legal rules.
+    legal_tool is a routing label only (a calculation question; the pipeline adds a fixed notice).
     """
     if domain is not None and domain not in DOMAINS:
         raise ValueError(f"Unsupported domain: {domain}")

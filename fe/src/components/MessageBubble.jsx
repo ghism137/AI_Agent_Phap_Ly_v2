@@ -4,7 +4,7 @@ import { Copy, Check, RotateCcw, AlertCircle, Scale } from 'lucide-react'
 import { SourceList } from './SourceList'
 import { AgentPanel } from './AgentPanel'
 
-export function MessageBubble({ message, onRetry, isLastAiMessage = false, onSubmitFacts }) {
+export function MessageBubble({ message, onRetry, isLastAiMessage = false }) {
   const [copied, setCopied] = useState(false)
   const isUser = message.role === 'user'
 
@@ -96,7 +96,7 @@ export function MessageBubble({ message, onRetry, isLastAiMessage = false, onSub
               </button>
             </div>
 
-            <AgentPanel agent={message.agent} isLast={isLastAiMessage} onSubmitFacts={onSubmitFacts} />
+            <AgentPanel agent={message.agent} isLast={isLastAiMessage} />
 
             {/* Căn cứ pháp lý RAG */}
             {message.sources && message.sources.length > 0 && (
