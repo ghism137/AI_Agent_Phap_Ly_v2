@@ -1,0 +1,66 @@
+# Cổng kiểm PR, chạy cạnh ci.yml. Hai job là check bắt buộc trong ruleset của main.
+#  - secrets: gitleaks quét các commit của PR tìm key, token, mật khẩu.
+#  - commit-rules: nhánh phải là ide/* (hoặc dependabot/*); mọi commit (trừ merge) có trailer Job:/Agent:
+#    như hook .Agent/hooks/commit-msg, vì hook chỉ chạy trên máy đã cài.
+name: guard
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  commit-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tên nhánh và trailer Job/Agent
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$HEAD_REF" in
+            dependabot/*) echo "PR của Dependabot: bỏ qua"; exit 0 ;;
+            ide/*) ;;
+            *) echo "::error::Nhánh '$HEAD_REF' không hợp lệ: PR vào main phải từ ide/* (.Agent/rules/branching.md)"; exit 1 ;;
+          esac
+          bad=0
+          for c in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            t=$(git log -1 --format=%B "$c" | git interpret-trailers --parse)
+            miss=""
+            echo "$t" | grep -qi '^Job: *[^ ]'   || miss="Job"
+            echo "$t" | grep -qi '^Agent: *[^ ]' || miss="$miss Agent"
+            if [ -n "$miss" ]; then
+              echo "::error::$(git log -1 --format='%h %s' "$c"): thiếu trailer $miss"
+              bad=1
+            fi
+          done
+          [ "$bad" -eq 0 ] && echo "Mọi commit có Job:/Agent:" || {
+            echo "Sửa: git rebase -i rồi reword, thêm vào đoạn cuối message:"
+            echo "  Job: T004 (hoặc chore)"
+            echo "  Agent: opus|sonnet|haiku|gemini|gpt|human"
+            exit 1; }

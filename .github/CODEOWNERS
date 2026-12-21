@@ -1,0 +1,10 @@
+# Mọi thay đổi đều cần chủ dự án duyệt (ruleset của main bật "Require review from Code Owners").
+# Cách dùng bot và luật repo: AGENTS.md, .Agent/rules/branching.md.
+*                     @ghism137
+
+# Cấu hình agent, CI, luật dự án: chỉ chủ dự án sửa.
+/.Agent/              @ghism137
+/.github/             @ghism137
+/.specify/            @ghism137
+/AGENTS.md            @ghism137
+/CLAUDE.md            @ghism137
