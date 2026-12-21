@@ -6,7 +6,7 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 ## 1. Thư mục
 
 ```text
-DATA_v2/
+<thư mục chứa repo>/DATA_v2/         # ngoài repo, biến DATA_V2_ROOT (research R10)
 ├── catalog.csv, members.csv              # người ghi (spec 001 FR-009, FR-019)
 ├── contract_requirements.json            # chủ dự án duyệt (User Story 4)
 ├── manifest.jsonl, relations.jsonl       # chỉ B5 ghi
@@ -15,7 +15,7 @@ DATA_v2/
 └── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
 ```
 
-File gốc trong `DATA_v2/{domain}/` bị gitignore tới khi chốt #17 (research R10); `.meta.json` được commit.
+Không file nào trong cây này được commit vào repo (#17, research R10).
 
 ## 2. WorkItem: một văn bản trong `_work/{id}/`
 

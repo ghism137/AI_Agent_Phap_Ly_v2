@@ -1,6 +1,6 @@
 # CLI contract: `python -m intake` và ingestion v2
 
-Chạy trong `be/`. Đường gốc dữ liệu: biến `DATA_V2_ROOT` (mặc định `../DATA_v2`). Mọi lệnh B1, B2, B4 chạy offline,
+Chạy trong `be/`. Đường gốc dữ liệu: biến `DATA_V2_ROOT` (mặc định `<gốc repo>/../DATA_v2`, tức thư mục cạnh repo; không có thì mã thoát 2). Mọi lệnh B1, B2, B4 chạy offline,
 xác định, chạy lại an toàn (FR-018). Mã thoát: `0` xong, `1` có văn bản dừng hoặc còn mục `block`, `2` lỗi dùng lệnh.
 
 | Lệnh | Việc | Ghi |

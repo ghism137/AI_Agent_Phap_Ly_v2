@@ -82,13 +82,15 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Đã xét**: chạy lại toàn bộ mỗi lần (vẫn đúng nhưng ghi đè `proposed.*` không cần thiết khi B1/B2 không đổi; B3 tốn
   công người).
 
-## R10. Nơi để file văn bản đã đặt tên (liên quan #17)
+## R10. Nơi để dữ liệu (#17, chủ dự án chốt 2026-12-21: ngoài repo)
 
-- **Quyết định**: B1 chép file đã đặt tên vào `DATA_v2/{domain}/{doc_type}/`. Cho tới khi chốt #17, `.gitignore` chặn file
-  gốc (`*.docx`, `*.doc`, `*.pdf`, `*.html`) trong `DATA_v2/`; chỉ commit `catalog.csv`, `members.csv`, `*.meta.json`,
-  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`. Đường gốc đổi được bằng biến `DATA_V2_ROOT`.
-- **Lý do**: không chặn tiến độ chờ #17; repo public không chứa file gốc chưa duyệt; đổi sang Git LFS hay lưu ngoài repo
-  chỉ là đổi `.gitignore` và biến môi trường.
+- **Quyết định**: toàn bộ `DATA_v2/` (danh mục, inbox, `_work`, file đã đặt tên trong `{domain}/{doc_type}/`, `.meta.json`,
+  `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`) nằm ngoài repo, cạnh thư mục repo. Code tìm qua biến
+  `DATA_V2_ROOT`; không đặt thì dùng `<gốc repo>/../DATA_v2`; không thấy thư mục thì dừng với lỗi rõ ràng. `.gitignore`
+  chặn `/DATA_v2/` để không ai tạo lại trong repo. Test chỉ dùng cây `DATA_v2` tạm sinh trong test.
+- **Lý do**: repo public không chứa văn bản và dữ liệu chưa duyệt; dữ liệu không phình lịch sử git.
+- **Hệ quả**: lịch sử thay đổi của danh mục và manifest không nằm trong git của repo. Muốn có lịch sử thì `git init` riêng
+  trong `DATA_v2/` (repo riêng tư) hoặc đồng bộ lên Drive; việc này ngoài code.
 - `doc_type` để chọn thư mục: B1 suy từ đuôi số hiệu (`NĐ-CP` → `nghi_dinh`, `TT-…` → `thong_tu`, `TTLT-…` →
   `thong_tu_lien_tich`, `QĐ-TTg` → `quyet_dinh_ttg`, `NQ-HĐTP` → `nghi_quyet_hdtp`, `VBHN-…` → `vbhn`); số hiệu `…/QH..`
   hoặc `…/UBTVQH..` đọc thêm dòng tên loại ở đầu văn bản (`LUẬT`, `BỘ LUẬT`, `NGHỊ QUYẾT`, `HIẾN PHÁP`). Không xác định

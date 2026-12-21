@@ -18,7 +18,6 @@
 |---|---|
 | #35 | Nâng billing tài khoản GCP thứ nhất, xin quota L4 ở `us-central1` |
 | #3 | Nguồn metadata thật (ngày ban hành, hiệu lực, link) của 61 văn bản lao động |
-| #17 | Lưu file gốc văn bản luật: git, Git LFS hay ngoài repo? (tạm thời `DATA_v2/_inbox/` không commit) |
 | #18 | Router lĩnh vực: lọc cứng hay lọc mềm? |
 | #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha |
 | #32 | AI Studio đẩy lên GitHub theo cơ chế nào? |
@@ -69,5 +68,5 @@ Không có.
 | Docker / Qdrant | Docker cài, daemon tắt; chưa có index trên máy |
 | `be/.env` | Chưa tạo |
 | GPU | Máy dev không có; dùng VM GPU trên GCP (#35) |
-| Dữ liệu trong repo | Cũ: chỉ lao động `DATA/Lao_Dong`, `DATA/word`, `DATA/legal_forms` (165 file). Mới: `DATA_v2/catalog.csv` (56 văn bản, chưa tải), `members.csv`; `_inbox/`, `_work/` bị gitignore |
+| Dữ liệu trong repo | Cũ: chỉ lao động `DATA/Lao_Dong`, `DATA/word`, `DATA/legal_forms` (165 file). Mới: `DATA_v2/` **ngoài repo**, cạnh thư mục repo (#17): `catalog.csv` (56 văn bản, chưa tải), `members.csv` |
 | Công cụ agent | spec-kit 1.5.2.dev0, gh đã đăng nhập; `.claude`/`.agents` là junction → `.Agent`; hook: `core.hooksPath=.Agent/hooks` |

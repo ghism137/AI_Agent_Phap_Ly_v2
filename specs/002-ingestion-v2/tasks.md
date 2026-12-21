@@ -25,8 +25,8 @@ US3 (chunk sạch, P2), US4 (`contract_types`, P2).
 ## Phase 1: Setup
 
 - [ ] T001 Thêm `jsonschema` (kèm `referencing`) và `pypdf` vào `be/requirements.txt`, ghim phiên bản theo quy ước ghi ở đầu file (bản đã phát hành ≥ 2 tuần); kiểm bước lọc requirements trong `.github/workflows/ci.yml` không loại hai gói này (research R5, R8)
-- [ ] T002 [P] Thêm luật chặn file gốc trong `DATA_v2/` (`*.docx`, `*.doc`, `*.pdf`, `*.html` ở mọi thư mục con), giữ được `catalog.csv`, `members.csv`, `*.meta.json`, `*.jsonl`, `contract_requirements.json` trong `.gitignore`; kiểm bằng `git check-ignore -v` (research R10, data-model.md §1)
-- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: gốc dữ liệu từ biến `DATA_V2_ROOT` (mặc định `../DATA_v2` tính từ `be/`), hàm trả đường dẫn `_inbox/{id}`, `_work/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
+- [ ] T002 [P] Kiểm `.gitignore` chặn `/DATA_v2/` (dữ liệu nằm ngoài repo, research R10) và không có file nào của `DATA_v2/` trong `git ls-files`; thêm vào `be/tests/test_intake_common.py` một test báo lỗi khi `git ls-files DATA_v2` khác rỗng (bỏ qua khi không có git)
+- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: gốc dữ liệu từ biến `DATA_V2_ROOT` (mặc định `<gốc repo>/../DATA_v2`; không có thư mục thì lỗi rõ ràng), hàm trả đường dẫn `_inbox/{id}`, `_work/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
 
 ---
 
@@ -123,7 +123,7 @@ mở đầu/phụ lục), `source_url` (SC-002).
 
 **Independent Test**: `contract_types = hd_lao_dong` trả Điều 21 BLLĐ 2019 kèm các khoản.
 
-- [ ] T037 [P] [US4] Tạo bản nháp `DATA_v2/contract_requirements.json` đạt `specs/002-ingestion-v2/contracts/contract-requirements.schema.json` (tối thiểu `hd_lao_dong` → `45_2019_QH14` `d21`; Điều 398 BLDS 2015 → `91_2015_QH13` `d398` với loại hợp đồng tương ứng; tên loại theo danh sách `contract_types` của file 4 mục 9); `ContractRequirement.contract_type`, `ContractRequirement.locator` theo data-model.md §8; chủ dự án duyệt nội dung trước khi merge
+- [ ] T037 [P] [US4] Tạo bản nháp `DATA_v2/contract_requirements.json` (ngoài repo; kèm một bản mẫu nhỏ trong test) đạt `specs/002-ingestion-v2/contracts/contract-requirements.schema.json` (tối thiểu `hd_lao_dong` → `45_2019_QH14` `d21`; Điều 398 BLDS 2015 → `91_2015_QH13` `d398` với loại hợp đồng tương ứng; tên loại theo danh sách `contract_types` của file 4 mục 9); `ContractRequirement.contract_type`, `ContractRequirement.locator` theo data-model.md §8; chủ dự án duyệt nội dung trước khi merge
 - [ ] T038 [US4] Sửa `be/ingestion/v2_chunker.py` và `be/ingestion/v2_manifest.py`: đọc `contract_requirements.json` (kiểm schema qua T007), gắn `Chunk v2.contract_types` cho chunk có locator khớp và locator con (data-model.md §6, research R15); test trong `be/tests/test_ingestion_v2_contract_types.py`
 - [ ] T039 [US4] Viết `be/retrieval/contract_requirements.py`: `requirements_for(contract_type, as_of)` lọc payload (không qua embedding), trả chunk sắp theo `doc_id`, locator, áp lọc `as_of` của T027; test trong `be/tests/test_contract_requirements.py`
 

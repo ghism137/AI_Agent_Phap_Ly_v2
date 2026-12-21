@@ -156,6 +156,6 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 
 - Danh mục và nguồn theo file 4 phiên bản 1.0 (19/12/2026); schema metadata theo spec này và `contracts/` (thay file 4 mục 9).
 - Văn bản tải tay (các cổng chính thống chặn tải tự động; không xin được API). Agent (Gemini trong Antigravity, Claude) chỉ xử lý sau khi đã có file; mọi giá trị agent trích phải có bằng chứng theo FR-014–FR-016.
-- Thư mục dữ liệu v2 là `DATA_v2/` ở gốc repo; dữ liệu cũ `DATA/` giữ nguyên cho đến khi spec 002 chuyển xong.
+- Dữ liệu v2 (thư mục `DATA_v2/` nằm **ngoài repo**, cạnh thư mục repo (`<thư mục chứa repo>/DATA_v2/`), code tìm qua biến `DATA_V2_ROOT`; chủ dự án chốt 2026-12-21, #17). Repo không chứa file nào của `DATA_v2/`. Dữ liệu cũ `DATA/` giữ nguyên trong repo cho đến khi spec 002 chuyển xong.
 - Link nguồn đầy đủ của dữ liệu lao động có thể nằm ngoài release (danh sách crawl của chủ dự án) [NEEDS CLARIFICATION: link nguồn và ngày hiệu lực thật của 61 văn bản lao động đang lưu ở đâu, hay phải crawl lại theo file 4?]
-- File lớn (docx/pdf) có được commit vào git hay chỉ manifest [NEEDS CLARIFICATION: lưu file gốc trong git, Git LFS, hay ngoài repo?]
+- File gốc (docx/pdf/html), danh mục, manifest và quan hệ đều lưu ngoài repo, trong `DATA_v2/` (#17).

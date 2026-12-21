@@ -23,7 +23,7 @@ Lý do và phương án đã xét: [research.md](./research.md). Thực thể v�
 thêm `jsonschema` (R8) và `pypdf` (R5); giữ `qdrant-client`, `FlagEmbedding` (BGE-M3) cho ingestion; LibreOffice
 `soffice` tùy chọn cho `.doc` (R4)
 
-**Storage**: file trong `DATA_v2/` (CSV, JSON, JSONL; file gốc gitignore tới khi chốt #17, R10); Qdrant collection
+**Storage**: file trong `DATA_v2/` ngoài repo (CSV, JSON, JSONL, docx/pdf/html; biến `DATA_V2_ROOT`, R10); Qdrant collection
 `legal_chunks_v2`
 
 **Testing**: `unittest` trong `be/tests/`, chạy trong CI `backend-tests`; docx mẫu sinh trong test; lô thử 5 văn bản
@@ -111,9 +111,8 @@ be/
     ├── test_intake_b1.py, test_intake_text.py, test_intake_structure.py,
     ├── test_intake_b4.py, test_intake_b5.py
     └── test_ingestion_v2.py
-DATA_v2/
-├── contract_requirements.json   # mới, chủ dự án duyệt
-└── .gitignore / root .gitignore # thêm luật chặn file gốc (R10)
+.gitignore                       # chặn /DATA_v2/ trong repo (R10)
+../DATA_v2/                      # ngoài repo: catalog.csv, members.csv, contract_requirements.json (mới), …
 ```
 
 **Structure Decision**: backend hiện có (`be/`), thêm gói `be/intake/` và các module `v2_*` trong `be/ingestion/`; không
@@ -136,7 +135,7 @@ Mỗi giai đoạn một PR theo user story (R-sync trong `.Agent/rules/branchin
 
 - FR-011 (router miền): chờ #18, xem research mục "Không xử lý trong plan này".
 - OCR PDF scan: spec 009. Văn bản cần OCR dừng ở B1 với cờ `ocr`.
-- Nơi lưu file gốc (#17): plan chạy được với mọi lựa chọn (R10).
+- Nơi lưu dữ liệu (#17): đã chốt ngoài repo (R10).
 
 ## Complexity Tracking
 
