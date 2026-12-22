@@ -9,7 +9,8 @@
 
 - **Pha:** spec 002 (nhập liệu) đã vào `main`; danh mục văn bản đã dựng xong, chuẩn bị giao người tải bên ngoài trước khi nhập lại B1–B5.
 - **Vừa xong:** T045 duyệt xong; `catalog.csv` 267 dòng có cột `viec_can_lam` (cần tải 186, chỉ điền link 72) và `status`; chuẩn crawl (file 4) bản 1.6 đã lên Drive dùng chung (#1, #5, #8, #9).
-- **Tiếp theo:** chủ dự án duyệt kế hoạch cấu trúc lại `Data/` (T044); gửi file 4 + catalog cho người tải theo lĩnh vực, P0 trước; nhập lại P0 theo B1–B5.
+- **Tiếp theo:** chủ dự án duyệt kế hoạch cấu trúc lại `Data/` (T044); gửi file 4 + catalog cho người tải theo lĩnh vực, P0 trước; nhập lại P0 theo B1–B5. Trong 1–2 tuần chờ tải: làm bộ đọc và tách cấu trúc mới (T009–T012) theo [đánh giá parser v1](specs/002-ingestion-v2/notes/parser-v1-eval.md), và mở rộng agent LangGraph cho quy trình mới theo [đánh giá LangGraph](specs/notes/langgraph-v2-eval.md).
+- **Đang chờ:** dựng GCP và chạy thử model tự host (Qwen sinh text, Qwen-VL đọc ảnh) để sau, chủ dự án quyết 22/12 (#35).
 - **Rủi ro chính:** `status` điền sẵn và kết quả tra mục 11 chưa đối chiếu nguồn bậc 1, 133 dòng còn cờ xác minh (#21); file lao động cũ chưa có trang nguồn nên B1 sẽ dừng (#5, #10); gói Python lớn chưa nâng (#68).
 
 ## Cần chủ dự án quyết
@@ -17,7 +18,7 @@
 | Issue | Câu hỏi |
 |---|---|
 | #10, T044 | Duyệt kế hoạch cấu trúc lại `Data/`: chuyển file `dung` từ `Data_Raw_n_Processing/` sang `nhap/{id}/`, rồi xử lý phần còn lại |
-| #35 | Nâng billing tài khoản GCP thứ nhất, xin quota L4 ở `us-central1` |
+| #35 | Đang chờ (quyết 22/12): dựng GCP để sau. Khi mở lại: nâng billing tài khoản thứ nhất, bật cảnh báo ngân sách, xin quota L4 ở `us-central1`, rồi chạy thử ngắn (vLLM + Qwen ~14B 4-bit; Qwen-VL ~7B đo CER trên vài ảnh scan; hai model chạy lần lượt trên một L4) và tắt máy |
 | #18 | Router lĩnh vực: lọc cứng hay lọc mềm? |
 | #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha |
 | #32 | AI Studio đẩy lên GitHub theo cơ chế nào? (nhánh `ais/*` phải tách từ `main` mới sau 22/12) |
