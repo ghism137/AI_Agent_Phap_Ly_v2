@@ -62,9 +62,25 @@ không biết định dạng file.
 `level: "muc-an-le"` với nhãn mục cố định (`khai-quat`, `noi-dung-an-le`, `nhan-dinh`, `quyet-dinh`, `vu-an`, `nguon`),
 locator dạng `m-noi-dung-an-le`. Chunk ưu tiên khi truy xuất: Khái quát + Nội dung án lệ; phần vụ án chỉ khi cần.
 
-**Bổ sung sau review code (22/12, xem [đánh giá v1](parser-v1-eval.md) mục Review code):**
+**Cách chia chunk (chủ dự án chốt 22/12):** giữ ý tưởng của v1 là cắt theo Điều rồi Khoản; Điều quá dài thì chia tiếp
+bằng **chia theo ngữ nghĩa (semantic chunking)** thay cho cửa sổ ký tự/token như v1.
 
-- Tách tới cấp Điểm trước khi cắt theo câu; mọi chunk con mang tên Điều (và Chương/Mục) ở đầu nội dung và trong metadata.
+1. Đơn vị mặc định là Điều. Điều không quá `CHUNK_MAX_CHARS` (mặc định 2.000) là một chunk.
+2. Điều quá dài: lấy các Khoản làm đơn vị nhỏ; Khoản nào một mình vẫn quá dài thì tách tiếp thành Điểm, Điểm vẫn quá dài
+   thì thành câu. Ranh giới chỉ nằm giữa hai đơn vị, không bao giờ cắt giữa câu, không cắt bảng.
+3. Gom các đơn vị liền kề thành chunk theo ngữ nghĩa: embedding từng đơn vị bằng BGE-M3 (đã có trong hệ thống), đặt ranh
+   giới nơi độ tương đồng giữa hai đơn vị liền kề tụt mạnh (ngưỡng theo phân vị trong Điều), giữ mỗi chunk trong
+   khoảng `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS`; đơn vị quá ngắn gộp vào hàng xóm gần nghĩa hơn.
+4. Mọi chunk con mang tên Điều (và Chương/Mục) ở đầu nội dung và trong metadata; chunk gồm nhiều Khoản ghi khoảng
+   (vd Khoản 2–4).
+5. Ranh giới tính một lần lúc nhập, lưu cùng tên và phiên bản model embedding để chạy lại ra cùng kết quả; đổi model thì
+   tính lại. Có test offline với embedding giả (vector cố định) để kiểm thuật toán gom, không cần model thật.
+
+Cần sửa spec 002 khi tách job: `data-model.md` §6 (hiện ghi tách Điều → Khoản → Điểm), FR-006, T033.
+
+**Bổ sung sau review code (22/12, xem [tổng hợp review](parser-v1-review.md)):**
+
+- Không còn cắt theo cửa sổ ký tự; Điều dài chia theo ngữ nghĩa như trên.
 - Nhãn Điều nhận cả chữ `đ` (`Điều 12đ`), dấu phân cách sau số Điều bắt buộc; dòng "Điều N của/được …" không mở Điều mới.
 - "Chương" chỉ nhận khi theo sau là số La Mã hoặc số; "1)" dưới Điểm là ý con, không phải Khoản; "I.", "A." là đề mục, không phải Điểm.
 - Mẫu ngày hiệu lực nhận cả "thi hành từ ngày", "kể từ ngày", "từ ngày"; ưu tiên câu trong Điều khoản thi hành.
@@ -80,7 +96,15 @@ locator dạng `m-noi-dung-an-le`. Chunk ưu tiên khi truy xuất: Khái quát 
   đúng: 68 và 220 Điều), án lệ 04/2016, một PDF công báo, một VBHN có chú thích, một TT có bảng. Kỳ vọng gồm: số Điều, danh
   sách locator, ranh giới phụ lục, số chú thích.
 - **Chỉ số so với v1 (cùng 37 văn bản):** locator trùng 0 (v1: 7 văn bản), chunk cuối dính Nơi nhận 0 (v1: 17), cắt theo ký
-  tự chỉ khi một Điểm vẫn quá dài (v1: 83 chunk), 100% ký tự thuộc một nút, văn bản v1 tách đúng không được kém đi.
+  tự 0 (v1: 83 chunk), chunk chỉ có tiêu đề 0, 100% ký tự thuộc một nút, văn bản v1 tách đúng không được kém đi.
+- **Chia theo ngữ nghĩa:** so với cắt theo Khoản đơn thuần trên các Điều dài của kho cũ, đo bằng eval truy xuất
+  (`be/eval/run_retrieval.py`) trước khi bật mặc định.
+- **Test offline bắt buộc cho bộ đọc và bộ làm sạch** ngay từ bước 1 (v1 không có test cho `cleaner.py` và `loader.py`).
+- **Ca lỗi v1 là test mặc định của v2:** `be/tests/regressions/parser_v1_cases.json` (21 ca chạy được + 8 ca chờ module),
+  chạy bằng `be/tests/test_parser_v1_regressions.py`. Ca nào chưa có hàm v2 thì skip kèm tên task; có hàm rồi thì phải
+  qua. Đã chạy thử qua adapter trỏ về hàm v1: 19/21 ca v1 sai, 2 ca v1 qua đúng như dự kiến (E02 là ca đối chứng; C04 vì lỗi
+  chunk_id của v1 nằm ở pipeline, không ở hàm chia). Không sửa ca cũ cho qua; lỗi mới thêm ca mới. Ca S04 (`Điều 12đ` → `d12dd`) cần sửa pattern
+  locator trong `common.schema.json` trước.
 
 ## 5. Thứ tự làm (trong 1–2 tuần chờ tải)
 
@@ -91,7 +115,7 @@ locator dạng `m-noi-dung-an-le`. Chunk ưu tiên khi truy xuất: Khái quát 
 | 3 | `amending.py`, `consolidated.py` | 2 | Kho cũ (5 văn bản sửa đổi, VBHN BLLĐ) |
 | 4 | `pdf_text.py`, `doc_convert.py`, zip ở B1 | 1, T001 | 27 PDF công báo kho cũ |
 | 5 | `precedent.py` sau khi duyệt schema án lệ | duyệt mục 3 | DD-43 + án lệ người tải nộp |
-| 6 | Chunker v2 (T012) theo cây nút, mỗi thể loại một quy tắc gộp/tách | 2–5 | Kho cũ |
+| 6 | Chunker v2 (T012) theo cây nút, mỗi thể loại một quy tắc gộp/tách; chia theo ngữ nghĩa cho Điều dài | 2–5, BGE-M3 | Kho cũ |
 
 Bước 1–3 không cần dữ liệu mới. Bước 5 cần thêm án lệ từ người tải để chốt mẫu.
 
@@ -101,3 +125,4 @@ Bước 1–3 không cần dữ liệu mới. Bước 5 cần thêm án lệ t�
 2. ~~HTML chỉ làm metadata hay làm bản chữ?~~ Đã quyết 22/12: có dùng HTML. Lưu ý: người tải hiện chủ yếu gửi link, không lưu trang `.html`.
 3. File `.doc` trên máy dev Windows: được dùng Word qua COM để chuyển, hay giữ quy tắc R4 (chỉ LibreOffice, không có thì dừng)?
 4. Tên đương sự trong án lệ: giữ như bản công bố, hay che trước khi index?
+5. `locator` và `chunk_id` cho chunk gồm nhiều Khoản (chia theo ngữ nghĩa): dạng khoảng như `d36k2-k4`, hay mỗi chunk lấy locator của Khoản đầu kèm danh sách locator con? Cần sửa `common.schema.json` (spec 001) nếu chọn dạng khoảng.

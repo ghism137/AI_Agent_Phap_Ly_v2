@@ -41,45 +41,11 @@ không có Phần/Mục; không đọc chú thích Word (trong mẫu chỉ 1 fil
   2. Bỏ qua dòng nằm trong trích dẫn “…” của văn bản sửa đổi: phần trích thuộc khoản sửa đổi, không mở Khoản/Điểm mới.
   3. Kiểm số tăng liên tục (FR-008) sau khi đã làm 1–2; vi phạm còn lại thì chặn kèm lý do.
   4. Đọc số tự đánh của Word (`numbering.xml`, research R3) trước khi tách.
-  5. Tách Điều dài theo Khoản rồi Điểm, chỉ cắt theo câu khi một Điểm vẫn quá dài.
+  5. Điều dài: cắt theo Khoản, phần vẫn quá dài chia theo ngữ nghĩa (quyết 22/12, xem parser-v2-plan.md mục 3), không cắt theo ký tự.
   6. Án lệ: chunk theo đoạn có tiêu đề ("Khái quát nội dung", "Nội dung án lệ", ...) thay vì Điều.
 - **Bộ thử cho T010:** NĐ 88/2020 (phụ lục có mẫu), NĐ 17/2025 (sửa đổi), Luật 84/2015 (Word tự đánh số),
   NĐ 283/2026 và VBHN 18/VBHN-VPQH BLLĐ (v1 tách đúng 68 và 220 Điều, dùng làm mốc không được kém đi), án lệ 04/2016.
 
-## Review code (22/12/2026)
+## Review code
 
-Hai reviewer độc lập qua Antigravity, chỉ đọc code, cùng một phiếu giao việc: Gemini 4 Carbon High và Claude Sonnet 5.5
-High (thay GPT vì Antigravity không có GPT; ngoại lệ được chủ dự án cho phép với quy tắc "chỉ Gemini trong
-Antigravity"). Bản đầy đủ: `.handoff/review/parser-v1-*.md` trong worktree (không commit). Cả hai không chạy được test
-(máy thiếu `python-docx`); điều phối viên đã chạy lại 10 lỗi dưới đây và cả 10 tái hiện được.
-
-| File | Logic (Sonnet / Gemini) | Chất lượng code (Sonnet / Gemini) | Kết luận |
-|---|---|---|---|
-| `loader.py` | 4 / 3 | 5 / 5 | Viết lại |
-| `legal_parser.py` | 4 / 4 | 6 / 6.5 | Viết lại phần tách cấu trúc |
-| `chunker.py` | 6 / 5.5 | 6 / 6.5 | Sonnet: sửa nhỏ; Gemini: viết lại cho v2 |
-| `indexer.py` | 7 / 6 | 6 / 7.5 | Giữ, sửa nhỏ |
-| `cleaner.py` | 8 / 7 | 8 / 8 | Giữ, sửa nhỏ |
-
-Lỗi đã chạy lại và xác nhận:
-
-1. `point` của chunk luôn rỗng: không bao giờ tách tới Điểm; Khoản dài bị cắt theo ký tự (Gemini).
-2. Điều dài hơn 2.000 ký tự sinh một chunk chỉ có dòng tiêu đề (vd 26 ký tự); các chunk Khoản sau mất tên Điều (Gemini).
-3. Đoạn dài chỉ ngăn bằng `;` bị cắt thành mảnh 1 hoặc 3 ký tự (`_split_long_segment`) (cả hai).
-4. "Điều 12đ" thành "Điều 12" (`ARTICLE_RE` thiếu `đ`) (Gemini).
-5. Dòng "Chương trình …" thành tiêu đề Chương; phần sau của Điều mất nhãn, bị ghép sang Điều sau (cả hai).
-6. "1)", "2)" dưới một Điểm thành Khoản 1, Khoản 2 (cả hai).
-7. Câu "Điều 15 của Nghị định này …" ở đầu dòng thành Điều mới (cả hai).
-8. "có hiệu lực thi hành từ ngày …" không khớp mẫu ngày hiệu lực ("kể từ ngày" thì khớp) (cả hai).
-9. `LAW_PAYLOAD_KEYS` (`be/retrieval/qdrant_store.py`) không có `effective_date`, `document_role`, `related_documents`,
-   `source_path`, `start_offset`, `end_offset` (Gemini).
-10. `status = "in_force"` gán cứng cho mọi văn bản và được đưa vào văn bản embedding (cả hai).
-
-Chưa chạy lại nhưng rõ từ code: `chunk_id` phụ thuộc đường dẫn tuyệt đối và số thứ tự; `chunker.py` ghi đè đầu ra
-khi có lỗi và ghi `[]` mà vẫn thoát 0; cache vector tin file cũ chỉ theo số lượng; ô gộp bảng lặp chữ, khối `w:sdt`
-bị bỏ im lặng; không lọc file khóa `~$*.docx`; `cleaner.py` không xử lý BOM/zero-width và định nghĩa dòng khác parser;
-test: 3 ca parser, không test cleaner/loader, `unittest.main()` đặt trước `VectorCacheTests`.
-
-Đáng chép sang v2: bất biến bảo toàn chữ và test của nó; cách tách phần mở đầu và gộp tiêu đề Chương vào Điều sau;
-`clean_text` (sau khi sửa); `index_chunks` (thiết kế tiêm phụ thuộc) cùng cache theo checksum và test (bỏ nhánh tin
-cache cũ, thêm model và số chiều vào checksum); cách gọi `soffice` trong thư mục tạm (thêm `timeout`).
+Tổng hợp hai bản review code (Gemini, Claude Sonnet) và các lỗi đã chạy lại: [parser-v1-review.md](parser-v1-review.md).
