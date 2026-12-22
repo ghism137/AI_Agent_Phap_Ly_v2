@@ -1,0 +1,487 @@
+{
+  "_doc": "Lỗi của bộ nhập liệu v1 (be/ingestion/) làm ca kiểm mặc định cho v2. Nguồn: specs/002-ingestion-v2/notes/parser-v1-review.md (số # là số lỗi trong bảng đã xác nhận) và parser-v1-eval.md. Mỗi ca: id, v1_bug (v1 sai thế nào), target (hàm v2 được kiểm, xem TARGETS trong test_parser_v1_regressions.py), input, expect. status = pending: chưa chạy được vì cần thứ chưa có (ghi ở pending_on). Ca mới thêm vào đây, không sửa ca cũ để cho qua. doi_chung = true: ca đối chứng, v1 vốn đúng.",
+  "cases": [
+    {
+      "id": "S01-chuong-trinh",
+      "v1_bug": "#5: dòng 'Chương trình …' bị nhận là tiêu đề Chương; Khoản 2 của Điều 5 mất nhãn và bị ghép sang Điều 6",
+      "target": "structure",
+      "input": "Chương I\nQUY ĐỊNH CHUNG\nĐiều 5. Đào tạo nghề\n1. Người sử dụng lao động tổ chức đào tạo.\nChương trình đào tạo nghề được quy định chi tiết.\n2. Kinh phí đào tạo do người sử dụng lao động chi trả.\nĐiều 6. Tổ chức thực hiện\nNội dung.",
+      "expect": {
+        "locators": [
+          "d5",
+          "d5k1",
+          "d5k2",
+          "d6"
+        ],
+        "chapter": {
+          "d6": "Chương I"
+        },
+        "content_contains": {
+          "d5k1": "Chương trình đào tạo nghề"
+        }
+      }
+    },
+    {
+      "id": "S02-y-con-duoi-diem",
+      "v1_bug": "#6: '1)', '2)' dưới một Điểm bị nhận là Khoản 1, Khoản 2",
+      "target": "structure",
+      "input": "Điều 3. Các trường hợp\n1. Khoản một.\n2. Khoản hai.\n3. Khoản ba gồm:\na) Điểm a.\nb) Điểm b gồm:\n1) Ý một;\n2) Ý hai.\nc) Điểm c.",
+      "expect": {
+        "locators": [
+          "d3",
+          "d3k1",
+          "d3k2",
+          "d3k3",
+          "d3k3pa",
+          "d3k3pb",
+          "d3k3pc"
+        ],
+        "content_contains": {
+          "d3k3pb": "2) Ý hai."
+        }
+      }
+    },
+    {
+      "id": "S03-cau-dan-chieu-dieu",
+      "v1_bug": "#7: câu 'Điều 15 của Nghị định số … hết hiệu lực' ở đầu dòng bị tách thành Điều 15",
+      "target": "structure",
+      "input": "Điều 14. Hiệu lực thi hành\n1. Nghị định này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2026.\nĐiều 15 của Nghị định số 10/2020/NĐ-CP hết hiệu lực kể từ ngày Nghị định này có hiệu lực.\nĐiều 15. Trách nhiệm thi hành\nCác Bộ trưởng chịu trách nhiệm thi hành.",
+      "expect": {
+        "locators": [
+          "d14",
+          "d14k1",
+          "d15"
+        ],
+        "titles": {
+          "d15": "Trách nhiệm thi hành"
+        },
+        "content_contains": {
+          "d14k1": "Điều 15 của Nghị định số 10/2020/NĐ-CP"
+        }
+      }
+    },
+    {
+      "id": "S04-dieu-12dd",
+      "v1_bug": "#4: 'Điều 12đ' bị đọc thành 'Điều 12', trùng Điều 12 gốc. Cần sửa pattern locator trong common.schema.json (spec 001): hậu tố Điều hiện chỉ cho một chữ a–z",
+      "target": "structure",
+      "input": "Điều 12. Quy định gốc\nNội dung Điều 12.\nĐiều 12a. Bổ sung a\nNội dung 12a.\nĐiều 12đ. Bổ sung đ\nNội dung 12đ.",
+      "expect": {
+        "locators": [
+          "d12",
+          "d12a",
+          "d12dd"
+        ],
+        "labels": {
+          "d12dd": "Điều 12đ"
+        },
+        "titles": {
+          "d12dd": "Bổ sung đ"
+        }
+      }
+    },
+    {
+      "id": "S05-muc-giua-hai-dieu",
+      "v1_bug": "Review: không có cấp Mục; dòng 'Mục 2. …' dính vào cuối Điều đứng trước",
+      "target": "structure",
+      "input": "Chương III\nHỢP ĐỒNG LAO ĐỘNG\nMục 1. GIAO KẾT HỢP ĐỒNG LAO ĐỘNG\nĐiều 13. Hợp đồng lao động\nNội dung Điều 13.\nMục 2. THỰC HIỆN HỢP ĐỒNG LAO ĐỘNG\nĐiều 28. Thực hiện công việc\nNội dung Điều 28.",
+      "expect": {
+        "locators": [
+          "d13",
+          "d28"
+        ],
+        "section": {
+          "d13": "Mục 1",
+          "d28": "Mục 2"
+        },
+        "chapter_title": {
+          "d28": "HỢP ĐỒNG LAO ĐỘNG"
+        },
+        "content_excludes": {
+          "d13": "Mục 2"
+        }
+      }
+    },
+    {
+      "id": "S06-noi-nhan-va-phu-luc",
+      "v1_bug": "Đo trên kho cũ (7 văn bản, vd NĐ 88/2020) + review: Nơi nhận, chữ ký, Phụ lục dính vào Điều cuối; mẫu quyết định trong phụ lục có 'Điều 1., Điều 2.' tạo Điều trùng số",
+      "target": "structure",
+      "input": "Điều 1. Phạm vi điều chỉnh\nNội dung.\nĐiều 10. Trách nhiệm thi hành\nCác Bộ trưởng chịu trách nhiệm thi hành Nghị định này./.\nNơi nhận:\n- Ban Bí thư Trung ương Đảng;\n- Lưu: VT.\nTM. CHÍNH PHỦ\nTHỦ TƯỚNG\nPHỤ LỤC I\nMẪU QUYẾT ĐỊNH HỖ TRỢ KINH PHÍ\nĐiều 1. Hỗ trợ kinh phí cho cơ sở ……\n1. Số tiền hỗ trợ: ……\nĐiều 2. Trách nhiệm thực hiện\nCơ sở có trách nhiệm ……",
+      "expect": {
+        "locators": [
+          "d1",
+          "d10",
+          "pl01"
+        ],
+        "content_excludes": {
+          "d10": "Nơi nhận"
+        },
+        "content_contains": {
+          "pl01": "Điều 2. Trách nhiệm thực hiện"
+        }
+      }
+    },
+    {
+      "id": "S07-trich-dan-van-ban-sua-doi",
+      "v1_bug": "Đo trên kho cũ (5 văn bản, vd NĐ 17/2025) + review: Khoản/Điểm trong phần trích “…” bị nhận là Khoản/Điểm của văn bản sửa đổi",
+      "target": "structure",
+      "genre": "amending",
+      "input": "Điều 1. Sửa đổi, bổ sung một số điều của Nghị định số 145/2020/NĐ-CP\n1. Sửa đổi, bổ sung Điều 5 như sau:\n“Điều 5. Thời giờ làm việc\n1. Nội dung mới một.\n2. Nội dung mới hai:\na) Điểm a mới.”\n2. Bãi bỏ Điều 10.\nĐiều 2. Hiệu lực thi hành\nNghị định này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2026.",
+      "expect": {
+        "locators": [
+          "d1",
+          "d1k1",
+          "d1k2",
+          "d2"
+        ],
+        "content_contains": {
+          "d1k1": "a) Điểm a mới.”",
+          "d1k2": "Bãi bỏ Điều 10."
+        }
+      }
+    },
+    {
+      "id": "S08-ten-chuong-dong-duoi",
+      "v1_bug": "Review: tên Chương ở dòng dưới ('Chương I' rồi 'QUY ĐỊNH CHUNG') bị mất ở các Điều sau",
+      "target": "structure",
+      "input": "Chương I\nQUY ĐỊNH CHUNG\nĐiều 1. Phạm vi điều chỉnh\nNội dung.\nĐiều 2. Đối tượng áp dụng\nNội dung.",
+      "expect": {
+        "locators": [
+          "d1",
+          "d2"
+        ],
+        "chapter": {
+          "d2": "Chương I"
+        },
+        "chapter_title": {
+          "d1": "QUY ĐỊNH CHUNG",
+          "d2": "QUY ĐỊNH CHUNG"
+        },
+        "titles": {
+          "d1": "Phạm vi điều chỉnh",
+          "d2": "Đối tượng áp dụng"
+        }
+      }
+    },
+    {
+      "id": "S09-de-muc-la-ma",
+      "v1_bug": "Review: 'I.', 'V.', 'A.' dưới một Khoản bị nhận là Điểm i, v, a",
+      "target": "structure",
+      "input": "Điều 4. Danh mục\n1. Danh mục gồm các nhóm sau:\nI. Nhóm nghề nặng nhọc\nV. Nhóm nghề độc hại\na) Nghề khai thác mỏ.",
+      "expect": {
+        "locators": [
+          "d4",
+          "d4k1",
+          "d4k1pa"
+        ]
+      }
+    },
+    {
+      "id": "S10-diem-khong-qua-khoan",
+      "v1_bug": "Review: Điều có 'a)', 'b)' trực tiếp (không có Khoản, hay gặp ở Thông tư) không tách được Điểm",
+      "target": "structure",
+      "input": "Điều 7. Các trường hợp được nghỉ\nNgười lao động được nghỉ trong các trường hợp sau:\na) Kết hôn;\nb) Con đẻ kết hôn.",
+      "expect": {
+        "locators": [
+          "d7",
+          "d7pa",
+          "d7pb"
+        ]
+      }
+    },
+    {
+      "id": "S11-nbsp-va-bom",
+      "v1_bug": "Review: BOM đầu dòng và NBSP trong 'Điều\\u00a01' làm parser không nhận ra Điều",
+      "target": "structure",
+      "input": "﻿Điều 1. Phạm vi điều chỉnh\nNội dung.\nĐiều 2. Đối tượng\nNội dung.",
+      "expect": {
+        "locators": [
+          "d1",
+          "d2"
+        ],
+        "labels": {
+          "d1": "Điều 1"
+        }
+      }
+    },
+    {
+      "id": "C01-dieu-dai-khong-chunk-chi-tieu-de",
+      "v1_bug": "#2: Điều dài hơn ngưỡng sinh chunk chỉ có dòng tiêu đề (26 ký tự); chunk Khoản sau mất tên Điều",
+      "target": "chunk",
+      "input": {
+        "repeat": [
+          [
+            "Điều 36. Quyền đơn phương chấm dứt hợp đồng\n",
+            1
+          ],
+          [
+            "1. Người sử dụng lao động có quyền đơn phương chấm dứt hợp đồng trong trường hợp người lao động thường xuyên không hoàn thành công việc. ",
+            9
+          ],
+          [
+            "\n2. Người sử dụng lao động phải báo trước cho người lao động ít nhất 45 ngày. ",
+            12
+          ],
+          [
+            "\n",
+            1
+          ]
+        ]
+      },
+      "expect": {
+        "min_chars": 200,
+        "all_start_with": "Điều 36. Quyền đơn phương chấm dứt hợp đồng",
+        "max_chars": 2000
+      }
+    },
+    {
+      "id": "C02-khoan-dai-cat-theo-diem",
+      "v1_bug": "#1: không bao giờ tách tới Điểm; Khoản dài bị cắt ngang theo số ký tự",
+      "target": "chunk",
+      "input": {
+        "repeat": [
+          [
+            "Điều 8. Nghĩa vụ\n1. Người lao động có nghĩa vụ:\n",
+            1
+          ],
+          [
+            "a) Thực hiện hợp đồng lao động đã giao kết và các thỏa thuận hợp pháp khác. ",
+            10
+          ],
+          [
+            "\nb) Chấp hành sự quản lý, điều hành, giám sát của người sử dụng lao động. ",
+            10
+          ],
+          [
+            "\nc) Thực hiện quy định của pháp luật về lao động, việc làm và an toàn lao động. ",
+            10
+          ],
+          [
+            "\n",
+            1
+          ]
+        ]
+      },
+      "expect": {
+        "max_chars": 2000,
+        "units_intact": [
+          "a) ",
+          "b) ",
+          "c) "
+        ],
+        "all_start_with": "Điều 8. Nghĩa vụ"
+      }
+    },
+    {
+      "id": "C03-doan-dai-chi-co-cham-phay",
+      "v1_bug": "#3: đoạn dài chỉ ngăn bằng ';' bị cắt ra mảnh 1 hoặc 3 ký tự",
+      "target": "chunk",
+      "input": {
+        "repeat": [
+          [
+            "Điều 9. Danh mục\n1. ",
+            1
+          ],
+          [
+            "Nội dung vế thuộc danh mục công việc nặng nhọc độc hại; ",
+            120
+          ],
+          [
+            "\n",
+            1
+          ]
+        ]
+      },
+      "expect": {
+        "min_chars": 200,
+        "max_chars": 2000,
+        "all_start_with": "Điều 9. Danh mục"
+      }
+    },
+    {
+      "id": "C04-chunk-id-on-dinh",
+      "v1_bug": "Review: chunk_id phụ thuộc đường dẫn tuyệt đối và số thứ tự; chạy ở máy khác sinh chunk trùng",
+      "target": "chunk",
+      "input": "Điều 1. Phạm vi\nNội dung một.\nĐiều 2. Đối tượng\n1. Khoản một.\n2. Khoản hai.",
+      "expect": {
+        "chunk_ids": [
+          "145_2020_ND-CP#d1",
+          "145_2020_ND-CP#d2"
+        ]
+      },
+      "ghi_chu": "v1 sinh chunk_id ở pipeline (đường dẫn + số thứ tự), không ở hàm chia; adapter v1 không tái hiện được lỗi này, ca giữ để khoá dạng id của v2"
+    },
+    {
+      "id": "E01-thi-hanh-tu-ngay",
+      "v1_bug": "#8: 'có hiệu lực thi hành từ ngày …' (cách viết của BLLĐ 2019) không đọc được ngày",
+      "target": "effective_date",
+      "input": "Điều 220. Hiệu lực thi hành\n1. Bộ luật này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2021.",
+      "expect": {
+        "equals": "2021-01-01"
+      }
+    },
+    {
+      "id": "E02-ke-tu-ngay-so",
+      "v1_bug": "Đối chứng cho #8: cách viết 'kể từ ngày dd/mm/yyyy' (v1 đọc được) phải vẫn đúng",
+      "target": "effective_date",
+      "input": "Điều 12. Hiệu lực thi hành\nThông tư này có hiệu lực kể từ ngày 15/02/2021.",
+      "expect": {
+        "equals": "2021-02-15"
+      },
+      "doi_chung": true
+    },
+    {
+      "id": "E03-ngay-cua-van-ban-khac",
+      "v1_bug": "Review: lấy ngày khớp đầu tiên trong toàn văn, kể cả câu nói về văn bản khác",
+      "target": "effective_date",
+      "input": "Điều 3. Chuyển tiếp\nHợp đồng ký theo Nghị định số 05/2015/NĐ-CP có hiệu lực kể từ ngày 01 tháng 3 năm 2015 được tiếp tục thực hiện.\nĐiều 4. Hiệu lực thi hành\nNghị định này có hiệu lực thi hành từ ngày 01 tháng 02 năm 2021.",
+      "expect": {
+        "equals": "2021-02-01"
+      }
+    },
+    {
+      "id": "E04-ngay-sai-truoc-ngay-dung",
+      "v1_bug": "Review: gặp ngày không hợp lệ ở lần khớp đầu thì trả None ngay, không tìm tiếp",
+      "target": "effective_date",
+      "input": "Ghi chú: bản dự thảo có hiệu lực kể từ ngày 31/02/2020.\nĐiều 5. Hiệu lực thi hành\nThông tư này có hiệu lực thi hành kể từ ngày 01/07/2020.",
+      "expect": {
+        "equals": "2020-07-01"
+      }
+    },
+    {
+      "id": "K01-bom-zero-width",
+      "v1_bug": "Review: clean_text không bỏ BOM và ký tự zero-width; dòng chỉ có zero-width không được coi là dòng trống",
+      "target": "clean",
+      "input": "﻿Điều 1. A\n​\n\n​Nội dung.",
+      "expect": {
+        "equals": "Điều 1. A\n\nNội dung."
+      }
+    },
+    {
+      "id": "K02-ngat-dong-thong-nhat",
+      "v1_bug": "Review: clean_text tách dòng bằng split('\\n') còn parser dùng splitlines(); \\x0b, \\x0c, \\u2028 còn sót trong chữ",
+      "target": "clean",
+      "input": "Hết trang 1.\fĐiều 5. Quy định Nội dung\u000bdòng mềm.",
+      "expect": {
+        "equals": "Hết trang 1.\nĐiều 5. Quy định\nNội dung\ndòng mềm."
+      }
+    },
+    {
+      "id": "R01-khong-gan-cung-in-force",
+      "v1_bug": "#10: status = 'in_force' gán cứng cho mọi văn bản và đưa vào văn bản embedding",
+      "target": "retrieval_text",
+      "status": "pending",
+      "pending_on": "T030 (build_retrieval_text cho chunk v2)",
+      "input": {
+        "chunk_id": "45_2019_QH14#d36",
+        "content": "Điều 36. …",
+        "article_title": "Quyền đơn phương chấm dứt",
+        "official_number": "45/2019/QH14",
+        "short_name": "Bộ luật Lao động 2019"
+      },
+      "expect": {
+        "excludes": [
+          "in_force",
+          "Hiệu lực:"
+        ]
+      }
+    },
+    {
+      "id": "R02-payload-du-truong",
+      "v1_bug": "#9: payload Qdrant thiếu effective_date, document_role, related_documents, source_path, start_offset, end_offset",
+      "target": "payload_keys",
+      "status": "pending",
+      "pending_on": "T026 (payload v2 trong be/retrieval/qdrant_store.py)",
+      "expect": {
+        "includes": [
+          "valid_from",
+          "valid_to",
+          "article_title",
+          "official_number",
+          "source_url",
+          "groups",
+          "contract_types"
+        ]
+      }
+    },
+    {
+      "id": "D01-word-tu-danh-so",
+      "v1_bug": "Đo trên kho cũ: Luật 84/2015 dùng số tự đánh của Word (w:numPr) nên v1 nhận được 0 Điều",
+      "target": "docx_text",
+      "status": "pending",
+      "pending_on": "T004 (be/tests/fixtures_docx.py) và T009",
+      "fixture": "docx có 'Điều %1.' và '%1.' trong numbering.xml",
+      "expect": {
+        "text_contains": [
+          "Điều 1.",
+          "Điều 2.",
+          "1. "
+        ]
+      }
+    },
+    {
+      "id": "D02-o-gop-bang",
+      "v1_bug": "Review: ô gộp ngang bị lặp chữ ('PHỤ LỤC I | PHỤ LỤC I | …')",
+      "target": "docx_text",
+      "status": "pending",
+      "pending_on": "T004 và T009",
+      "fixture": "bảng có dòng tiêu đề gộp 4 cột",
+      "expect": {
+        "text_excludes": [
+          "PHỤ LỤC I | PHỤ LỤC I"
+        ]
+      }
+    },
+    {
+      "id": "D03-chu-thich-word",
+      "v1_bug": "Review: chú thích Word (footnotes.xml) bị mất",
+      "target": "docx_text",
+      "status": "pending",
+      "pending_on": "T004 và T009",
+      "fixture": "đoạn có w:footnoteReference và footnotes.xml",
+      "expect": {
+        "footnotes_count": 1,
+        "text_contains": [
+          "[^1]"
+        ]
+      }
+    },
+    {
+      "id": "D04-content-control",
+      "v1_bug": "Review: đoạn trong w:sdt và bảng lồng bị bỏ im lặng",
+      "target": "docx_text",
+      "status": "pending",
+      "pending_on": "T004 và T009",
+      "fixture": "Điều nằm trong w:sdt; bảng lồng trong ô",
+      "expect": {
+        "text_contains": [
+          "Điều 3."
+        ]
+      }
+    },
+    {
+      "id": "D05-file-khoa-word",
+      "v1_bug": "Review: nhận cả file khóa '~$*.docx'; '.DOC' hoa bị nạp hai lần trên Linux",
+      "target": "discover",
+      "status": "pending",
+      "pending_on": "B1 (be/intake) liệt kê file trong nhap/{id}/",
+      "fixture": "thư mục có '~$VB.docx', 'VB.DOC' và 'VB.DOCX'",
+      "expect": {
+        "files": [
+          "VB.DOCX"
+        ]
+      }
+    },
+    {
+      "id": "L01-khong-ghi-de-khi-loi",
+      "v1_bug": "Review: chunker.py ghi đè đầu ra khi có văn bản lỗi; không có văn bản nào thì ghi [] và thoát 0",
+      "target": "ingest_cli",
+      "status": "pending",
+      "pending_on": "CLI ingestion v2 (T012, T032 IngestReport)",
+      "expect": {
+        "exit_code_nonzero_on_error": true,
+        "output_unchanged_on_error": true,
+        "exit_code_nonzero_on_empty": true
+      }
+    }
+  ]
+}

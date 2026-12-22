@@ -8,33 +8,39 @@
 ## Tóm tắt
 
 - **Pha:** spec 002 (nhập liệu) đã vào `main`; danh mục văn bản đã dựng xong, chuẩn bị giao người tải bên ngoài trước khi nhập lại B1–B5.
-- **Vừa xong:** T045 duyệt xong; `catalog.csv` 267 dòng có cột `viec_can_lam` (cần tải 186, chỉ điền link 72) và `status`; chuẩn crawl (file 4) bản 1.6 đã lên Drive dùng chung (#1, #5, #8, #9).
-- **Tiếp theo:** chủ dự án duyệt kế hoạch cấu trúc lại `Data/` (T044); gửi file 4 + catalog cho người tải theo lĩnh vực, P0 trước; nhập lại P0 theo B1–B5.
-- **Rủi ro chính:** `status` điền sẵn và kết quả tra mục 11 chưa đối chiếu nguồn bậc 1, 133 dòng còn cờ xác minh (#21); file lao động cũ chưa có trang nguồn nên B1 sẽ dừng (#5, #10); gói Python lớn chưa nâng (#68).
+- **Vừa xong:** review code bộ nhập liệu v1 bởi hai model (Gemini, Claude Sonnet), 10 lỗi chạy lại đều tái hiện: viết lại bộ đọc và bộ tách cấu trúc, giữ `cleaner.py` và cache vector ([tổng hợp review](specs/002-ingestion-v2/notes/parser-v1-review.md)); ghi 29 ca lỗi v1 thành test mặc định cho v2 (`be/tests/regressions/parser_v1_cases.json`, skip đến khi có module v2); chốt cách chia chunk: theo Điều rồi Khoản, Điều quá dài chia theo ngữ nghĩa thay cho cắt theo token ([kế hoạch parser v2](specs/002-ingestion-v2/notes/parser-v2-plan.md)). T044: giữ 27 văn bản hết hiệu lực, catalog 272 dòng (#1, #9, #10).
+- **Tiếp theo:** chủ dự án mở kiểm link kho cũ trong catalog (33 link; 5 link `vbpl.vn` gắn cờ "KIỂM LINK", 28 link `chinhphu.vn` hợp lệ); kiểm mẫu rồi chép file `dung` sang `nhap/{id}/` (T044); gửi file 4 + catalog cho người tải theo lĩnh vực, P0 trước; nhập lại P0 theo B1–B5. Trong 1–2 tuần chờ tải: làm bộ đọc và tách cấu trúc mới (T009–T012) theo [kế hoạch parser v2](specs/002-ingestion-v2/notes/parser-v2-plan.md), và mở rộng agent LangGraph cho quy trình mới theo [đánh giá LangGraph](specs/notes/langgraph-v2-eval.md).
+- **Đang chờ:** dựng GCP và chạy thử model tự host (Qwen sinh text, Qwen-VL đọc ảnh) để sau, chủ dự án quyết 22/12 (#35).
+- **Rủi ro chính:** `status` điền sẵn và kết quả tra mục 11 chưa đối chiếu nguồn bậc 1, 133 dòng còn cờ xác minh (#21); file lao động cũ chưa có trang nguồn nên B1 sẽ dừng (#5, #10); gói Python lớn chưa nâng (#68); **`cleaner.py` và `loader.py` không có test nào** (test hiện có chỉ 3 ca parser và cache vector): bộ đọc, bộ làm sạch v2 phải có test offline từ đầu.
 
 ## Cần chủ dự án quyết
 
 | Issue | Câu hỏi |
 |---|---|
-| #10, T044 | Duyệt kế hoạch cấu trúc lại `Data/`: chuyển file `dung` từ `Data_Raw_n_Processing/` sang `nhap/{id}/`, rồi xử lý phần còn lại |
-| #35 | Nâng billing tài khoản GCP thứ nhất, xin quota L4 ở `us-central1` |
+| #10, T044 | Kho cũ đã chốt (22/12): 167 file `dung` (giữ cả 27 văn bản hết hiệu lực), 5 văn bản thêm vào catalog (LD-21b, LD-105–108), 33 link kho cũ đã điền (`.gov.vn` và `chinhphu.vn` là hợp lệ; 5 link `vbpl.vn` gắn cờ "KIỂM LINK"). Còn: kiểm mẫu, chép file `dung` sang `nhap/{id}/`; xóa `bo` và `Data_Raw_n_Processing/` sau khi B1 chạy đúng |
+| #35 | Đang chờ (quyết 22/12): dựng GCP để sau. Khi mở lại: nâng billing tài khoản thứ nhất, bật cảnh báo ngân sách, xin quota L4 ở `us-central1`, rồi chạy thử ngắn (vLLM + Qwen ~14B 4-bit; Qwen-VL ~7B đo CER trên vài ảnh scan; hai model chạy lần lượt trên một L4) và tắt máy |
+| T009–T012 | Review xong, chờ quyết ([kế hoạch parser v2](specs/002-ingestion-v2/notes/parser-v2-plan.md) mục 6): (1) thêm cấp mục án lệ vào schema `structure`/`locator`; (2) `.doc` trên Windows: cho chuyển bằng Word hay chỉ LibreOffice; (3) tên đương sự trong án lệ: giữ hay che trước khi index; (4) `locator` cho chunk gồm nhiều Khoản khi chia theo ngữ nghĩa (dạng khoảng `d36k2-k4`?). Sau khi quyết: sửa spec 002 (`data-model.md` §6, FR-006, T033) và tách job |
 | #18 | Router lĩnh vực: lọc cứng hay lọc mềm? |
 | #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha |
 | #32 | AI Studio đẩy lên GitHub theo cơ chế nào? (nhánh `ais/*` phải tách từ `main` mới sau 22/12) |
 | — | Vai trò thành viên (`docs/plan.md` mục 10, `Data/danh_muc/members.csv`, trường `Owner` trên Project #5); hiện chỉ tài khoản `tupeueong` cộng tác (quyền Write) |
 
 <!-- status:begin -->
-## Số liệu kỹ thuật (tự sinh 2026-12-22 12:33, `python .Agent/scripts/status.py --write`)
+## Số liệu kỹ thuật (tự sinh 2026-12-22 15:18, `python .Agent/scripts/status.py --write`)
 
-**Sức khỏe:** CI main xanh · 32 issue mở · P0 mở 14 · chờ quyết 11 · quá hạn 0 · 0 PR mở · 0 worktree trên máy này
+**Sức khỏe:** CI main xanh · 31 issue mở · P0 mở 14 · chờ quyết 10 · quá hạn 0 · 0 PR mở · 1 worktree trên máy này
 
 ### Mục đang mở
 
-Không có nhánh `ide/*` nào đang mở.
+| Nhánh | Worktree | Đang giữ | Job xong | So với main | PR | CI | tasks.md |
+|---|---|---|---|---|---|---|---|
+| `ide/chore-eval-parser-graph` | chore-eval-parser-graph | — | 1/45 | +2 / −0 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/chore-eval-parser-graph/specs/002-ingestion-v2/tasks.md) |
 
 ### Agent đang giữ việc
 
-Không có job nào đang giao/chạy/review/kẹt.
+| Agent | Loại | Job | Trạng thái | Nhánh |
+|---|---|---|---|---|
+| gemini | search | T044 | review | `ide/chore-eval-parser-graph` |
 
 ### Cảnh báo
 
