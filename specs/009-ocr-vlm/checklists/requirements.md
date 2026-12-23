@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (1 còn mở)
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [ ] Success criteria are technology-agnostic (no implementation details)
@@ -34,4 +34,4 @@
 - Bản nháp 2026-12-20, sinh từ Doc_for_v2 file 1–5; chủ dự án sẽ sửa.
 - Spec cố ý nhắc tên artefact của repo (Qdrant, LangGraph, rule engine, đường dẫn file) vì v2 là nâng cấp repo có sẵn
   (constitution VIII); các mục "implementation details" để mở cho bước `/speckit-clarify`.
-- Còn 1 câu [NEEDS CLARIFICATION]: chạy `/speckit-clarify` trước `/speckit-plan`.
+- Câu hỏi cuối đã chốt 2026-12-20 và 2026-12-23 (issue #22), ghi ở mục Clarifications của spec.

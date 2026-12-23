@@ -44,7 +44,7 @@ Giữ đủ bảy use case. Khi cần, hạ mức chất lượng hoặc bảo m
 | Entailment | Làm ngay cho khẳng định có số liệu, bằng model tự host | #19 |
 | Phiên tài liệu | Trong tiến trình, TTL 24 giờ | #20 |
 | Kiểm tra hiệu lực | Đọc trực tiếp vbpl.vn, cache theo `doc_id` 7–30 ngày | #21 |
-| Ảnh scan | VLM/OCR tự host; dự phòng OpenAI vision; che PII sau OCR | #22 |
+| Ảnh scan | VLM/OCR tự host; OpenAI vision chỉ cho ảnh giả lập, công khai hoặc đã ẩn danh; che PII sau OCR | #22 |
 | Memory | SQLite, một người dùng | #23 |
 | Đánh giá | Bộ hợp đồng tổng hợp có cài lỗi sẵn, chấm tự động; dev và held-out tách riêng | #39 |
 | Kiểm soát | CI chạy test offline cho mọi PR, là check bắt buộc của `main` | #40 |
