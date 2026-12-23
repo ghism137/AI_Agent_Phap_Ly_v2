@@ -82,7 +82,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Quyết định**: mọi file ra ghi tạm rồi `os.replace`; JSON ghi `sort_keys`, `ensure_ascii=False`, xuống dòng `\n`;
   không ghi giờ chạy vào file kết quả (nhật ký chạy in ra stderr). `retrieved_at` lấy từ thời điểm sửa của file
   văn bản trong `nhap/`. Bước sau chỉ chạy khi đầu vào của nó đổi: mỗi file ra ghi `inputs_sha256` của đầu vào; trùng thì bỏ qua.
-  Bản trùng: cùng `file_sha256` với một văn bản đã nhận → B1 ghi cờ `duplicate_of`, không chép file.
+  Bản trùng: cùng `file_sha256` với một văn bản đã nhận → B1 ghi cờ `duplicate_of`, không chép file. Trùng `doc_id` nhưng khác file: data-model §12.
 - **Đã xét**: chạy lại toàn bộ mỗi lần (vẫn đúng nhưng ghi đè `proposed.*` không cần thiết khi B1/B2 không đổi; B3 tốn
   công người).
 
@@ -135,7 +135,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R14. VBHN và văn bản gốc không cùng chiếm top-k
 
 - **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù.
+  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`; nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất không sau `as_of` (data-model §12).
 - **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
 ## R15. Thẻ `contract_types` (User Story 4)

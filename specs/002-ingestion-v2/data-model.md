@@ -82,6 +82,7 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 | `status_unconfirmed` | `status` lấy từ danh mục, không có bản lưu trang nguồn để đối chiếu; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
 | `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | block |
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
+| `duplicate_document` | Có nhiều file cho cùng một `doc_id` mà máy không tự chọn chắc chắn, hoặc văn bản đã duyệt (§12) | warn |
 | `checklist` | Mục kiểm tra máy làm được trong checklist file 4 mục 10 | theo mục |
 
 ## 5. B5: ghi kết quả
@@ -140,12 +141,12 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 - Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005).
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
   `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`.
-- Trùng `content_hash` trong cùng collection: giữ chunk của văn bản có `valid_from` mới nhất, ghi vào IngestReport (FR-007).
+- Trùng `content_hash` trong cùng collection: chỉ bỏ một chunk khi thời gian hiệu lực của nó nằm trọn trong thời gian hiệu lực của chunk kia; khác thời gian thì giữ cả hai (§12). Ghi vào IngestReport (FR-007).
 
 ## 7. Payload Qdrant (`legal_chunks_v2`)
 
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
-`article_title`, `clause`, `point`, `chapter`, `chapter_title`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
+`article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
 `contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`.
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
@@ -212,3 +213,19 @@ viện dẫn điều luật); phần cuối (nơi nhận, chữ ký). Dấu hi�
   được viện dẫn đã hết hiệu lực tại ngày nhập (giải đáp có thể đã lỗi thời).
 - Văn bản sau ghi thay thế/sửa một câu giải đáp trước: quan hệ `replaces` ở `relations.jsonl` với locator `gd-…`.
 - Index: collection `guidance_chunks_v2`, payload như §7 cộng `part_role`, `linh_vuc`, loại phần.
+
+## 12. Xử lý trùng theo trạng thái (FR-007)
+
+Tải thừa là bình thường (dòng "Tải một phần" nhưng tải cả, hoặc tải thêm VBHN). Quy trình không xóa file trong `nhap/`; file
+không dùng được ghi trong `intake.json` (`received[].role = ignored`, kèm `duplicate_of` nếu trùng nội dung).
+
+| Trường hợp | Nhận biết | Xử lý |
+|---|---|---|
+| Cùng một file | Cùng `file_sha256` | Giữ file nhận trước; file sau ghi `duplicate_of`, không xử lý (R9) |
+| Cùng văn bản, khác file | Cùng `doc_id` (cùng số hiệu) | Văn bản đã `da_duyet`: giữ bản đã duyệt, file mới vào hàng đợi mã `duplicate_document` (`warn`), người duyệt quyết có thay không. Chưa duyệt: chọn theo dạng file (FR-025): docx `chu` → pdf `chu` → `lan_lon` → `scan`, `scan_co_chu`; `loi_font`, `hong` không được chọn. Ngang nhau thì dùng file đầu theo tên và gắn `duplicate_document` |
+| Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Khi truy xuất: lọc theo hiệu lực tại `as_of` trước, còn cả hai ở cùng `locator` thì lấy VBHN (R14) |
+| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả; ở cùng `locator` lấy VBHN có `issued_date` mới nhất không sau `as_of` |
+| Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn). Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
+
+File nộp vào mã của văn bản khác (VBHN đặt tên bằng mã của văn bản gốc) có số hiệu lệch danh mục: B4 gắn `catalog_mismatch`,
+người điều phối thêm dòng danh mục cho VBHN rồi đổi tên file.

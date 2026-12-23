@@ -140,7 +140,8 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 ### Edge Cases
 
 - Điều bị sửa ở thời điểm khác văn bản: `valid_from/valid_to` cấp chunk ghi đè cấp văn bản.
-- VBHN và văn bản gốc cùng có trong kho: VBHN ưu tiên khi truy xuất (file 5, S5); không nhân đôi top-k.
+- VBHN và văn bản gốc cùng có trong kho: VBHN ưu tiên khi truy xuất (file 5, S5); không nhân đôi top-k. Người tải có thể tải cả hai, không bị coi là trùng.
+- Dòng "Tải một phần" mà người tải nộp toàn văn, hoặc tải lại văn bản đã có: nhận bình thường, xử lý theo data-model §12.
 - Văn bản `chua_co_hieu_luc`: không dùng cho `as_of` trước ngày hiệu lực.
 - Collection cũ `legal_chunks` phải giữ nguyên để so sánh (không ghi đè).
 - Re-ingest nhiều lần cho cùng kết quả (id xác định).
@@ -155,7 +156,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-004**: Truy xuất MUST nhận tham số `as_of` và chỉ trả chunk có `valid_from ≤ as_of` và (`valid_to` rỗng hoặc `valid_to ≥ as_of`).
 - **FR-005**: Nội dung đưa cho LLM MUST có tiêu đề Điều (và tên Chương/Mục nếu có); chunk chỉ có tiêu đề MUST được gộp.
 - **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS` (không đạt cả hai thì giữ `CHUNK_MAX_CHARS`, chấp nhận chunk nhỏ kèm cảnh báo); không cắt giữa đơn vị gom, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter`; các mảnh của cùng một đơn vị có `chunk_id` khác nhau nhờ hậu tố `~{n}` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
-- **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định.
+- **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định. Trùng được xử lý theo trạng thái, không xóa file nào (data-model §12): cùng văn bản nhiều file thì chọn theo dạng file; văn bản gốc và VBHN thì giữ cả hai và chọn theo hiệu lực tại thời điểm hỏi.
 - **FR-008**: Ingestion MUST kiểm tra cấu trúc (số Điều/Khoản/Điểm tăng liên tục) và chặn văn bản vi phạm không có giải thích.
 - **FR-009**: Ingestion MUST ghi vào collection mới (ví dụ `legal_chunks_v2`) với checksum, không thay đổi collection cũ.
 - **FR-010**: Hệ thống MUST lưu danh sách điều luật gắn `contract_types` dạng dữ liệu được duyệt, truy xuất được theo loại hợp đồng.
@@ -188,7 +189,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 
 ### Measurable Outcomes
 
-- **SC-001**: 0 chunk chỉ là tiêu đề; 0 chunk trùng nguyên văn trong `legal_chunks_v2`.
+- **SC-001**: 0 chunk chỉ là tiêu đề; 0 chunk trùng nguyên văn cùng thời gian hiệu lực trong `legal_chunks_v2` (data-model §12).
 - **SC-002**: 100% chunk lao động có hiệu lực, định danh và `source_url`; 100% chunk có nhãn Điều có `article_title`.
 - **SC-003**: Trên bộ câu hỏi văn bản đã bị thay (E8), tỷ lệ trích văn bản hết hiệu lực (stale rate) với `as_of` hôm nay bằng 0.
 - **SC-004**: Độ phủ Điều top-5 trên bộ golden retrieval lao động không giảm so với baseline (43/45 trước v2).
