@@ -10,6 +10,18 @@
 
 Nguồn: Doc_for_v2 file 1 (OCR + VLM, H4), file 3 (O1–O3, E5).
 
+## Clarifications
+
+### Session 2026-12-20 (issue #22)
+
+- Q: Đọc tài liệu scan bằng VLM qua API hay OCR cục bộ? → A: Ưu tiên VLM/OCR open-weight tự host trên VM GCP, dự phòng OpenAI vision. Che PII sau khi đã có chữ. Không gửi ảnh tài liệu tới API có máy chủ tại Trung Quốc.
+
+### Session 2026-12-23
+
+- Q: Ảnh chưa che được PII thì có gửi tới OpenAI khi dự phòng không? → A: Không. Ảnh người dùng chỉ đọc bằng model tự host; OpenAI chỉ nhận ảnh giả lập, công khai hoặc đã ẩn danh.
+- Q: Văn bản giải đáp vướng mắc của Tòa dạng scan xử lý thế nào? → A: OCR rồi người duyệt đối chiếu từng từ với bản scan trước khi nhập.
+- Q: Che PII nằm ở đâu? → A: Có thể xây thành hệ thống riêng: che trước khi gửi API ngoài và che trong câu trả lời trả cho người dùng. Thiết kế thuộc spec 005.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Tải ảnh hợp đồng và rà soát như file chữ (Priority: P1)
@@ -36,13 +48,13 @@ Mỗi con số bị spec 006 nghi sai hiển thị kèm vùng ảnh gốc để 
 
 ---
 
-### User Story 3 - So sánh VLM qua API và OCR cục bộ (Priority: P3)
+### User Story 3 - So sánh các phương án đọc ảnh tự host (Priority: P3)
 
-Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phương án trên cùng tập ảnh.
+Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phương án tự host, lấy OpenAI vision làm mốc, trên cùng tập ảnh giả lập.
 
 ### Edge Cases
 
-- Ảnh không che được PII trước khi gửi VLM: chỉ dùng tài liệu giả lập; với ảnh người dùng thật, cảnh báo và yêu cầu đồng ý hoặc dùng OCR cục bộ.
+- Model tự host không sẵn sàng (VM tắt, lỗi): với ảnh người dùng, báo chưa đọc được và cho thử lại; không tự chuyển sang API ngoài.
 - Ảnh nghiêng, mờ, nhiều cột: báo chất lượng thấp.
 - PDF trộn trang có lớp chữ và trang scan.
 
@@ -54,7 +66,10 @@ Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phư
 - **FR-002**: Văn bản thu được MUST đi vào cùng luồng tách điều khoản và che PII của spec 005.
 - **FR-003**: Mỗi con số trích từ tài liệu scan MUST giữ liên kết tới vùng ảnh gốc.
 - **FR-004**: Hệ thống MUST ưu tiên lớp chữ khi PDF có lớp chữ.
-- **FR-005**: Phương án đọc ảnh MUST chọn được qua cấu hình [NEEDS CLARIFICATION: mặc định VLM qua API (model nào) hay OCR cục bộ (PaddleOCR/VietOCR)?]
+- **FR-005**: Phương án đọc ảnh MUST chọn được qua cấu hình; mặc định là VLM/OCR open-weight tự host, dự phòng OpenAI vision trong giới hạn của FR-006. Model cụ thể chọn theo số đo của User Story 3.
+- **FR-006**: Ảnh tài liệu người dùng MUST NOT gửi tới API ngoài, kể cả khi model tự host lỗi. OpenAI vision chỉ nhận ảnh giả lập, mẫu công khai hoặc đã ẩn danh. Ảnh tài liệu người dùng MUST NOT gửi tới API có máy chủ tại Trung Quốc (constitution VI).
+- **FR-007**: PII MUST được che ngay sau khi có chữ, trước mọi lời gọi API ngoài, và được quét lại trong câu trả lời trả cho người dùng, bằng cùng cơ chế che của spec 005 (FR-005, FR-007).
+- **FR-008**: Văn bản giải đáp vướng mắc dạng scan (spec 001 FR-026, spec 002 FR-023) MUST được OCR giữ ngắt trang, rồi người duyệt đối chiếu từng từ với bản scan trước khi nhập. Đây là văn bản công khai nên FR-006 không áp dụng.
 
 ### Key Entities
 
@@ -71,4 +86,5 @@ Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phư
 ## Assumptions
 
 - Mức ưu tiên P1 trong file 3; làm ở bước 4, sau tra soát và rà soát.
+- Cơ chế che PII có thể tách thành hệ thống riêng dùng chung cho mọi luồng; spec này chỉ gọi, không thiết kế.
 - Tập ảnh đánh giá do nhóm tự chụp từ hợp đồng tự soạn.
