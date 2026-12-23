@@ -193,6 +193,7 @@
     "source_site": {
       "enum": [
         "vbpl",
+        "phapluat",
         "vanban_chinhphu",
         "congbao",
         "quochoi",
