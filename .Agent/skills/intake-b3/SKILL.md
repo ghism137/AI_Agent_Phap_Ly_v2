@@ -1,6 +1,6 @@
 ---
 name: "intake-b3"
-description: "Bước B3 của quy trình nhập văn bản luật tải tay (spec 002): đọc văn bản đã qua B1/B2 và trang nguồn đã lưu, đề xuất metadata còn thiếu và quan hệ sửa đổi/thay thế/hướng dẫn, mỗi giá trị kèm câu trích nguyên văn. Ghi duy nhất vào Data/xu_ly/{id}/proposed.*. Dùng khi được giao 'chạy B3', 'đề xuất metadata', 'intake-b3 LD-02'."
+description: "Bước B3 của quy trình nhập văn bản luật tải tay (spec 002): đọc văn bản đã qua B1/B2 (và trang nguồn đã lưu, nếu có), đề xuất metadata còn thiếu và quan hệ sửa đổi/thay thế/hướng dẫn, mỗi giá trị kèm câu trích nguyên văn. Ghi duy nhất vào Data/xu_ly/{id}/proposed.*. Dùng khi được giao 'chạy B3', 'đề xuất metadata', 'intake-b3 LD-02'."
 argument-hint: "<id> [<id> ...] | all [--redo]"
 ---
 
@@ -33,16 +33,16 @@ Chuẩn gốc: `specs/001-data-contract/contracts/` (schema), `specs/001-data-co
 | File | Do ai sinh | Dùng để |
 |---|---|---|
 | Dòng `{id}` trong `Data/danh_muc/catalog.csv` | Người | `official_number`, `doc_id`, `domain`, `groups`, `role`, `notes` |
-| `xu_ly/{id}/intake.json` | B1 | Tên file văn bản đã đặt (`file_name`), đường dẫn, các bản lưu trang nguồn |
+| `xu_ly/{id}/intake.json` | B1 | Tên file văn bản đã đặt (`file_name`), đường dẫn, các bản lưu trang nguồn (nếu có) |
 | `xu_ly/{id}/text.md` | B2 | Toàn văn bản chữ của file văn bản. **Câu trích từ văn bản chép từ đây** |
 | `xu_ly/{id}/structure.json` | B2 | Cây Điều/Khoản/Điểm (để ghi vị trí), chú thích VBHN, các trường B2 đã trích |
-| `{so_hieu_chuan}__…__nguon[-n].html` | Người tải | Trang chi tiết trên nguồn: tình trạng hiệu lực, ngày hiệu lực, lược đồ quan hệ |
+| `{so_hieu_chuan}__…__nguon[-n].html` | Người tải, chỉ trường hợp đặc biệt | Trang chi tiết trên nguồn: tình trạng hiệu lực, ngày hiệu lực, lược đồ quan hệ |
 
-Thiếu `intake.json`, `text.md` hoặc bản lưu trang nguồn: **dừng văn bản đó**, ghi một dòng vào báo cáo cuối (mục 7)
-"chưa qua B1/B2" hoặc "thiếu trang nguồn". Không tự trích chữ từ docx.
+Thiếu `intake.json` hoặc `text.md`: **dừng văn bản đó**, ghi một dòng vào báo cáo cuối (mục 7) "chưa qua B1/B2". Không
+tự trích chữ từ docx. Không có bản lưu trang nguồn là bình thường: làm tiếp, chỉ dùng văn bản; không mở link trên mạng.
 
 Đọc theo thứ tự: phần đầu văn bản (quốc hiệu → tên văn bản → căn cứ), điều cuối về hiệu lực thi hành và điều khoản
-chuyển tiếp, chú thích (VBHN), rồi trang nguồn.
+chuyển tiếp, chú thích (VBHN), rồi trang nguồn nếu có.
 
 ## 3. Luật câu trích (áp cho mọi giá trị)
 
@@ -67,9 +67,9 @@ Chỉ đề xuất các trường sau; các trường còn lại do code (B1/B2)
 | `doc_type` | Tên loại văn bản ở phần đầu ("LUẬT", "NGHỊ ĐỊNH", "THÔNG TƯ"…) | Enum trong `document-meta.schema.json`. VBHN → `vbhn`; Bộ luật → `bo_luat` |
 | `official_title` | Tên đầy đủ ở phần đầu | Chép đúng, gộp các dòng xuống hàng thành một dòng |
 | `short_name` | Tên gọi ngắn thường dùng | Ví dụ "Bộ luật Lao động 2019". Không cần câu trích nếu ghép từ `doc_type` + năm; ghi `evidence` là tên đầy đủ |
-| `valid_from` | Điều về hiệu lực thi hành; hoặc "Ngày có hiệu lực" trên trang nguồn | Nhiều mốc (một số điều có hiệu lực khác): lấy mốc của câu chung "Luật này có hiệu lực…", các mốc khác ghi vào `notes` kèm câu trích |
-| `valid_to` | Trang nguồn ("Ngày hết hiệu lực") hoặc văn bản thay thế nói rõ | Không có thì ghi `null`, **không** cần provenance |
-| `status` | **Chỉ** trang nguồn ("Tình trạng hiệu lực") | `con_hieu_luc` / `het_hieu_luc_mot_phan` / `het_hieu_luc_toan_bo` / `chua_co_hieu_luc`. Không suy từ nội dung văn bản |
+| `valid_from` | Điều về hiệu lực thi hành; hoặc "Ngày có hiệu lực" trên trang nguồn đã lưu | Văn bản không ghi rõ ngày: đưa vào `not_found`, người duyệt điền theo link. Nhiều mốc (một số điều có hiệu lực khác): lấy mốc của câu chung "Luật này có hiệu lực…", các mốc khác ghi vào `notes` kèm câu trích |
+| `valid_to` | Trang nguồn đã lưu ("Ngày hết hiệu lực") hoặc văn bản thay thế nói rõ | Không có thì ghi `null`, **không** cần provenance |
+| `status` | **Chỉ** trang nguồn đã lưu ("Tình trạng hiệu lực") | Không có bản lưu: **không ghi** trường này, B4 lấy từ danh mục cho người duyệt xác nhận. `con_hieu_luc` / `het_hieu_luc_mot_phan` / `het_hieu_luc_toan_bo` / `chua_co_hieu_luc`. Không suy từ nội dung văn bản |
 | `is_consolidated`, `consolidates`, `consolidated_through` | VBHN: phần đầu ("hợp nhất từ…") và chú thích | `consolidates` = `doc_id` văn bản gốc; `consolidated_through` = các văn bản sửa đổi đã hợp nhất |
 | `parent_doc_id` | Phụ lục/biểu mẫu: văn bản ban hành kèm | Văn bản thường: `null` |
 | `source_doc_id` | Mã văn bản trên trang nguồn (ví dụ `ItemID` trong URL) | Không thấy thì bỏ qua |
@@ -125,7 +125,7 @@ Mỗi dòng một quan hệ, đúng `relation.schema.json` **trừ `relation_id`
 | "quy định chi tiết …", "hướng dẫn thi hành … của Bộ luật …" | `guides` | văn bản hướng dẫn → luật được hướng dẫn |
 | Chú thích VBHN "Khoản này được sửa đổi theo quy định tại khoản 1 Điều 1 của Luật số …, có hiệu lực kể từ ngày …" | `amends` | luật sửa đổi (vị trí trong luật sửa đổi nếu chú thích nêu) → văn bản gốc, vị trí khoản được chú thích |
 | VBHN | `consolidates` | VBHN → văn bản gốc |
-| Lược đồ trên trang nguồn | theo nhãn trên trang | `evidence_file` = bản lưu trang nguồn |
+| Lược đồ trên trang nguồn đã lưu (nếu có) | theo nhãn trên trang | `evidence_file` = bản lưu trang nguồn |
 
 - **Vị trí** (`source_locator`, `target_locator`): `d{Điều}[k{Khoản}][p{điểm}]`, Điều kèm chữ viết thường (`d10a`), điểm
   bỏ dấu (`đ` → `dd`); `mo-dau` = phần mở đầu; `plNN` = phụ lục; `null` = cả văn bản. Tra `structure.json` để chắc số.
@@ -154,7 +154,7 @@ Văn bản không có quan hệ nào: vẫn tạo file rỗng, để B4 biết B
 
 - [ ] Mỗi `evidence` tìm thấy **nguyên văn** trong file đã nêu (tìm lại bằng công cụ tìm chữ, không dựa trí nhớ).
 - [ ] Mỗi giá trị đọc ra được từ câu trích của nó; ngày dạng `YYYY-MM-DD`.
-- [ ] `status` lấy từ trang nguồn; `het_hieu_luc_mot_phan` thì có ít nhất một quan hệ `repeals`/`replaces` nhắm vào vị
+- [ ] `status` chỉ ghi khi có trang nguồn đã lưu; `het_hieu_luc_mot_phan` thì có ít nhất một quan hệ `repeals`/`replaces` nhắm vào vị
       trí cụ thể (FR-018), không có thì ghi `conflicts`.
 - [ ] Không ghi trường ngoài bảng mục 4; không có tên người, email.
 - [ ] JSON hợp lệ; `proposed.relations.jsonl` mỗi dòng một đối tượng JSON.

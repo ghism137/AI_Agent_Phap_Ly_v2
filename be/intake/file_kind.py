@@ -134,7 +134,6 @@ def check_inbox(inbox: Path, catalogs: Path, previous: dict[str, dict[str, str]]
             ids = {row["id"] for row in csv.DictReader(handle)}
         folder = inbox / group
         files = sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
-        pages = {match_id(p.name, ids) for p in files if p.suffix.lower() in (".html", ".htm")}
         for path in files:
             if path.suffix.lower() in (".html", ".htm") or path.name.startswith(("~$", ".")):
                 continue
@@ -144,8 +143,6 @@ def check_inbox(inbox: Path, catalogs: Path, previous: dict[str, dict[str, str]]
             row.update(inspect(path))
             if not row["id"]:
                 row["ly_do"] += "; tên file chưa bắt đầu bằng mã trong " + catalog
-            elif row["id"] not in pages:
-                row["ly_do"] += "; thiếu trang nguồn .html"
             old = previous.get(row["sha256"], {})
             row["model_ket_qua"], row["model_ly_do"] = old.get("model_ket_qua", ""), old.get("model_ly_do", "")
             rows.append(row)

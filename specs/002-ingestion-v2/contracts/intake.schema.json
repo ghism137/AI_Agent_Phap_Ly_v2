@@ -179,7 +179,6 @@
       "file_path",
       "file_format",
       "file_sha256",
-      "source_snapshot",
       "retrieved_at",
       "crawler"
     ]

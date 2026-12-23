@@ -19,16 +19,16 @@
     },
     "member": {
       "type": "string",
-      "pattern": "^[a-z0-9_-]{2,20}$",
-      "description": "Mã thành viên khai trong file cấu hình; không tên thật, không email (repo public)"
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "^[^@\\s]([^@\\r\\n]*[^@\\s])?$",
+      "description": "Tên hoặc mã mà nhóm nhận ra; không email. Chỉ nằm trong Data/, không đưa vào repo (FR-019)"
     },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "method",
-        "evidence",
-        "evidence_file"
+        "method"
       ],
       "properties": {
         "method": {
@@ -47,13 +47,41 @@
         },
         "evidence_file": {
           "type": "string",
-          "description": "Tên file chứa câu trích: file văn bản hoặc bản lưu trang nguồn __nguon[-n].html"
+          "description": "Tên file chứa câu trích: file văn bản hoặc bản lưu trang nguồn __nguon[-n].html (nếu có)"
+        },
+        "source_url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Chỉ khi method = human: trang chi tiết mà người duyệt đã mở để kiểm (FR-014)"
+        },
+        "checked_at": {
+          "$ref": "#/$defs/date",
+          "description": "Ngày người duyệt mở source_url để kiểm"
         },
         "agent": {
           "type": "string",
           "description": "Bắt buộc khi method = agent, ví dụ gemini, sonnet"
         }
       },
+      "anyOf": [
+        {
+          "required": [
+            "evidence",
+            "evidence_file"
+          ]
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "human"
+            }
+          },
+          "required": [
+            "source_url",
+            "checked_at"
+          ]
+        }
+      ],
       "if": {
         "properties": {
           "method": {

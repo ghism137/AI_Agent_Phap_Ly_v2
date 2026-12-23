@@ -59,10 +59,11 @@ class InboxTests(unittest.TestCase):
             self.assertEqual({name: row["ket_qua"] for name, row in rows.items()},
                              {"GD-01-2016.pdf": "hong", "tai-ve.pdf": "hong", "GD-01-2016_2.docx": "chu"})
             self.assertIn("tên file chưa bắt đầu bằng mã", rows["tai-ve.pdf"]["ly_do"])
-            self.assertNotIn("thiếu trang nguồn", rows["GD-01-2016.pdf"]["ly_do"])
             sha = rows["GD-01-2016_2.docx"]["sha256"]
+            (folder / "GD-01-2016.html").unlink()  # the saved source page is optional (spec 001 FR-013)
             again = check_inbox(root / "nhap", root, {sha: {"model_ket_qua": "chu", "model_ly_do": "ok"}})
             self.assertEqual([r["model_ket_qua"] for r in again if r["sha256"] == sha], ["chu"])
+            self.assertEqual({r["file"]: r["ly_do"] for r in again}, {n: r["ly_do"] for n, r in rows.items()})
 
 
 if __name__ == "__main__":
