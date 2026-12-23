@@ -15,8 +15,7 @@
   ],
   "properties": {
     "id": {
-      "type": "string",
-      "pattern": "^((LD|HN|DD|CH)-[0-9]{2,3}[a-z]?|AL-[0-9]{2,3}-[0-9]{4})$"
+      "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/catalog_id"
     },
     "doc_id": {
       "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/doc_id"
@@ -42,8 +41,24 @@
           "consolidates",
           "consolidated_through",
           "parent_doc_id",
-          "source_doc_id"
+          "source_doc_id",
+          "yeu_to_quyet_dinh"
         ]
+      },
+      "properties": {
+        "yeu_to_quyet_dinh": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/precedent.schema.json#/properties/yeu_to_quyet_dinh"
+            }
+          },
+          "description": "Chỉ dùng cho án lệ; B5 ghi vào precedent.yeu_to_quyet_dinh. Mỗi phần tử tự mang evidence nên không có provenance chung"
+        }
       },
       "additionalProperties": {
         "type": "object",
@@ -58,7 +73,7 @@
           }
         }
       },
-      "description": "Giá trị khác null phải có provenance (B4 kiểm); valid_to = null không cần"
+      "description": "Giá trị khác null phải có provenance (B4 kiểm); valid_to = null và yeu_to_quyet_dinh không cần"
     },
     "not_found": {
       "type": "array",
