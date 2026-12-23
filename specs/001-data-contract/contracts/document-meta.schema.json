@@ -200,6 +200,7 @@
         "toaan",
         "bo_nganh",
         "gov_khac",
+        "co_quan_nn",
         "anle_toaan",
         "congbobanan"
       ]
@@ -441,6 +442,96 @@
         "properties": {
           "doc_type": {
             "const": "giai_dap"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Bậc nguồn theo file 4 mục 2 (FR-003)",
+      "if": {
+        "properties": {
+          "source_site": {
+            "enum": [
+              "vbpl",
+              "phapluat",
+              "vanban_chinhphu",
+              "congbao",
+              "anle_toaan",
+              "congbobanan"
+            ]
+          }
+        },
+        "required": [
+          "source_site"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source_tier": {
+            "const": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source_site": {
+            "enum": [
+              "quochoi",
+              "bo_nganh",
+              "gov_khac",
+              "co_quan_nn"
+            ]
+          }
+        },
+        "required": [
+          "source_site"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source_tier": {
+            "const": 2
+          }
+        }
+      }
+    },
+    {
+      "$comment": "toaan: bậc 1 với giải đáp vướng mắc, bậc 2 với loại khác",
+      "if": {
+        "properties": {
+          "source_site": {
+            "const": "toaan"
+          }
+        },
+        "required": [
+          "source_site"
+        ]
+      },
+      "then": {
+        "if": {
+          "properties": {
+            "doc_type": {
+              "const": "giai_dap"
+            }
+          },
+          "required": [
+            "doc_type"
+          ]
+        },
+        "then": {
+          "properties": {
+            "source_tier": {
+              "const": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "source_tier": {
+              "const": 2
+            }
           }
         }
       }
