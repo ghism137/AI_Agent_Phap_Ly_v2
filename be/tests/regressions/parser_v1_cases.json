@@ -463,7 +463,7 @@
       "v1_bug": "Review: nhận cả file khóa '~$*.docx'; '.DOC' hoa bị nạp hai lần trên Linux",
       "target": "discover",
       "status": "pending",
-      "pending_on": "B1 (be/intake) liệt kê file trong nhap/{id}/",
+      "pending_on": "B1 (be/intake) liệt kê file trong nhap/{nhom}/",
       "fixture": "thư mục có '~$VB.docx', 'VB.DOC' và 'VB.DOCX'",
       "expect": {
         "files": [

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/guidance.schema.json",
+  "title": "Giải đáp vướng mắc của TANDTC (trường guidance, doc_type = giai_dap)",
+  "description": "Văn bản giải đáp không phải văn bản quy phạm; giá trị tham khảo cho xét xử. Mỗi câu hỏi–đáp là một đơn vị. Spec 001 FR-026.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "linh_vuc",
+    "phan",
+    "provenance"
+  ],
+  "properties": {
+    "linh_vuc": {
+      "$ref": "common.schema.json#/$defs/area"
+    },
+    "phan": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "so_thu_tu",
+          "tieu_de",
+          "loai",
+          "so_cau"
+        ],
+        "properties": {
+          "so_thu_tu": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tieu_de": {
+            "type": "string",
+            "description": "Tiêu đề phần như văn bản, ví dụ 'II. DÂN SỰ'"
+          },
+          "loai": {
+            "enum": [
+              "dan_su",
+              "hon_nhan_gia_dinh",
+              "kinh_doanh_thuong_mai",
+              "lao_dong",
+              "to_tung_dan_su",
+              "hinh_su",
+              "hanh_chinh",
+              "thi_hanh_an",
+              "khac"
+            ]
+          },
+          "nhan": {
+            "type": "boolean",
+            "description": "Phần được nhập vào index; false với hình sự, hành chính (ngoài phạm vi)"
+          },
+          "so_cau": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "thay_the": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Giải đáp trước bị văn bản này thay thế/sửa, ghi theo locator gd-… của văn bản kia; quan hệ chi tiết ở relations.jsonl"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/provenance"
+      },
+      "required": [
+        "official_number",
+        "issued_date"
+      ]
+    }
+  }
+}

@@ -40,6 +40,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   `soffice`: văn bản dừng ở B1, lỗi hướng dẫn mở bằng Word và lưu thành `.docx` vào inbox.
 - **Lý do**: giữ cách v1 (`loader._convert_doc_text`) đã chạy; dữ liệu ít file `.doc`; fail-closed (constitution V).
 - **Đã xét**: điều khiển Word qua COM (chỉ Windows, thêm đường code khó test trên CI Ubuntu).
+- **Chủ dự án chốt (2026-12-22)**: giữ quyết định này; cài LibreOffice trên máy dev; không viết đường chuyển qua Word COM
+  (thêm `pywin32`, Word chạy nền dễ treo vì hộp thoại, không chạy được trên VM Linux). Kho hiện có 9 file `.doc` (8 biểu mẫu).
 
 ## R5. PDF có lớp chữ: `pypdf`, ngưỡng ký tự
 
@@ -86,7 +88,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R10. Nơi để dữ liệu (#17, chủ dự án chốt 2026-12-21: ngoài repo)
 
 - **Quyết định**: mọi dữ liệu nằm ngoài repo, trong thư mục `Data/` cạnh repo, chia theo việc (chủ dự án duyệt
-  2026-12-21; không chia theo phiên bản cũ/mới): `danh_muc/` (catalog, members), `nhap/{id}/` (người tải thả file),
+  2026-12-21; không chia theo phiên bản cũ/mới): `danh_muc/` (catalog, members), `nhap/{nhom}/` (người tải thả file, tên bắt đầu bằng mã),
   `xu_ly/{id}/` (file trung gian B1–B4), `van_ban/` (B5 ghi: văn bản đã duyệt, `.meta.json`, `manifest.jsonl`,
   `relations.jsonl`, `contract_requirements.json`), `bieu_mau/` (biểu mẫu). Code tìm qua `be/data_paths.py` (`DATA_ROOT`;
   `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()`, `forms_dir()`); không thấy thư mục thì dừng với lỗi rõ
@@ -153,3 +155,23 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   B1–B5 hay chunk v2; tách thành việc riêng sau khi #18 có quyết định. Ingestion v2 vẫn ghi `domain`, `groups` vào
   payload để cả hai cách (lọc cứng, lọc mềm) dùng được.
 - OCR PDF scan: spec 009.
+
+## R17. Chia theo ngữ nghĩa cho Điều dài và phần Nhận định của án lệ
+
+- **Quyết định**: data-model §6. Đơn vị gom là Khoản (rồi Điểm, câu); ranh giới ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau
+  tụt dưới ngưỡng phân vị; giới hạn min/max ký tự; embedding BGE-M3 (đã dùng cho index); `segmenter` ghi model và tham số.
+- **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); cắt cứng
+  theo Khoản tách rời các Khoản cùng ý. Chủ dự án chốt 2026-12-22.
+- **Đã xét**: cắt theo token cố định (lỗi v1); mỗi Khoản một chunk (Khoản ngắn mất ngữ cảnh, nhiều chunk rời).
+- **Rủi ro**: phụ thuộc model lúc ingest, nên B1–B4 vẫn offline (FR-018), chia chunk chạy ở bước ingest; test dùng embedding
+  giả. Bật mặc định khi SC-007 đạt.
+
+## R18. Án lệ: cây cấu trúc và chia chunk theo vai trò
+
+- **Quyết định**: data-model §10; danh mục và meta riêng (spec 001 FR-022 đến FR-025); collection riêng; truy xuất trả gói.
+- **Lý do**: án lệ không có Điều/Khoản; chỉ Nội dung án lệ có giá trị áp dụng nhưng phải đọc cùng Nhận định và Quyết định
+  của vụ gốc; vụ mới giống bề ngoài có thể xử khác khi yếu tố quyết định khác (chủ dự án, 2026-12-22). Phần giới thiệu và vụ
+  án có mốc rõ nên chia theo cấu trúc rẻ và chắc; Nhận định là lập luận nên chia theo ngữ nghĩa; Quyết định và Nội dung án
+  lệ ngắn, giữ nguyên.
+- **Đã xét**: xếp án lệ chung kho với văn bản quy phạm theo lĩnh vực (cách cũ của catalog: lẫn với luật, trùng dòng
+  DD-43/CH-56); chia mọi phần theo ngữ nghĩa (vô nghĩa với phần ngắn, đắt với phần vụ án có mốc sẵn).

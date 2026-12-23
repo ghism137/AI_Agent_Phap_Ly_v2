@@ -53,7 +53,10 @@
         "nghi_quyet_hdtp",
         "vbhn",
         "phu_luc",
-        "bieu_mau"
+        "bieu_mau",
+        "an_le",
+        "ban_an",
+        "giai_dap"
       ]
     },
     "issuer": {
@@ -195,7 +198,9 @@
         "congbao",
         "quochoi",
         "toaan",
-        "bo_nganh"
+        "bo_nganh",
+        "anle_toaan",
+        "congbobanan"
       ]
     },
     "source_tier": {
@@ -262,6 +267,15 @@
       "additionalProperties": {
         "$ref": "common.schema.json#/$defs/provenance"
       }
+    },
+    "precedent": {
+      "$ref": "precedent.schema.json"
+    },
+    "judgment": {
+      "$ref": "court-decision.schema.json"
+    },
+    "guidance": {
+      "$ref": "guidance.schema.json"
     }
   },
   "allOf": [
@@ -318,6 +332,99 @@
         "properties": {
           "parent_doc_id": {
             "$ref": "common.schema.json#/$defs/doc_id"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "doc_type": {
+            "const": "an_le"
+          }
+        },
+        "required": [
+          "doc_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "precedent"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "precedent"
+        ]
+      },
+      "then": {
+        "properties": {
+          "doc_type": {
+            "const": "an_le"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "doc_type": {
+            "const": "ban_an"
+          }
+        },
+        "required": [
+          "doc_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "judgment"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "judgment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "doc_type": {
+            "const": "ban_an"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "doc_type": {
+            "const": "giai_dap"
+          }
+        },
+        "required": [
+          "doc_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "guidance"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "guidance"
+        ]
+      },
+      "then": {
+        "properties": {
+          "doc_type": {
+            "const": "giai_dap"
           }
         }
       }

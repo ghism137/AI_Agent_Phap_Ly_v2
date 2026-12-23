@@ -7,13 +7,14 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 
 ```text
 Data/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
-├── danh_muc/catalog.csv, members.csv     # người ghi (spec 001 FR-009, FR-019)
-├── nhap/{id}/                            # người tải thả file; không ai sửa
+├── danh_muc/catalog.csv, an_le.csv, giai_dap.csv, ban_an.csv, members.csv   # người ghi (spec 001 FR-009, FR-019, FR-022, FR-026–FR-028)
+├── nhap/{quy_pham,an_le,giai_dap,ban_an}/  # người tải thả file {id}.*; không ai sửa; id = LD-01…, AL-04-2016, GD-196-2023, BA-HN3-01
 ├── xu_ly/{id}/                           # file trung gian B1–B4, bản chép đã đặt tên
 ├── van_ban/                              # chỉ B5 ghi: văn bản đã duyệt
 │   ├── manifest.jsonl, relations.jsonl
 │   ├── contract_requirements.json        # chủ dự án duyệt (User Story 4)
-│   └── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
+│   ├── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
+│   ├── an_le/, giai_dap/, ban_an/{doc_id}__{ten_ngan}.docx, …   # tài liệu xét xử, không chia theo lĩnh vực (lĩnh vực ở linh_vuc)
 └── bieu_mau/                             # biểu mẫu (Part I), ngoài spec này
 ```
 
@@ -111,10 +112,20 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
 | `text_source`, `parser_version` | `intake.json`; hằng số phiên bản của `structure.py` |
+| `chunk_method`, `segmenter` | Cách cắt (`structure`, `recursive`, `semantic`); `segmenter` = model và tham số khi `semantic` |
 
-Luật tách:
-- Đơn vị mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` (mặc định 2000, như v1) tách theo Khoản; Khoản vẫn dài thì
-  tách theo Điểm (FR-006). Bảng không bị cắt giữa chừng; bảng quá dài giữ nguyên một chunk, ghi cảnh báo.
+Luật tách (FR-006, chủ dự án chốt 2026-12-22):
+- Đơn vị mặc định là Điều (`chunk_method = structure`). Điều không dài hơn `CHUNK_MAX_CHARS` (mặc định 2000) giữ một chunk.
+- Điều dài hơn: **chia theo ngữ nghĩa** (`chunk_method = semantic`). Đơn vị gom là Khoản; Khoản dài hơn `CHUNK_MAX_CHARS`
+  thì đơn vị là Điểm; Điểm vẫn dài thì câu. Embed từng đơn vị (BGE-M3), tính độ giống nghĩa giữa hai đơn vị kề nhau, cắt
+  ở chỗ tụt dưới ngưỡng phân vị (mặc định p90 của độ tụt trong Điều đó), rồi điều chỉnh để mỗi chunk nằm trong
+  `CHUNK_MIN_CHARS` (mặc định 400)–`CHUNK_MAX_CHARS`: chunk nhỏ hơn min gộp vào chunk kề có độ giống cao hơn; không bao giờ
+  cắt giữa một đơn vị.
+- Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` trỏ về Điều.
+- `segmenter` ghi model, ngưỡng, min, max (ví dụ `BAAI/bge-m3|p90|min400|max2000`); đổi `segmenter` thì chia lại cả văn
+  bản. Ranh giới lưu trong IngestReport để so giữa các lần chạy.
+- Test chạy offline với embedding giả (vector xác định từ nội dung), không cần model thật.
+- Bảng không bị cắt giữa chừng; bảng quá dài giữ nguyên một chunk, ghi cảnh báo.
 - Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005).
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
   `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`.
@@ -124,7 +135,7 @@ Luật tách:
 
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
-`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`.
+`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`.
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
 ## 8. ContractRequirement
@@ -137,3 +148,54 @@ trong file 4 mục 9 (`contract_types`). Schema: `contracts/contract-requirement
 `be/ingestion_v2_report.json` sau mỗi lần ingest: số văn bản đọc/bị chặn (kèm lý do), số chunk theo cấp
 (Điều/Khoản/Điểm/phụ lục), số chunk gộp tiêu đề, số trùng bị bỏ, số chunk có bảng, số chunk thiếu `article_title`, checksum
 collection. Dùng để đo SC-001, SC-002.
+
+## 10. Án lệ và bản án (User Story 5, FR-019 đến FR-022, FR-024)
+
+Án lệ không phải văn bản quy phạm (spec 001 FR-022). Án lệ = phần giới thiệu do TANDTC viết + một bản án/quyết định gốc.
+Bộ tách có hai lớp: **lớp bản án** (đầu bản án, Nội dung vụ án, Nhận định, Quyết định; locator `ba-…` khi tách bản án công
+bố, `al-…` khi nằm trong án lệ) dùng chung cho bản án công bố (spec 001 FR-027) và **lớp giới thiệu** riêng của án lệ.
+Cấu trúc (theo Án lệ 04/2016/AL, khoảng 18.000 ký tự):
+
+| Mục | Nhận biết | Locator | Vai trò chunk (`part_role`) | Cách chia |
+|---|---|---|---|---|
+| Đầu: số án lệ, ngày thông qua, quyết định công bố | Dòng "Án lệ số NN/YYYY/AL", dòng "Được Hội đồng Thẩm phán … thông qua …" | (vào meta) | — | Trích vào `precedent` |
+| Nguồn án lệ | Tiêu đề "Nguồn án lệ:" | `al-nguon` | `the` | Cấu trúc: cả phần giới thiệu thành **một chunk thẻ** `al-the`; chia đệ quy chỉ khi vượt ngưỡng |
+| Vị trí nội dung án lệ (án lệ đời sau) | "Vị trí nội dung án lệ:" | `al-vi-tri` | `the` | như trên |
+| Khái quát nội dung | "Khái quát nội dung của án lệ:" (có thể gồm Tình huống án lệ, Giải pháp pháp lý) | `al-khai-quat` | `the` | như trên |
+| Quy định pháp luật liên quan | "Quy định của pháp luật liên quan đến án lệ:" | `al-quy-dinh` | `the` | như trên; từng dòng nối sang `doc_id`/locator (FR-022) |
+| Từ khóa | "Từ khóa của án lệ:" | `al-tu-khoa` | `the` | như trên |
+| Nội dung vụ án | "NỘI DUNG VỤ ÁN" | `al-vu-an-d{n}` | `vu_an` | Cấu trúc theo mốc trình bày (nguyên đơn, bị đơn, người có quyền lợi liên quan, bản án sơ thẩm, phúc thẩm, kháng nghị), rồi chia đệ quy theo đoạn, câu (`recursive`) |
+| Nhận định | "NHẬN ĐỊNH CỦA TÒA ÁN" hoặc câu "… nhận định:" | `al-nhan-dinh-d{n}` | `nhan_dinh` | Theo ngữ nghĩa trên đơn vị đoạn (thuật toán §6); đoạn có `is_precedent_holding` luôn là ranh giới; câu mở "Về …" là gợi ý ranh giới |
+| Quyết định | "QUYẾT ĐỊNH"; câu "Bởi các lẽ trên, căn cứ …" thuộc mục này | `al-quyet-dinh` | `quyet_dinh` | Một chunk; vượt ngưỡng thì tách theo mục 1., 2. |
+| Nội dung án lệ | "NỘI DUNG ÁN LỆ" | `al-noi-dung` | `noi_dung` | Một chunk, không chia, nguyên văn |
+
+- Đoạn: án lệ có số đoạn `[n]` thì dùng số đó (`numbered = true`); không có thì tự đếm theo thứ tự đoạn trong mục.
+- Đoạn nhận định trùng (sau chuẩn hóa NFC, gộp khoảng trắng, bỏ ngoặc kép) với một đoạn của Nội dung án lệ: `is_precedent_holding = true`.
+- Thiếu mục Khái quát hoặc Nội dung án lệ, hoặc không tìm được ranh giới Nhận định/Quyết định: dừng ở B2 (`stopped`), không đoán.
+- Chunk mang tiền tố khi dựng văn bản cho embedding và LLM: `Án lệ số {so_an_le} – {tên mục}` (không lưu vào `content`).
+- Index: collection riêng `precedent_chunks_v2`, payload như §7 cộng `part_role`, `is_precedent_holding`, `loai_an`,
+  `linh_vuc`, `so_an_le`, `tu_khoa`. Truy xuất trả `PrecedentBundle` (thẻ, Nội dung án lệ, Nhận định, Quyết định; Nội dung vụ
+  án khi bước gọi yêu cầu) theo `doc_id` của chunk khớp.
+- Tên đương sự giữ như bản công bố (spec 001 FR-025); test dùng án lệ tổng hợp tên giả, bản thật chỉ chạy ngoài repo.
+- Bản án công bố: chỉ lớp bản án; thêm mục `ba-dau` (tòa, số, ngày, thành phần, đương sự) vào meta `judgment`, không thành
+  chunk; không có thẻ và Nội dung án lệ; collection `precedent_chunks_v2` dùng chung với án lệ, phân biệt bằng `doc_type`;
+  khi xếp hạng, bản án đứng sau án lệ (trọng số do eval chọn).
+
+## 11. Giải đáp vướng mắc (FR-023)
+
+Văn bản giải đáp của TANDTC (spec 001 FR-026) gồm: phần đầu (cơ quan, số, ngày, nơi nhận); các **phần** theo loại án
+(ví dụ "I. HÌNH SỰ", "II. DÂN SỰ"); trong mỗi phần là các **câu hỏi đánh số**, mỗi câu gồm câu hỏi và câu trả lời (thường có
+viện dẫn điều luật); phần cuối (nơi nhận, chữ ký). Dấu hiệu cụ thể chốt trên file thật khi làm T052.
+
+| Nút | Level | Locator | Chunk |
+|---|---|---|---|
+| Phần đầu | `muc` | `gd-dau` | Không (vào meta) |
+| Phần theo loại án | `muc` | `gd-p{n}` | Không; ghi `guidance.phan[].loai`, phần hình sự, hành chính `nhan = false`, không index |
+| Câu hỏi–đáp | `cau-hoi` | `gd-p{n}-c{m}` | Một chunk (`part_role = hoi_dap`, `chunk_method = structure`); chia đệ quy theo đoạn chỉ khi vượt ngưỡng, câu hỏi lặp lại ở đầu mỗi mảnh |
+
+- PDF scan: B1 dừng với cờ `ocr`; bản chữ OCR để ở `xu_ly/{id}/`, giữ ngắt trang để người duyệt đối chiếu từng từ với bản scan;
+  chỉ sang B2 khi đã xác nhận đối chiếu. `text_source = ocr` giữ nguyên sau khi duyệt.
+- Viện dẫn trong câu trả lời ghi vào `cross_refs` của chunk và nối sang `doc_id`/locator như FR-022; B4 gắn cờ khi điều luật
+  được viện dẫn đã hết hiệu lực tại ngày nhập (giải đáp có thể đã lỗi thời).
+- Văn bản sau ghi thay thế/sửa một câu giải đáp trước: quan hệ `replaces` ở `relations.jsonl` với locator `gd-…`.
+- Index: collection `guidance_chunks_v2`, payload như §7 cộng `part_role`, `linh_vuc`, loại phần.

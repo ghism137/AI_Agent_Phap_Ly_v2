@@ -26,8 +26,8 @@ US3 (chunk sạch, P2), US4 (`contract_types`, P2).
 
 - [ ] T001 Thêm `jsonschema` (kèm `referencing`) và `pypdf` vào `be/requirements.txt`, ghim phiên bản theo quy ước ghi ở đầu file (bản đã phát hành ≥ 2 tuần); kiểm bước lọc requirements trong `.github/workflows/ci.yml` không loại hai gói này (research R5, R8)
 - [ ] T002 [P] Kiểm `.gitignore` chặn `/danh_muc/`, `/nhap/`, `/xu_ly/`, `/van_ban/`, `/bieu_mau/` (dữ liệu nằm ngoài repo, research R10) và không có file nào của các thư mục đó trong `git ls-files`; thêm vào `be/tests/test_intake_common.py` một test báo lỗi khi `git ls-files danh_muc nhap xu_ly van_ban bieu_mau DATA_v2` khác rỗng (bỏ qua khi không có git)
-- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: thư mục dữ liệu lấy từ `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()` của `be/data_paths.py` (đã có; không có thư mục thì lỗi rõ ràng qua `require_dir`), hàm trả đường dẫn `nhap/{id}`, `xu_ly/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
-- [ ] T044 [P] [search@gemini] [review] Đánh giá 375 file lao động tải đợt trước trong `Data/Data_Raw_n_Processing/data/raw/`: xác định văn bản, tình trạng hiệu lực, chất lượng; điền `dung`/`bo` vào `Data/Data_Raw_n_Processing/danh_gia_raw.csv` (lỗi thời, bị thay thế, trùng, không đạt chất lượng → `bo`). Gemini Flash trên Antigravity, chỉ đọc file, không sửa repo nên không cần worktree con. Lời giao việc và bước sau: `notes/raw-audit.md`. Kẹt 2026-12-21: hết quota 5 giờ Gemini; đã có phân loại 375 file và bảng hiệu lực 88 văn bản, còn áp hiệu lực + kiểm mẫu (handoff 2026-12-21-02). 22/12: áp quyết định giữ văn bản hết hiệu lực (167 `dung`, 208 `bo`), thêm 5 văn bản vào catalog (LD-21b, LD-105–108), điền 33 link kho cũ (5 link `vbpl.vn` gắn cờ kiểm; `.gov.vn` và `chinhphu.vn` hợp lệ) (`Data/danh_muc/LOG.md`); còn kiểm mẫu và chép file sang `nhap/{id}/`
+- [ ] T003 [P] Tạo gói `be/intake/__init__.py` và `be/intake/paths.py`: thư mục dữ liệu lấy từ `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()` của `be/data_paths.py` (đã có; không có thư mục thì lỗi rõ ràng qua `require_dir`), hàm trả đường dẫn `nhap/{nhom}/{id}.*`, `xu_ly/{id}`, `{domain}/{doc_type}/`; test trong `be/tests/test_intake_common.py`
+- [ ] T044 [P] [search@gemini] [review] Đánh giá 375 file lao động tải đợt trước trong `Data/Data_Raw_n_Processing/data/raw/`: xác định văn bản, tình trạng hiệu lực, chất lượng; điền `dung`/`bo` vào `Data/Data_Raw_n_Processing/danh_gia_raw.csv` (lỗi thời, bị thay thế, trùng, không đạt chất lượng → `bo`). Gemini Flash trên Antigravity, chỉ đọc file, không sửa repo nên không cần worktree con. Lời giao việc và bước sau: `notes/raw-audit.md`. Kẹt 2026-12-21: hết quota 5 giờ Gemini; đã có phân loại 375 file và bảng hiệu lực 88 văn bản, còn áp hiệu lực + kiểm mẫu (handoff 2026-12-21-02). 22/12: áp quyết định giữ văn bản hết hiệu lực (167 `dung`, 208 `bo`), thêm 5 văn bản vào catalog (LD-21b, LD-105–108), điền 33 link kho cũ (5 link `vbpl.vn` gắn cờ kiểm; `.gov.vn` và `chinhphu.vn` hợp lệ) (`Data/danh_muc/LOG.md`); còn kiểm mẫu và chép file sang `nhap/quy_pham/`
 - [X] T045 [P] [search@gemini] Tra cứu mở rộng danh mục lên khoảng 130–180 văn bản còn hiệu lực (LD, HN, DD, dùng chung; 4 phiên song song), ghi đề xuất vào `Data/danh_muc/de_xuat/de_xuat_<MA>.csv` để chủ dự án duyệt; sau đó cập nhật `catalog.csv` và file 4. Lời giao việc: `notes/catalog-research.md`. Tra xong 2026-12-22 (Gemini Hydrogen-medium): 157 đề xuất ở 5 phạm vi, gộp thành `Data/danh_muc/de_xuat/bang_duyet_T045.xlsx` (141 văn bản mới có mã gợi ý, 27 đề xuất sửa dòng, 9 chưa xác minh); đã được duyệt và áp vào `catalog.csv` và file 4 bản 1.6 (handoff 2026-12-22-03)
 
 ---
@@ -50,7 +50,7 @@ US3 (chunk sạch, P2), US4 (`contract_types`, P2).
 
 ## Phase 3: User Story 0 - Xử lý một lô văn bản tải tay tới hàng đợi duyệt (P1) 🎯 MVP
 
-**Goal**: thả file vào `nhap/{id}/` → B1, B2, (B3 agent), B4 → người duyệt chỉ xem mục bị gắn cờ → B5 ghi manifest.
+**Goal**: thả file vào `nhap/{nhom}/` → B1, B2, (B3 agent), B4 → người duyệt chỉ xem mục bị gắn cờ → B5 ghi manifest.
 
 **Independent Test**: lô 5 văn bản của spec 002 User Story 0 chạy hết B1–B4; báo cáo bắt đúng mọi ca cài sẵn; chạy lại
 không nhân đôi (SC-005, SC-006).
@@ -58,7 +58,7 @@ không nhân đôi (SC-005, SC-006).
 - [ ] T013 [P] [US0] Viết `be/intake/pdf_text.py` theo research R5: trích chữ bằng `pypdf`, hàm quyết định có lớp chữ (≥ 200 ký tự chữ/trang trung bình và ≥ 1% ký tự có dấu tiếng Việt) tách riêng để test bằng chuỗi; test trong `be/tests/test_intake_pdf.py` (thêm một PDF ASCII nhỏ viết tay trong test để chạy đường `pypdf`)
 - [ ] T014 [P] [US0] Viết `be/intake/html_text.py` theo research R6: chữ hiển thị (bỏ `script`/`style`) chuẩn hóa như R7, đọc URL trong `<!-- saved from url=… -->`, đọc nhãn "Tình trạng hiệu lực", "Ngày có hiệu lực", "Ngày hết hiệu lực" theo bảng nhãn của từng `source_site`; test trong `be/tests/test_intake_html.py`
 - [ ] T015 [P] [US0] Viết `be/intake/evidence.py` theo research R7: chuẩn hóa, tìm câu trích trong văn bản đã chuẩn hóa, đọc ngày từ câu (`ngày D tháng M năm YYYY`, `D/M/YYYY`, chọn ngày sau cụm "hiệu lực" khi có nhiều ngày), kiểm số hiệu có trong câu (`Đ`/`D` như nhau); test trong `be/tests/test_intake_evidence.py`
-- [ ] T016 [US0] Viết `be/intake/b1_receive.py` theo spec 002 FR-012, FR-013 và research R4, R9, R10: khớp `nhap/{id}` với dòng danh mục, băm file, đánh dấu bản trùng (`duplicate_of`), `.doc` → `.docx` vào `xu_ly/{id}/` bằng `soffice` (không có thì dừng kèm hướng dẫn), PDF kiểm lớp chữ (T013; không có thì dừng cờ `ocr`), `doc_id` và `doc_type` (T006; số hiệu QH đọc dòng tên loại), `retrieved_at` từ thời điểm sửa của bản lưu trang nguồn, `crawler` = `assignee`, chép file đã đặt tên vào `{domain}/{doc_type}/`; ghi `WorkItem` `intake.json` (data-model.md §2) đạt `contracts/intake.schema.json`; không sửa inbox; test trong `be/tests/test_intake_b1.py` cho kịch bản 1, 2, 5 của User Story 0. Cần T003–T009, T013, T014
+- [ ] T016 [US0] Viết `be/intake/b1_receive.py` theo spec 002 FR-012, FR-013 và research R4, R9, R10: khớp `nhap/{nhom}/{id}.*` với dòng danh mục, băm file, đánh dấu bản trùng (`duplicate_of`), `.doc` → `.docx` vào `xu_ly/{id}/` bằng `soffice` (không có thì dừng kèm hướng dẫn), PDF kiểm lớp chữ (T013; không có thì dừng cờ `ocr`), `doc_id` và `doc_type` (T006; số hiệu QH đọc dòng tên loại), `retrieved_at` từ thời điểm sửa của bản lưu trang nguồn, `crawler` = `assignee`, chép file đã đặt tên vào `{domain}/{doc_type}/`; ghi `WorkItem` `intake.json` (data-model.md §2) đạt `contracts/intake.schema.json`; không sửa inbox; test trong `be/tests/test_intake_b1.py` cho kịch bản 1, 2, 5 của User Story 0. Cần T003–T009, T013, T014
 - [ ] T017 [US0] Viết `be/intake/b2_extract.py`: ghi `xu_ly/{id}/text.md` (T009 hoặc T013) và `structure.json` (T010) đạt `contracts/structure.schema.json`; trích `official_number`, `issued_date`, `issuer` theo data-model.md §3 với `method = file_text` và câu trích (kiểm lại bằng T015 trước khi ghi); bỏ qua khi `inputs_sha256` không đổi; test trong `be/tests/test_intake_b2.py`. Cần T010, T015, T016
 - [ ] T018 [US0] Viết `be/intake/b4_check.py` (phần trường): ghép meta từ B1 + B2 + `proposed.meta.json`, kiểm `proposed-meta.schema.json`, kiểm từng câu trích và giá trị (T015), đối chiếu văn bản ↔ trang nguồn (T014) ↔ danh mục, sinh mục hàng đợi với `ReviewQueue.code` và `ReviewQueue.severity` theo bảng data-model.md §4, kiểm `merged_meta` theo `document-meta.schema.json` (trừ `verified_by`); ghi `report.json` đạt `contracts/report.schema.json`; test trong `be/tests/test_intake_b4.py` cho kịch bản 3, 4 của User Story 0. Cần T007, T014, T015, T017
 - [ ] T019 [US0] Viết `be/intake/b4_relations.py`: kiểm `proposed.relations.jsonl` theo `proposed-relation.schema.json`, tính `relation_id` (T006), kiểm câu trích chứa số hiệu văn bản kia và luật `effective_from` của spec 002 FR-016, mã `unknown_target`, `partial_repeal_without_relation` (spec 001 FR-018); gộp vào `report.json` của T018; test trong `be/tests/test_intake_b4_relations.py`. Cần T018
@@ -110,7 +110,7 @@ mở đầu/phụ lục), `source_url` (SC-002).
 
 **Independent Test**: bộ đo dữ liệu sau ingest so với số đo file 2 (SC-001); độ phủ Điều top-5 không dưới 43/45 (SC-004).
 
-- [ ] T033 [US3] Sửa `be/ingestion/v2_chunker.py`: gộp chunk chỉ có tiêu đề vào chunk con đầu tiên (FR-005), tách Điều → Khoản → Điểm khi vượt `CHUNK_MAX_CHARS` (mặc định 2000, đọc từ biến môi trường), không cắt giữa bảng, bảng quá dài giữ một chunk và ghi cảnh báo (FR-006; `Chunk v2.has_table`, `Chunk v2.parent_chunk_id` ở data-model.md §6); test trong `be/tests/test_ingestion_v2_split.py`
+- [ ] T033 [US3] Sửa `be/ingestion/v2_chunker.py`: gộp chunk chỉ có tiêu đề vào chunk con đầu tiên (FR-005); Điều dài hơn `CHUNK_MAX_CHARS` chia theo ngữ nghĩa theo FR-006 và research R17 (`Chunk v2.chunk_method`, `Chunk v2.segmenter`, locator dạng khoảng `d36k2-k4`, `Chunk v2.parent_chunk_id`, `Chunk v2.has_table` ở data-model.md §6; `CHUNK_MIN_CHARS`, `CHUNK_MAX_CHARS` đọc từ biến môi trường); hàm nhận `embed` để test truyền embedding giả; không cắt giữa Khoản hay bảng, bảng quá dài giữ một chunk và ghi cảnh báo; ca chunk trong `be/tests/regressions/parser_v1_cases.json` phải qua; test trong `be/tests/test_ingestion_v2_split.py`
 - [ ] T034 [US3] Khử trùng theo `Chunk v2.content_hash` (data-model.md §6, giữ chunk của văn bản `valid_from` mới nhất) và theo `file_sha256` giữa các văn bản (FR-007); văn bản bị `structure.py` chặn (FR-008) không vào output, có lý do trong IngestReport (T032); sửa `be/ingestion/v2_chunker.py`, test trong `be/tests/test_ingestion_v2_dedupe.py`
 - [ ] T035 [US3] Sửa `be/retrieval/retriever.py`: ưu tiên VBHN theo research R14 (bỏ chunk văn bản gốc khi có chunk VBHN cùng locator, lấy dư `k + 5`), đọc payload `consolidates`; thêm ca vào `be/tests/test_retriever.py`
 - [ ] T036 [US3] Trên VM: đo SC-001 bằng IngestReport và SC-004 bằng `be/eval/run_retrieval.py --collection legal_chunks_v2` so baseline 43/45; xác nhận checksum `legal_chunks` không đổi (FR-009); ghi số đo vào `STATE.md`. Cần T029
@@ -130,6 +130,31 @@ mở đầu/phụ lục), `source_url` (SC-002).
 - [ ] T039 [US4] Viết `be/retrieval/contract_requirements.py`: `requirements_for(contract_type, as_of)` lọc payload (không qua embedding), trả chunk sắp theo `doc_id`, locator, áp lọc `as_of` của T027; test trong `be/tests/test_contract_requirements.py`
 
 **Checkpoint**: US4 xong → PR.
+
+---
+
+## Phase 7b: User Story 5 - Nhập án lệ và truy xuất theo gói (P2)
+
+**Goal**: án lệ đi qua B1–B5 như văn bản khác nhưng có cây cấu trúc, meta `precedent`, chunk theo vai trò và collection riêng.
+
+**Independent Test**: Án lệ 04/2016/AL (`nhap/an_le/AL-04-2016.docx`) và án lệ tổng hợp tên giả: đủ mục, đánh dấu đoạn được trích, chunk đạt schema, truy xuất trả đủ gói (SC-008).
+
+- [ ] T046 [P] [US5] Thêm án lệ tổng hợp tên giả vào `be/tests/fixtures_docx.py` (T004): một bản kiểu 2016 (nhận định không có tiêu đề, không số đoạn) và một bản có tiêu đề "NHẬN ĐỊNH CỦA TÒA ÁN", số đoạn [n], mục Vị trí; thêm ca án lệ vào `be/tests/regressions/parser_v1_cases.json`
+- [ ] T047 [US5] Viết `be/intake/precedent.py`: tách cây án lệ theo data-model.md §10 (`muc`, `doan`, `numbered`, `is_precedent_holding` ở `contracts/structure.schema.json`), dừng khi thiếu Khái quát/Nội dung án lệ (FR-019); trích `Precedent.so_an_le`, `Precedent.ngay_thong_qua`, `Precedent.qd_cong_bo`, `Precedent.nguon_an_le`, `Precedent.tu_khoa`, `Precedent.khai_quat`, `Precedent.quy_dinh_lien_quan` bằng code kèm câu trích (spec 001 `precedent.schema.json`); test trong `be/tests/test_intake_precedent.py`. Cần T009, T046
+- [ ] T048 [US5] Sửa `be/intake/catalog.py` (T008) và B1 (T016): đọc `an_le.csv` (spec 001 FR-022), mã `AL-…` theo `common.schema.json#/$defs/catalog_id`, B2 chọn `precedent.py` khi dòng thuộc `an_le.csv` và dòng đầu văn bản khớp số án lệ; test trong `be/tests/test_intake_catalog.py`. Cần T016, T047
+- [ ] T049 [US5] Viết `be/ingestion/v2_precedent_chunker.py`: chunk theo FR-020 và data-model.md §10 (`Chunk v2.part_role`, `Chunk v2.is_precedent_holding`, `Chunk v2.chunk_method`), dùng lại hàm chia theo ngữ nghĩa của T033 và hàm chia đệ quy; test với embedding giả trong `be/tests/test_ingestion_v2_precedent.py`. Cần T033, T047
+- [ ] T050 [US5] Ghi chunk án lệ vào collection `precedent_chunks_v2` (payload data-model.md §10) và viết `be/retrieval/precedents.py`: `precedent_bundle(chunk_hits, include_facts=False)` trả `PrecedentBundle` (FR-021); nối `Precedent.quy_dinh_lien_quan` sang `doc_id`/locator (FR-022); test trong `be/tests/test_precedent_bundle.py`. Cần T049, T026
+- [ ] T051 [US5] Chạy án lệ 04/2016/AL và các án lệ người tải nộp qua B1–B5 rồi ingest; đo SC-008; ghi số đo vào `STATE.md`. Cần T024, T050
+
+**Checkpoint**: US5 qua SC-008 → PR.
+
+### Đợt sau: giải đáp vướng mắc và bản án công bố (FR-023, FR-024)
+
+- [ ] T052 [US5] Viết `be/intake/guidance.py`: tách giải đáp theo data-model.md §11 (`muc`, `cau-hoi` ở `contracts/structure.schema.json`; `Guidance.phan` ở spec 001 `guidance.schema.json`), chốt dấu hiệu phần/câu hỏi/câu trả lời trên 2 văn bản thật trước khi viết; fixture tổng hợp trong `be/tests/fixtures_docx.py`; test trong `be/tests/test_intake_guidance.py`. Cần T009
+- [ ] T053 [US5] Tách `be/intake/precedent.py` (T047) thành lớp bản án dùng chung và lớp giới thiệu án lệ (data-model.md §10); trích `CourtDecision` (spec 001 `court-decision.schema.json`) cho bản án công bố; test với bản án tổng hợp tên giả trong `be/tests/test_intake_judgment.py`. Cần T047
+- [ ] T054 [US5] Đọc `giai_dap.csv`, `ban_an.csv` trong `be/intake/catalog.py` (mã `GD-`, `BA-` theo `common.schema.json#/$defs/catalog_id`); chunk giải đáp (một cặp hỏi–đáp một chunk) và bản án vào `be/ingestion/v2_precedent_chunker.py`; collection `guidance_chunks_v2`; B4 gắn cờ giải đáp viện dẫn điều luật đã hết hiệu lực; test trong `be/tests/test_ingestion_v2_guidance.py`. Cần T048, T049, T052, T053
+- [ ] T055 [US5] Chạy giải đáp và bản án người tải nộp qua B1–B5 rồi ingest; ghi số đo vào `STATE.md`. Giải đáp PDF scan cần OCR (spec 009) và chủ dự án đối chiếu từng từ xong trước khi vào B2. Cần T051, T054
+- [ ] T056 [US0] Kiểm dạng file sau khi tải (FR-025): viết `be/intake/file_kind.py` đo bằng code và ghi `Data/xu_ly/kiem_dang_file.csv` (id, file, số trang, ký tự/trang, kết quả code, kết quả model, trang cần OCR, lý do); model nhẹ xem mẫu 3 trang mỗi file rồi điền cột của mình; test phần code trong `be/tests/test_intake_file_kind.py`. Phần code đã có (chạy `cd be; python -m intake.file_kind`), T013 dùng lại `page_kind`; còn lại: model nhẹ xem mẫu khi có đợt file đầu
 
 ---
 
@@ -160,10 +185,11 @@ mở đầu/phụ lục), `source_url` (SC-002).
 | US2 | Phase 2 | T030–T032 không phụ thuộc US1 |
 | US3 | Phase 2; T035 sau T027 (cùng file `retriever.py`); đo cần T029 | |
 | US4 | Phase 2; T039 cần T027 | |
+| US5 | Phase 2; T033 (chia theo ngữ nghĩa), T016 (B1); đo cần T024 | Làm sau US0 và US3; T052–T055 là đợt sau |
 
 ### Trong một story
 
-Task ghi "Cần …" phải chờ task đó. Hai task cùng sửa một file (`v2_chunker.py`: T012, T025 (gọi), T033, T034, T038;
+Task ghi "Cần …" phải chờ task đó. Hai task cùng sửa một file (`v2_chunker.py`: T012, T025 (gọi), T033, T034, T038; `catalog.py`: T008, T048;
 `retriever.py`: T027, T035) làm tuần tự, không giao song song.
 
 ### Song song

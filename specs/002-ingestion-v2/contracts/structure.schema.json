@@ -36,8 +36,12 @@
             "dieu",
             "khoan",
             "diem",
-            "phu-luc"
-          ]
+            "phu-luc",
+            "doan",
+            "muc",
+            "cau-hoi"
+          ],
+          "description": "mo-dau/dieu/khoan/diem/phu-luc: văn bản quy phạm. muc, doan: án lệ và bản án (mục có tên, đoạn); muc, cau-hoi: giải đáp (phần, câu hỏi–đáp). data-model §10, §11"
         },
         "label": {
           "type": "string",
@@ -84,6 +88,14 @@
           "items": {
             "$ref": "#/$defs/node"
           }
+        },
+        "numbered": {
+          "type": "boolean",
+          "description": "Chỉ ở level = doan: số đoạn có trong văn bản ([3]); false = parser tự đếm"
+        },
+        "is_precedent_holding": {
+          "type": "boolean",
+          "description": "Chỉ ở đoạn nhận định: được trích trong Nội dung án lệ"
         }
       }
     }
@@ -91,7 +103,7 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^(LD|HN|DD|CH)-[0-9]{2}$"
+      "pattern": "^((LD|HN|DD|CH)-[0-9]{2,3}[a-z]?|AL-[0-9]{2,3}-[0-9]{4})$"
     },
     "doc_id": {
       "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/doc_id"

@@ -5,7 +5,7 @@ xác định, chạy lại an toàn (FR-018). Mã thoát: `0` xong, `1` có văn
 
 | Lệnh | Việc | Ghi |
 |---|---|---|
-| `python -m intake b1 <id…>\|--all` | Nhận file từ `nhap/{id}/` (dòng `download_status = da_tai`) | `xu_ly/{id}/intake.json`, bản chép file đã đặt tên trong `xu_ly/{id}/` |
+| `python -m intake b1 <id…>\|--all` | Nhận file từ `nhap/{nhom}/{id}.*` (dòng `download_status = da_tai`) | `xu_ly/{id}/intake.json`, bản chép file đã đặt tên trong `xu_ly/{id}/` |
 | `python -m intake b2 <id…>\|--all` | Trích chữ, tách cấu trúc, trích trường có quy luật | `xu_ly/{id}/text.md`, `structure.json` |
 | `python -m intake b4 <id…>\|--all` | Kiểm đề xuất B3 + đối chiếu ba nguồn | `xu_ly/{id}/report.json`, `report.md` |
 | `python -m intake run <id…>\|--all` | B1 → B2; nếu đã có `proposed.*` thì B4 | như trên |

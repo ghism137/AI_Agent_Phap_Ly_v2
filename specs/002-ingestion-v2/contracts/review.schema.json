@@ -12,7 +12,7 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^(LD|HN|DD|CH)-[0-9]{2}$"
+      "pattern": "^((LD|HN|DD|CH)-[0-9]{2,3}[a-z]?|AL-[0-9]{2,3}-[0-9]{4})$"
     },
     "report_sha256": {
       "type": "string",

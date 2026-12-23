@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/precedent.schema.json",
+  "title": "Metadata riêng của án lệ (trường precedent của document-meta khi doc_type = an_le)",
+  "description": "Án lệ = phần giới thiệu do TANDTC viết + một bản án/quyết định gốc (court-decision.schema.json). Các trường chung (doc_id = 04_2016_AL, official_number = 04/2016/AL, issuer, valid_from = ngày áp dụng, status) theo document-meta. Spec 001 FR-022 đến FR-025.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "so_an_le",
+    "loai_an",
+    "linh_vuc",
+    "ngay_thong_qua",
+    "qd_cong_bo",
+    "ngay_ap_dung",
+    "nguon_an_le",
+    "tu_khoa",
+    "khai_quat",
+    "quy_dinh_lien_quan",
+    "provenance"
+  ],
+  "properties": {
+    "so_an_le": {
+      "type": "string",
+      "pattern": "^[0-9]{2,3}/[0-9]{4}/AL$"
+    },
+    "loai_an": {
+      "$ref": "common.schema.json#/$defs/case_type"
+    },
+    "linh_vuc": {
+      "$ref": "common.schema.json#/$defs/area"
+    },
+    "ngay_thong_qua": {
+      "$ref": "common.schema.json#/$defs/date",
+      "description": "Ngày Hội đồng Thẩm phán thông qua"
+    },
+    "qd_cong_bo": {
+      "type": "string",
+      "description": "Số quyết định công bố của Chánh án, ví dụ 220/QĐ-CA"
+    },
+    "ngay_cong_bo": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "ngay_ap_dung": {
+      "$ref": "common.schema.json#/$defs/date",
+      "description": "Ngày Tòa án bắt đầu áp dụng; bằng valid_from"
+    },
+    "nguon_an_le": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "van_ban",
+        "quyet_dinh"
+      ],
+      "properties": {
+        "van_ban": {
+          "type": "string",
+          "description": "Câu trong mục Nguồn án lệ, nguyên văn"
+        },
+        "quyet_dinh": {
+          "$ref": "court-decision.schema.json",
+          "description": "Bản án/quyết định gốc mà án lệ lấy ra (phần dùng chung với bản án công bố)"
+        }
+      }
+    },
+    "vi_tri": {
+      "type": "string",
+      "description": "Mục Vị trí nội dung án lệ, nguyên văn (án lệ đời đầu không có)"
+    },
+    "tu_khoa": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "khai_quat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "van_ban"
+      ],
+      "properties": {
+        "van_ban": {
+          "type": "string",
+          "description": "Mục Khái quát nội dung, nguyên văn"
+        },
+        "tinh_huong": {
+          "type": "string",
+          "description": "Tình huống án lệ (nếu tách được)"
+        },
+        "giai_phap": {
+          "type": "string",
+          "description": "Giải pháp pháp lý (nếu tách được)"
+        }
+      }
+    },
+    "yeu_to_quyet_dinh": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "yeu_to",
+          "evidence"
+        ],
+        "properties": {
+          "yeu_to": {
+            "type": "string",
+            "description": "Một tình tiết mà Tòa coi là quyết định, viết ngắn"
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Câu trích từ Khái quát hoặc Nội dung án lệ"
+          }
+        }
+      },
+      "description": "Do B3 đề xuất, người duyệt; dùng cho bộ so tình huống (FR-025). Có thể rỗng tới khi duyệt"
+    },
+    "quy_dinh_lien_quan": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/legal_ref"
+      },
+      "description": "Mục Quy định của pháp luật liên quan đến án lệ, từng dòng"
+    },
+    "bai_bo_boi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Quyết định bãi bỏ hoặc thay thế án lệ (khi status = het_hieu_luc_toan_bo)"
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Bằng chứng cho so_an_le, ngay_thong_qua, qd_cong_bo, ngay_ap_dung, nguon_an_le (FR-014)",
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/provenance"
+      },
+      "required": [
+        "so_an_le",
+        "ngay_thong_qua",
+        "qd_cong_bo",
+        "ngay_ap_dung"
+      ]
+    }
+  }
+}
