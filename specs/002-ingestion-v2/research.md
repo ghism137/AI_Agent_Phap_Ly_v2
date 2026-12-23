@@ -52,6 +52,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R6. Trang nguồn đã lưu: chữ hiển thị bằng `html.parser`
 
+- **Phạm vi**: chỉ chạy khi có bản lưu trang nguồn; bản lưu không bắt buộc từ 2026-12-23 (spec 001 FR-013).
 - **Quyết định**: `html_text.py` bỏ `script`/`style`, lấy chữ hiển thị, chuẩn hóa như R7; đọc thêm dòng
   `<!-- saved from url=(…)… -->` mà trình duyệt chèn khi lưu trang (để B4 so với `source_url` của danh mục). Nhãn
   "Tình trạng hiệu lực", "Ngày có hiệu lực", "Ngày hết hiệu lực" đọc bằng bảng nhãn theo `source_site` (nhỏ, trong
@@ -79,8 +80,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R9. Chạy lại an toàn và xác định (FR-018)
 
 - **Quyết định**: mọi file ra ghi tạm rồi `os.replace`; JSON ghi `sort_keys`, `ensure_ascii=False`, xuống dòng `\n`;
-  không ghi giờ chạy vào file kết quả (nhật ký chạy in ra stderr). `retrieved_at` lấy từ thời điểm sửa của bản lưu
-  trang nguồn. Bước sau chỉ chạy khi đầu vào của nó đổi: mỗi file ra ghi `inputs_sha256` của đầu vào; trùng thì bỏ qua.
+  không ghi giờ chạy vào file kết quả (nhật ký chạy in ra stderr). `retrieved_at` lấy từ thời điểm sửa của file
+  văn bản trong `nhap/`. Bước sau chỉ chạy khi đầu vào của nó đổi: mỗi file ra ghi `inputs_sha256` của đầu vào; trùng thì bỏ qua.
   Bản trùng: cùng `file_sha256` với một văn bản đã nhận → B1 ghi cờ `duplicate_of`, không chép file.
 - **Đã xét**: chạy lại toàn bộ mỗi lần (vẫn đúng nhưng ghi đè `proposed.*` không cần thiết khi B1/B2 không đổi; B3 tốn
   công người).
@@ -104,9 +105,9 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R11. B5 là CLI, không có giao diện web
 
 - **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `xu_ly/{id}/review.json` (chấp
-  nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <mã>` chạy lại B4 trên
-  kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục hoặc không có
-  trong `members.csv` (spec 001 FR-019, spec 002 FR-017).
+  nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <tên>` chạy lại B4 trên
+  kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục
+  (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019).
 - **Lý do**: 56 văn bản, 2–3 người duyệt; constitution VIII (đơn giản trước).
 - **Đã xét**: trang duyệt trong `fe/` (tốn công, để sau nếu số văn bản tăng); sửa thẳng `.meta.json` (mất dấu ai sửa gì).
 

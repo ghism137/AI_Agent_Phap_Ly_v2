@@ -13,7 +13,7 @@ Data/                         # ngoài repo, cạnh repo; be/data_paths.py (rese
 ├── van_ban/                              # chỉ B5 ghi: văn bản đã duyệt
 │   ├── manifest.jsonl, relations.jsonl
 │   ├── contract_requirements.json        # chủ dự án duyệt (User Story 4)
-│   ├── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html, ….meta.json
+│   ├── {domain}/{doc_type}/{doc_id}__{ten_ngan}.{docx|pdf}, …__nguon[-n].html (nếu có), ….meta.json
 │   ├── an_le/, giai_dap/, ban_an/{doc_id}__{ten_ngan}.docx, …   # tài liệu xét xử, không chia theo lĩnh vực (lĩnh vực ở linh_vuc)
 └── bieu_mau/                             # biểu mẫu (Part I), ngoài spec này
 ```
@@ -24,7 +24,7 @@ Không file nào trong cây này được commit vào repo (#17, research R10).
 
 | File | Bước ghi | Nội dung | Schema |
 |---|---|---|---|
-| `intake.json` | B1 | Dòng danh mục, file nhận, `file_sha256`, `doc_id`, `doc_type` suy ra, `text_source`, bản lưu trang nguồn, `retrieved_at`, `saved_from_url`, cờ dừng | `contracts/intake.schema.json` |
+| `intake.json` | B1 | Dòng danh mục, file nhận, `file_sha256`, `doc_id`, `doc_type` suy ra, `text_source`, bản lưu trang nguồn (nếu có), `retrieved_at`, `saved_from_url`, cờ dừng | `contracts/intake.schema.json` |
 | `text.md` | B2 | Toàn văn bản chữ (NFC); bảng Markdown; dấu chú thích `[^n]` | — (văn bản) |
 | `structure.json` | B2 | Cây cấu trúc, chú thích, các trường B2 trích (`method = file_text`), lỗi cấu trúc | `contracts/structure.schema.json` |
 | `proposed.meta.json` | B3 (agent) | Đề xuất trường còn thiếu, `not_found`, `conflicts` | `contracts/proposed-meta.schema.json` |
@@ -37,7 +37,7 @@ Không file nào trong cây này được commit vào repo (#17, research R10).
 ```text
 inbox ──B1──▶ received ──B2──▶ structured ──B3──▶ proposed ──B4──▶ checked ──B5──▶ approved
    │             │                │                               │
-   └─ stopped(B1: thiếu file, thiếu trang nguồn, cần OCR, không xác định doc_type, trùng)
+   └─ stopped(B1: thiếu file, thiếu source_url, cần OCR, không xác định doc_type, trùng)
                  └─ stopped(B2: cấu trúc không tăng liên tục, không có Điều nào)
                                                                   └─ needs_review (còn cờ) ──người──▶ checked
 ```
@@ -74,11 +74,12 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 | `evidence_not_found` | Câu trích không có trong file nêu (R7) | block, giá trị bị loại |
 | `value_mismatch` | Giá trị không đọc ra từ câu trích | block, giá trị bị loại |
 | `catalog_mismatch` | Số hiệu trong văn bản khác `official_number` danh mục | block |
-| `source_mismatch` | Văn bản ↔ trang nguồn khác nhau (ngày hiệu lực, tình trạng, URL lưu ≠ `source_url`) | block |
+| `source_mismatch` | Khi có bản lưu trang nguồn: văn bản hoặc danh mục khác trang nguồn (ngày hiệu lực, tình trạng, URL lưu ≠ `source_url`) | block |
 | `doc_type_mismatch` | `doc_type` B3 khác B1 | warn |
 | `agent_value` | Mọi giá trị `method = agent` (spec 001 FR-016) | warn |
 | `agent_conflict` | Mục `conflicts` do B3 ghi | warn |
-| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 | block |
+| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 (gồm `status` trống trong danh mục, `valid_from` văn bản không ghi rõ): người duyệt điền theo `source_url` | block |
+| `status_unconfirmed` | `status` lấy từ danh mục, không có bản lưu trang nguồn để đối chiếu; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
 | `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | block |
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
 | `checklist` | Mục kiểm tra máy làm được trong checklist file 4 mục 10 | theo mục |
@@ -87,7 +88,7 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 
 `approve` ghép meta = giá trị B1 + B2 + B3 đã qua B4 + sửa của người trong `review.json`, rồi:
 1. chạy lại B4 trên kết quả ghép; còn mục `block` thì dừng, không ghi gì;
-2. chép file văn bản và trang nguồn đã đặt tên từ `xu_ly/{id}/` vào `van_ban/{domain}/{doc_type}/`, ghi
+2. chép file văn bản (và trang nguồn, nếu có) đã đặt tên từ `xu_ly/{id}/` vào `van_ban/{domain}/{doc_type}/`, ghi
    `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`;
 3. thay dòng của `doc_id` trong `manifest.jsonl`; thay các dòng quan hệ có `source_doc_id = doc_id` trong
    `relations.jsonl` (quan hệ có `relation_id` = 16 ký tự đầu sha256 của `type|source_doc_id#source_locator|target_doc_id#target_locator`);

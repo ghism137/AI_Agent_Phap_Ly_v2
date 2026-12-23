@@ -62,6 +62,7 @@
               "agent_value",
               "agent_conflict",
               "missing_required",
+              "status_unconfirmed",
               "partial_repeal_without_relation",
               "unknown_target",
               "checklist",
@@ -88,6 +89,10 @@
           },
           "evidence_file": {
             "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "description": "Trang người duyệt cần mở, với code status_unconfirmed"
           },
           "detail": {
             "type": "string"

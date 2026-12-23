@@ -23,7 +23,6 @@
     "source_url",
     "source_site",
     "source_tier",
-    "source_snapshot",
     "retrieved_at",
     "file_name",
     "file_format",
@@ -214,12 +213,11 @@
     },
     "source_snapshot": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "string",
         "pattern": "__nguon(-[0-9]+)?\\.html$"
       },
-      "description": "Bản lưu trang chi tiết trên nguồn (FR-013)"
+      "description": "Bản lưu trang chi tiết trên nguồn, chỉ có ở trường hợp đặc biệt (FR-013)"
     },
     "retrieved_at": {
       "type": "string",
@@ -264,6 +262,22 @@
         "valid_from",
         "status"
       ],
+      "properties": {
+        "official_number": {
+          "$ref": "common.schema.json#/$defs/provenance",
+          "required": [
+            "evidence",
+            "evidence_file"
+          ]
+        },
+        "issued_date": {
+          "$ref": "common.schema.json#/$defs/provenance",
+          "required": [
+            "evidence",
+            "evidence_file"
+          ]
+        }
+      },
       "additionalProperties": {
         "$ref": "common.schema.json#/$defs/provenance"
       }

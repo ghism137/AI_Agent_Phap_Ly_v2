@@ -6,7 +6,7 @@
 
 Hai phần, làm theo thứ tự:
 1. **Nhập dữ liệu (User Story 0)**: gói mới `be/intake/` chạy B1 (nhận file), B2 (trích chữ, tách cấu trúc), B4 (kiểm
-   câu trích, đối chiếu văn bản ↔ trang nguồn ↔ danh mục), B5 (người duyệt ghi `manifest.jsonl`, `relations.jsonl`).
+   câu trích, đối chiếu văn bản ↔ danh mục, và trang nguồn đã lưu nếu có), B5 (người duyệt ghi `manifest.jsonl`, `relations.jsonl`).
    B3 là skill `intake-b3` cho agent trong IDE. Tất cả offline, không gọi model, xác định, kiểm bằng JSON Schema của
    spec 001 và `contracts/` của spec này.
 2. **Ingestion v2 (User Story 1–4)**: chunk theo `chunk.schema.json` từ `manifest.jsonl`, dùng chung bộ tách cấu trúc
@@ -50,8 +50,8 @@ collection `legal_chunks` (FR-009); mỗi file code dưới 300 dòng (AGENTS.md
 | II. LLM trích, code tính | Đạt | Ngày, `doc_id`, `relation_id`, hiệu lực cấp chunk, khử trùng đều bằng code; agent B3 chỉ đề xuất kèm câu trích |
 | III. Đúng thời điểm | Đạt | `valid_from`/`valid_to` cấp chunk (R12), lọc `as_of` trong Qdrant (R13); văn bản cũ giữ lại, gắn `valid_to` |
 | IV. Không sửa nguyên văn | Đạt | `content` nguyên văn; chú thích tách ra `footnotes`; tiêu đề Điều chỉ thêm khi dựng văn bản cho embedding/LLM |
-| V. Hợp đồng dữ liệu, fail-closed | Đạt | Thiếu file/trang nguồn, cần OCR, không rõ `doc_type`, cấu trúc lỗi → dừng; B5 chỉ ghi khi không còn mục `block`; không ghi giá trị giả (`valid_to` để null, không `9999-12-31`) |
-| VI. Riêng tư | Đạt | Chỉ văn bản luật công khai; B3 chạy trong IDE (Gemini), không gửi tài liệu người dùng; mã thành viên thay tên thật |
+| V. Hợp đồng dữ liệu, fail-closed | Đạt | Thiếu file/`source_url`, cần OCR, không rõ `doc_type`, cấu trúc lỗi → dừng; B5 chỉ ghi khi không còn mục `block`; không ghi giá trị giả (`valid_to` để null, không `9999-12-31`) |
+| VI. Riêng tư | Đạt | Chỉ văn bản luật công khai; B3 chạy trong IDE (Gemini), không gửi tài liệu người dùng; tên người tải/duyệt chỉ nằm trong `Data/`, repo chỉ dùng mã |
 | VII. Đo trước | Đạt | Test offline cho từng bước; lô thử 5 văn bản cài sẵn lỗi; SC-001..004 đo bằng IngestReport và eval retrieval |
 | VIII. Sửa, không đập; đơn giản trước | Đạt, có ghi chú | Code v1 và `legal_chunks` giữ nguyên; lọc `as_of` sau công tắc tắt mặc định; B5 là CLI, không web; thêm 2 phụ thuộc nhỏ (xem Complexity Tracking) |
 
@@ -82,7 +82,7 @@ be/
 ├── intake/                      # mới: B1, B2, B4, B5
 │   ├── __main__.py              # CLI (contracts/cli.md)
 │   ├── paths.py                 # đường dẫn danh_muc/nhap/xu_ly/van_ban qua be/data_paths.py
-│   ├── catalog.py               # đọc/ghi catalog.csv (giữ BOM, thứ tự), members.csv
+│   ├── catalog.py               # đọc/ghi catalog.csv (giữ BOM, thứ tự)
 │   ├── ids.py                   # official_number → doc_id, doc_type từ đuôi số hiệu, locator, relation_id
 │   ├── schemas.py               # nạp contracts spec 001 + 002 vào registry jsonschema
 │   ├── jsonio.py                # ghi xác định (sort_keys, os.replace), inputs_sha256

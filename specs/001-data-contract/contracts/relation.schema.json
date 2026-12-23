@@ -69,7 +69,11 @@
       ]
     },
     "provenance": {
-      "$ref": "common.schema.json#/$defs/provenance"
+      "$ref": "common.schema.json#/$defs/provenance",
+      "required": [
+        "evidence",
+        "evidence_file"
+      ]
     }
   },
   "if": {
