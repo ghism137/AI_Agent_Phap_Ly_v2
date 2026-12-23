@@ -121,7 +121,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 
 - **FR-001**: Hệ thống MUST định nghĩa schema metadata cấp văn bản đúng file 4 mục 9 (tên trường, kiểu, bắt buộc, enum `doc_type`, `status`, `domain`, `source_site`, `contract_types`).
 - **FR-002**: Hệ thống MUST kiểm tra quy tắc thư mục và tên file theo file 4 mục 3 (`{so_hieu_chuan}__{ten_ngan}[__{hau_to}].{ext}`, chỉ ASCII).
-- **FR-003**: Hệ thống MUST chỉ nhận `source_url` thuộc danh sách domain bậc 1–2 (file 4 mục 2) và ghi `source_tier` tương ứng; danh sách domain nằm trong một file cấu hình duy nhất dùng chung với tính năng tra cứu web (spec 008).
+- **FR-003**: Hệ thống MUST chỉ nhận `source_url` thuộc nguồn chính thống: tên miền `.gov.vn` (kể cả cổng của tỉnh, thành phố, sở, ngành) hoặc `chinhphu.vn`, cùng `vbpl.vn` và `quochoi.vn` (file 4 mục 2; chủ dự án chốt 2026-12-23), và ghi `source_tier` tương ứng. Nguồn bậc 1 giữ như file 4; mọi cổng `.gov.vn` khác là bậc 2, cổng không thuộc nhóm có mã riêng ghi `source_site = gov_khac`. Văn bản do địa phương đăng lại MUST được kiểm đúng số hiệu và ngày ban hành. Trang tư nhân không được nhận; ngoại lệ đã duyệt từng dòng phải có cờ "KIỂM LINK"; danh sách domain nằm trong một file cấu hình duy nhất dùng chung với tính năng tra cứu web (spec 008).
 - **FR-004**: Hệ thống MUST tính lại `file_sha256` và đối chiếu với metadata; từ chối file trùng hash hoặc trùng doc_id.
 - **FR-005**: Hệ thống MUST phát hiện giá trị giữ chỗ/giả: tiêu đề dạng "Văn bản <số hiệu>", chữ "mock", ngày không có bằng chứng; văn bản như vậy không được đánh dấu đạt.
 - **FR-006**: Hệ thống MUST ghi `manifest.jsonl` một cách xác định (cùng đầu vào → cùng nội dung) và chỉ chứa văn bản đạt.
