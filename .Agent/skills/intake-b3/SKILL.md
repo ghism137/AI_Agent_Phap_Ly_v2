@@ -73,6 +73,7 @@ Chỉ đề xuất các trường sau; các trường còn lại do code (B1/B2)
 | `is_consolidated`, `consolidates`, `consolidated_through` | VBHN: phần đầu ("hợp nhất từ…") và chú thích | `consolidates` = `doc_id` văn bản gốc; `consolidated_through` = các văn bản sửa đổi đã hợp nhất |
 | `parent_doc_id` | Phụ lục/biểu mẫu: văn bản ban hành kèm | Văn bản thường: `null` |
 | `source_doc_id` | Mã văn bản trên trang nguồn (ví dụ `ItemID` trong URL) | Không thấy thì bỏ qua |
+| `yeu_to_quyet_dinh` | **Chỉ án lệ** (`AL-…`): mục Khái quát và Nội dung án lệ trong `text.md` | `value` là mảng `{"yeu_to", "evidence"}`: mỗi phần tử một tình tiết Tòa coi là quyết định, `evidence` chép nguyên văn từ hai mục đó. Không ghi `provenance` |
 
 Không ghi `amends`, `amended_by`, `replaces`, `replaced_by`, `guides`: code sinh từ quan hệ (FR-017).
 

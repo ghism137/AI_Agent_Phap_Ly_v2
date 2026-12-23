@@ -150,11 +150,11 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 ### Functional Requirements
 
 - **FR-001**: Ingestion MUST đọc văn bản từ `manifest.jsonl` (spec 001) thay vì suy metadata từ tên thư mục/tên file; bỏ `status = in_force` gán cứng.
-- **FR-002**: Mỗi chunk MUST đạt `contracts/chunk.schema.json` của spec 001 (chunk_id dạng `{doc_id}#d{dieu}k{khoan}p{diem}`, article_title, parent_chunk_id, valid_from, valid_to, has_table, groups, domain, contract_types, content_hash, char_start/char_end, cross_refs).
+- **FR-002**: Mỗi chunk MUST đạt `contracts/chunk.schema.json` của spec 001 (chunk_id dạng `{doc_id}#d{dieu}k{khoan}p{diem}[~{n}]`, article_title, parent_chunk_id, valid_from, valid_to, has_table, groups, domain, contract_types, content_hash, char_start/char_end, cross_refs).
 - **FR-003**: Payload Qdrant MUST chứa các trường cần lọc và trích dẫn: hiệu lực, định danh, nguồn, article_title, groups, contract_types.
 - **FR-004**: Truy xuất MUST nhận tham số `as_of` và chỉ trả chunk có `valid_from ≤ as_of` và (`valid_to` rỗng hoặc `valid_to ≥ as_of`).
 - **FR-005**: Nội dung đưa cho LLM MUST có tiêu đề Điều (và tên Chương/Mục nếu có); chunk chỉ có tiêu đề MUST được gộp.
-- **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS`; không cắt giữa đơn vị, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
+- **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS` (không đạt cả hai thì giữ `CHUNK_MAX_CHARS`, chấp nhận chunk nhỏ kèm cảnh báo); không cắt giữa đơn vị gom, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter`; các mảnh của cùng một đơn vị có `chunk_id` khác nhau nhờ hậu tố `~{n}` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
 - **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định.
 - **FR-008**: Ingestion MUST kiểm tra cấu trúc (số Điều/Khoản/Điểm tăng liên tục) và chặn văn bản vi phạm không có giải thích.
 - **FR-009**: Ingestion MUST ghi vào collection mới (ví dụ `legal_chunks_v2`) với checksum, không thay đổi collection cũ.
@@ -194,8 +194,8 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **SC-004**: Độ phủ Điều top-5 trên bộ golden retrieval lao động không giảm so với baseline (43/45 trước v2).
 - **SC-005**: Lô thử 5 văn bản (User Story 0) đi hết B1–B4 không cần thao tác tay ngoài B3 và B5; báo cáo bắt đúng mọi ca cài sẵn.
 - **SC-006**: 0 giá trị `method = agent` vào `manifest.jsonl` mà không có câu trích đã kiểm và `verified_by`.
-- **SC-007**: Trên các Điều dài của kho lao động, chia theo ngữ nghĩa không làm giảm độ phủ Điều top-5 so với chia theo Khoản đơn thuần (đo bằng `be/eval/run_retrieval.py`) trước khi bật làm mặc định; 0 chunk cắt giữa Khoản.
-- **SC-008**: 100% án lệ nhập vào có đủ 9 mục hoặc bị dừng có lý do; 100% truy xuất án lệ trả đủ gói; 0 chunk Nội dung án lệ bị chia.
+- **SC-007**: Trên các Điều dài của kho lao động, chia theo ngữ nghĩa không làm giảm độ phủ Điều top-5 so với chia theo Khoản đơn thuần (đo bằng `be/eval/run_retrieval.py`) trước khi bật làm mặc định; 0 chunk cắt giữa Khoản khi Khoản không dài hơn `CHUNK_MAX_CHARS`; Khoản dài hơn chỉ được cắt ở ranh giới điểm hoặc câu (FR-006).
+- **SC-008**: 100% án lệ nhập vào có đủ 8 mục bắt buộc (mọi mục ở data-model §10 trừ "Vị trí nội dung án lệ", án lệ đời đầu không có) hoặc bị dừng có lý do; 100% truy xuất án lệ trả đủ gói; 0 chunk Nội dung án lệ bị chia.
 - **SC-009**: Mọi ca trong `be/tests/regressions/parser_v1_cases.json` qua khi các hàm v2 tương ứng đã có.
 
 ## Assumptions

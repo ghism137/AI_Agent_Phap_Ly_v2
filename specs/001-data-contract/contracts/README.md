@@ -16,7 +16,7 @@ Schema chỉ kiểm được hình dạng. Các luật sau **phải** do bộ ki
 - FR-017: trường quan hệ cấp văn bản sinh từ `relations.jsonl`, không lệch.
 - FR-018: `het_hieu_luc_mot_phan` có quan hệ `repeals`/`replaces` nhắm vào vị trí cụ thể.
 - FR-019: mã thành viên có trong file cấu hình.
-- FR-023: mỗi dòng `an_le.csv` có đúng một văn bản `doc_type = an_le`; `precedent.so_an_le` khớp `official_number`; `valid_from` = `precedent.ngay_ap_dung`.
+- FR-023: mỗi dòng `an_le.csv` có `download_status = da_duyet` có đúng một văn bản `doc_type = an_le` trong manifest, và ngược lại. Dòng chưa tải, đang xử lý hoặc `viec_can_lam = Không tải - bỏ qua` không phải lỗi, chỉ đếm trong báo cáo độ phủ. Với văn bản đã có: `precedent.so_an_le` khớp `official_number`; `valid_from` = `precedent.ngay_ap_dung`.
 
 Agent (Gemini trong Antigravity, Claude) ghi giá trị với `provenance.method = agent`, kèm câu trích nguyên văn. Giá trị đó
 chỉ là đề xuất cho tới khi người duyệt điền `verified_by`.
