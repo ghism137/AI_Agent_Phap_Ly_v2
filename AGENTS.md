@@ -29,6 +29,7 @@ biểu mẫu); mọi thay đổi mới đi theo spec trong `specs/`. Dữ liệu
 ## 3. Cách làm việc (tóm tắt; luật đầy đủ ở `.Agent/rules/`)
 
 - **Không sửa `main`.** `main` được bảo vệ: chỉ nhận PR, CI `backend-tests` phải xanh.
+- **Không merge PR, không tự duyệt spec.** Chỉ chủ dự án tự chạy, kể cả khi đã đồng ý trong chat (`branching.md` mục 4, R-owner).
 - **Chỉ làm trong worktree được giao** (đường dẫn tuyệt đối trong lời giao việc), không tự tạo worktree. Người điều
   phối tạo bằng `python .Agent/scripts/wt.py`.
 - **Commit trên nhánh `ide/*` có hai dòng liền nhau ở đoạn cuối message:** `Job: T004` (hoặc `chore`) và

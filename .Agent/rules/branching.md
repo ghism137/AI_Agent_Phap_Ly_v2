@@ -27,11 +27,11 @@ python .Agent/scripts/wt.py new 001-data-contract        # ide/001-data-contract
 # ... giao job, commit trong worktree (trailer Job:/Agent:) ...
 git push -u origin ide/001-data-contract
 gh pr create --base main --fill
-# reviewer agent review → sửa → CI xanh → gh pr merge --merge --delete-branch
+# reviewer agent review → sửa → CI xanh → báo chủ dự án; CHỦ DỰ ÁN tự merge (R-owner, mục 4)
 python .Agent/scripts/wt.py prune --yes
 ```
 
-## 4. Hai luật giữ `main` khỏe
+## 4. Ba luật giữ `main` khỏe
 
 **R-sync: không để nhánh lệch xa `main`.**
 - Đầu mỗi phiên làm trên một mục: `wt.py sync <mục>` (merge `origin/main` vào nhánh; merge, không rebase, vì nhánh đã
@@ -42,6 +42,17 @@ python .Agent/scripts/wt.py prune --yes
 **R-gate: CI là cổng vào `main`.** Workflow `.github/workflows/ci.yml` (job `backend-tests`) chạy test offline cho mọi
 PR và là check bắt buộc trong branch protection. Test cần Qdrant/GPU/mạng phải tự skip khi thiếu dịch vụ; chạy thật trên
 VM. Không tắt check để merge cho nhanh.
+
+**R-owner: chỉ chủ dự án merge vào `main` và duyệt spec** (chủ dự án chốt 23/12/2026).
+- Agent **không** merge PR vào `main` bằng bất kỳ cách nào: `gh pr merge` (có hay không có `--admin`), auto-merge, gọi
+  API, bấm trên web. Lời đồng ý trong chat cũng không thay được: agent đưa số PR, tình trạng CI và lệnh, chủ dự án tự chạy.
+- Agent không approve PR, không sửa hay tắt ruleset `main-guard`, branch protection, CODEOWNERS để merge được.
+- Chủ dự án merge PR đứng tên mình trên web bằng ô "Merge without waiting for requirements to be met (bypass rules)",
+  hoặc tự chạy `gh pr merge <N> --merge --admin`; ô này bỏ qua cả CI nên xem CI xanh trước.
+- Agent chỉ đề xuất và sửa nội dung spec. Dòng `**Status**` của spec do chủ dự án quyết định; agent không tự chuyển
+  `Draft` sang trạng thái đã duyệt. PR sửa spec được merge **không** có nghĩa là spec đã duyệt.
+- Không áp dụng cho `wt.py merge-child` (gộp job con về nhánh mục) và `wt.py sync` (đưa `main` vào nhánh).
+- Trước khi đẩy thêm commit vào nhánh đã mở PR: kiểm PR còn mở; đã merge thì mở PR mới.
 
 ## 5. Thu hoạch `ais/*`
 
