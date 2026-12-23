@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/court-decision.schema.json",
+  "title": "Bản án/quyết định của Tòa án: phần dùng chung cho bản án công bố (trường judgment, doc_type = ban_an) và nguồn của án lệ (precedent.nguon_an_le)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "loai",
+    "so",
+    "ngay",
+    "toa_an",
+    "loai_an",
+    "linh_vuc",
+    "quy_dinh_ap_dung",
+    "provenance"
+  ],
+  "$defs": {
+    "kind": {
+      "enum": [
+        "ban_an_so_tham",
+        "ban_an_phuc_tham",
+        "quyet_dinh_giam_doc_tham",
+        "quyet_dinh_tai_tham",
+        "quyet_dinh_khac"
+      ]
+    }
+  },
+  "properties": {
+    "loai": {
+      "$ref": "#/$defs/kind"
+    },
+    "so": {
+      "type": "string",
+      "description": "Số bản án/quyết định như trong văn bản, ví dụ 27/2008/DS-ST, 04/2010/QĐ-HĐTP"
+    },
+    "ngay": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "toa_an": {
+      "type": "string",
+      "description": "Tên tòa ra bản án/quyết định"
+    },
+    "ma_toa": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+      "description": "Mã tòa dùng trong doc_id (__TA-{ma_toa}); bảng mã ở file 4 mục 14"
+    },
+    "loai_an": {
+      "$ref": "common.schema.json#/$defs/case_type"
+    },
+    "linh_vuc": {
+      "$ref": "common.schema.json#/$defs/area"
+    },
+    "ten_vu_an": {
+      "type": "string",
+      "description": "Tên vụ án/quan hệ tranh chấp như văn bản ghi, ví dụ 'Tranh chấp hợp đồng chuyển nhượng quyền sử dụng đất'"
+    },
+    "quy_dinh_ap_dung": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/legal_ref"
+      },
+      "description": "Điều luật Tòa viện dẫn trong phần nhận định và quyết định"
+    },
+    "ket_qua": {
+      "type": "string",
+      "description": "Tóm tắt phần Quyết định, nguyên văn câu đầu (ví dụ 'Không chấp nhận kháng nghị …')"
+    },
+    "da_che_thong_tin": {
+      "type": "boolean",
+      "description": "Bản công bố đã che thông tin cá nhân (bản án trên cổng công bố bản án); giữ nguyên như bản công bố (FR-025)"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/provenance"
+      },
+      "required": [
+        "so",
+        "ngay",
+        "toa_an"
+      ]
+    }
+  }
+}

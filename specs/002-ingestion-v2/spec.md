@@ -26,6 +26,13 @@ Văn bản được **tải tay** (các cổng chính thống chặn tải tự 
 
 Sau B5, ingestion (các User Story dưới đây) đọc `manifest.jsonl`, `relations.jsonl` và tách chunk.
 
+**Sửa đổi 2026-12-22 (chủ dự án chốt; căn cứ `notes/parser-v1-review.md`, `notes/parser-v2-plan.md`):**
+- Chunk: giữ đơn vị Điều rồi Khoản; Điều quá dài chia **theo ngữ nghĩa** (gom Khoản liền nhau theo độ giống nghĩa, BGE-M3), không cắt theo ký tự/token như v1 (FR-006).
+- Án lệ là loại tài liệu riêng (spec 001 FR-022 đến FR-025): cây cấu trúc riêng, chia chunk theo vai trò từng phần, index riêng, truy xuất trả cả gói (User Story 5, FR-019 đến FR-022).
+- `.doc`: giữ research R4 (LibreOffice; không có thì dừng), không dùng Word COM.
+- Tên đương sự trong án lệ giữ như bản công bố (spec 001 FR-025).
+- Lỗi của parser v1 là test mặc định của v2: `be/tests/regressions/parser_v1_cases.json`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 0 - Xử lý một lô văn bản tải tay tới hàng đợi duyệt (Priority: P1)
@@ -108,6 +115,28 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 
 1. **Given** loại `hd_lao_dong`, **When** lấy checklist, **Then** có Điều 21 BLLĐ 2019 kèm các khoản nội dung.
 
+---
+
+### User Story 5 - Nhập án lệ và truy xuất theo gói (Priority: P2)
+
+Người tải thả án lệ (docx và trang án lệ đã lưu) vào `nhap/AL-…/`. Quy trình B1–B5 nhận biết án lệ, tách các mục (Nguồn, Vị
+trí, Khái quát, Quy định liên quan, Từ khóa, Nội dung vụ án, Nhận định, Quyết định, Nội dung án lệ), sinh meta `precedent`
+và chunk theo vai trò. Khi truy xuất, một chunk án lệ khớp kéo theo cả gói: thẻ án lệ, Nội dung án lệ, Nhận định, Quyết định.
+
+**Why this priority**: Án lệ cho biết Tòa đã xử một tình huống cụ thể ra sao; là căn cứ cho sinh giả thuyết và cho giả thuyết
+cảnh báo khi rà soát, soạn hợp đồng. Nhưng án lệ không phải văn bản quy phạm, nên phải tách khỏi kho luật và luôn hiện kèm
+lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài vẫn có thể xử khác nếu yếu tố quyết định khác.
+
+**Independent Test**: Án lệ 04/2016/AL (đã có, `nhap/DD-43/`) và một án lệ tổng hợp tên giả có đánh số đoạn [n] trong test:
+đủ 9 mục, đoạn nhận định được trích trong Nội dung án lệ được đánh dấu, chunk đạt `chunk.schema.json`, truy xuất trả đủ gói.
+
+**Acceptance Scenarios**:
+
+1. **Given** án lệ 04/2016/AL, **When** chạy B2, **Then** `structure.json` có đủ các mục; câu "Hội đồng Thẩm phán … nhận định:" mở phần Nhận định dù không phải dòng tiêu đề; câu "Bởi các lẽ trên, căn cứ …" thuộc Quyết định.
+2. **Given** án lệ thiếu mục Khái quát hoặc Nội dung án lệ, **When** chạy B2, **Then** văn bản dừng với lý do, không đoán.
+3. **Given** đoạn trong Nội dung án lệ trùng một đoạn nhận định, **When** chia chunk, **Then** chunk chứa đoạn đó có `is_precedent_holding = true` và không bị gộp với đoạn nhận định khác.
+4. **Given** câu hỏi khớp một chunk Nhận định, **When** truy xuất án lệ, **Then** kết quả có thẻ án lệ, Nội dung án lệ, Nhận định và Quyết định của cùng án lệ, ghi rõ đó là án lệ (không phải văn bản quy phạm).
+
 ### Edge Cases
 
 - Điều bị sửa ở thời điểm khác văn bản: `valid_from/valid_to` cấp chunk ghi đè cấp văn bản.
@@ -125,7 +154,7 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 - **FR-003**: Payload Qdrant MUST chứa các trường cần lọc và trích dẫn: hiệu lực, định danh, nguồn, article_title, groups, contract_types.
 - **FR-004**: Truy xuất MUST nhận tham số `as_of` và chỉ trả chunk có `valid_from ≤ as_of` và (`valid_to` rỗng hoặc `valid_to ≥ as_of`).
 - **FR-005**: Nội dung đưa cho LLM MUST có tiêu đề Điều (và tên Chương/Mục nếu có); chunk chỉ có tiêu đề MUST được gộp.
-- **FR-006**: Parser MUST tách đến cấp Điểm khi Điều/Khoản vượt ngưỡng độ dài, và giữ bảng ở dạng có cấu trúc.
+- **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS`; không cắt giữa đơn vị, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
 - **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định.
 - **FR-008**: Ingestion MUST kiểm tra cấu trúc (số Điều/Khoản/Điểm tăng liên tục) và chặn văn bản vi phạm không có giải thích.
 - **FR-009**: Ingestion MUST ghi vào collection mới (ví dụ `legal_chunks_v2`) với checksum, không thay đổi collection cũ.
@@ -138,6 +167,13 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 - **FR-016**: B4 MUST kiểm theo spec 001 (schema, câu trích, quan hệ) và đối chiếu ba nguồn: nội dung văn bản, trang nguồn đã lưu, dòng danh mục; mọi chỗ lệch vào hàng đợi duyệt kèm lý do. B4 tính `relation_id` cho quan hệ B3 đề xuất; câu trích của quan hệ phải chứa số hiệu văn bản kia, và `effective_from` bằng ngày trong câu trích, hoặc bằng `valid_from` đã kiểm của văn bản source khi câu không có ngày.
 - **FR-017**: B5 MUST là bước duy nhất ghi `.meta.json`, `manifest.jsonl`, `relations.jsonl` và đổi `download_status = da_duyet`; người duyệt khác người tải.
 - **FR-018**: B1, B2, B4 MUST chạy offline (không mạng, không model, không khóa API), xác định (cùng đầu vào → cùng kết quả) và chạy lại an toàn.
+- **FR-019**: B1 MUST nhận án lệ từ `Data/nhap/AL-…/` khớp dòng `an_le.csv` (spec 001 FR-022); B2 MUST nhận biết án lệ (dòng danh mục và dòng đầu "Án lệ số NN/YYYY/AL" phải khớp, lệch thì dừng) và tách theo cây án lệ (data-model §10), không theo Điều/Khoản.
+- **FR-020**: Chunk án lệ MUST chia theo vai trò: phần giới thiệu thành một chunk thẻ án lệ (theo cấu trúc; chia đệ quy chỉ khi vượt ngưỡng); Nội dung vụ án theo mốc trình bày (nguyên đơn, bị đơn, người liên quan, sơ thẩm, phúc thẩm, kháng nghị) rồi chia đệ quy theo đoạn, câu; Nhận định chia theo ngữ nghĩa trên đơn vị đoạn, đoạn được trích trong Nội dung án lệ luôn là ranh giới; Quyết định một chunk (chỉ tách theo mục khi vượt ngưỡng); Nội dung án lệ một chunk, không bao giờ chia, giữ nguyên văn. Mỗi chunk ghi `part_role`.
+- **FR-021**: Chunk án lệ MUST ghi vào collection riêng (ví dụ `precedent_chunks_v2`), không trộn với văn bản quy phạm; truy xuất án lệ MUST trả cả gói của án lệ khớp (thẻ, Nội dung án lệ, Nhận định, Quyết định; Nội dung vụ án khi cần so tình tiết) và câu trả lời MUST ghi rõ đó là án lệ, phần nào là Nội dung án lệ.
+- **FR-022**: `precedent.quy_dinh_lien_quan` MUST được nối sang `doc_id` và locator khi văn bản có trong kho (văn bản đã hết hiệu lực vẫn nối, kèm `status`), để truy xuất được từ Điều luật sang án lệ.
+- **FR-023**: Giải đáp vướng mắc (spec 001 FR-026) MUST được tách theo phần và câu hỏi–đáp (data-model §11), mỗi cặp hỏi–đáp một chunk, chỉ index các phần thuộc phạm vi dân sự; giải đáp dạng PDF scan đi qua OCR (spec 009) rồi dừng chờ người duyệt đối chiếu toàn văn từng từ, xong mới sang B2 (spec 001 FR-026); viện dẫn trong câu trả lời được nối sang văn bản trong kho và B4 gắn cờ khi điều luật được viện dẫn đã hết hiệu lực.
+- **FR-024**: Bản án công bố (spec 001 FR-027) MUST dùng lớp bản án của bộ tách án lệ (data-model §10), không viết bộ tách riêng; chunk như phần tương ứng của án lệ, xếp sau án lệ khi truy xuất.
+- **FR-025**: Sau khi người tải nộp file và trước B2, mỗi file trong `Data/nhap/` MUST được kiểm dạng file: code đo trước (đuôi thật, số trang, số ký tự mỗi trang, tỷ lệ ký tự tiếng Việt), rồi một model nhẹ xem mẫu (trang đầu, giữa, cuối và đoạn chữ trích được), không đọc toàn văn. Kết quả là một trong: `chu` (trích chữ được), `scan` (cần OCR), `lan_lon` (trang có chữ, trang là ảnh; ghi số trang cần OCR), `loi_font` (có lớp chữ nhưng vỡ), `hong` (rỗng, không mở được, sai văn bản), kèm lý do một câu. Model chỉ phân loại, không chép hay sửa nội dung; code và model khác kết quả thì gắn cờ cho người duyệt.
 
 ### Key Entities
 
@@ -146,6 +182,7 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 - **IngestReport**: số liệu sau ingest (số chunk theo loại, trùng, chặn, thiếu trường).
 - **WorkItem**: một văn bản đang đi qua B1–B5 (`xu_ly/{id}/`): bước hiện tại, file trung gian, cờ cần duyệt.
 - **ReviewQueue**: danh sách giá trị/quan hệ bị gắn cờ, kèm lý do và câu trích, chờ người duyệt.
+- **PrecedentBundle**: gói trả về khi một chunk án lệ khớp: thẻ, Nội dung án lệ, Nhận định, Quyết định (và Nội dung vụ án khi cần).
 
 ## Success Criteria *(mandatory)*
 
@@ -157,10 +194,15 @@ checklist theo loại hợp đồng (D7), phục vụ spec 007 và 011.
 - **SC-004**: Độ phủ Điều top-5 trên bộ golden retrieval lao động không giảm so với baseline (43/45 trước v2).
 - **SC-005**: Lô thử 5 văn bản (User Story 0) đi hết B1–B4 không cần thao tác tay ngoài B3 và B5; báo cáo bắt đúng mọi ca cài sẵn.
 - **SC-006**: 0 giá trị `method = agent` vào `manifest.jsonl` mà không có câu trích đã kiểm và `verified_by`.
+- **SC-007**: Trên các Điều dài của kho lao động, chia theo ngữ nghĩa không làm giảm độ phủ Điều top-5 so với chia theo Khoản đơn thuần (đo bằng `be/eval/run_retrieval.py`) trước khi bật làm mặc định; 0 chunk cắt giữa Khoản.
+- **SC-008**: 100% án lệ nhập vào có đủ 9 mục hoặc bị dừng có lý do; 100% truy xuất án lệ trả đủ gói; 0 chunk Nội dung án lệ bị chia.
+- **SC-009**: Mọi ca trong `be/tests/regressions/parser_v1_cases.json` qua khi các hàm v2 tương ứng đã có.
 
 ## Assumptions
 
-- Phạm vi đợt này: lao động và `chung/` liên quan; hôn nhân gia đình, đất đai ingest khi đội crawl nộp đạt spec 001.
+- Phạm vi đợt này: lao động và `chung/` liên quan; hôn nhân gia đình, đất đai ingest khi đội crawl nộp đạt spec 001. Án lệ: toàn bộ án lệ dân sự và 2 án lệ hành chính về đất đai (spec 001 FR-023), nhập sau văn bản lao động.
+- Giải đáp vướng mắc và bản án công bố nhập sau án lệ (đợt sau, T052–T055). Bảng rủi ro hợp đồng (loại hợp đồng, loại điều khoản → căn cứ luật, án lệ, giải đáp) là dữ liệu nhóm tự lập, chủ dự án duyệt, không qua B1–B5; schema làm ở spec của UC rà soát hợp đồng.
+- Bộ so tình huống án lệ (dùng chung cho sinh giả thuyết, rà soát và soạn hợp đồng) thuộc spec của các UC đó; spec này chỉ chuẩn bị dữ liệu (`precedent.yeu_to_quyet_dinh`, gói truy xuất).
 - BGE-M3 dense giữ làm mặc định; hybrid vẫn tắt trừ khi đo lại tốt hơn.
 - Danh sách điều luật mang thẻ `contract_types` do chủ dự án duyệt.
 - Quan hệ sửa đổi cấp Điều được ghi vào `relations.jsonl` từ đợt này (spec 001); áp hiệu lực cấp Điều vào `valid_from`/`valid_to` của chunk theo các quan hệ đã duyệt.

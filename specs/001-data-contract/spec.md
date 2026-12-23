@@ -16,6 +16,14 @@ cấp Điều (`relations.jsonl`), hiệu lực từng phần, chú thích VBHN 
 trường quan trọng, bản lưu trang nguồn, bí danh thay tên người, quy tắc `chunk_id`, bảng dạng Markdown, docx là bản xử lý
 bắt buộc (PDF không bắt buộc).
 
+**Sửa đổi 2026-12-22 (chủ dự án chốt):** án lệ là loại tài liệu riêng, không phải văn bản quy phạm pháp luật: danh mục
+riêng `an_le.csv`, metadata riêng (`precedent.schema.json`), lấy toàn bộ án lệ thuộc 4 loại án dân sự và 2 án lệ hành chính về đất đai (FR-022 đến FR-025).
+Cùng nhóm "tài liệu xét xử" (không phải văn bản quy phạm) còn giải đáp vướng mắc của TANDTC (`giai_dap.csv`, FR-026) và
+bản án đã công bố chọn lọc (`ban_an.csv`, FR-027); phần bản án/quyết định dùng chung một schema (`court-decision.schema.json`)
+cho bản án công bố và nguồn của án lệ. Mỗi loại một tiền tố mã riêng (FR-028).
+Locator thêm Điều có chữ `đ` (`d12dd`), khoảng Khoản/điểm cho chunk chia theo ngữ nghĩa (`d36k2-k4`) và vị trí trong án lệ
+(`al-…`) (FR-020).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Đội crawl nộp lô văn bản và nhận kết quả kiểm tra (Priority: P1)
@@ -100,7 +108,9 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - Unicode tổ hợp và dựng sẵn: chuẩn hóa NFC trước khi băm và so khớp.
 - `status_checked_at` quá 30 ngày trước ngày ingest: cảnh báo.
 - VBHN thiếu `consolidated_through`: từ chối.
-- Điều được bổ sung có chữ (Điều 10a): `chunk_id` dạng `#d10a`. Điểm "đ": `pdd`.
+- Điều được bổ sung có chữ (Điều 10a): `chunk_id` dạng `#d10a`; Điều 12đ: `#d12dd`. Điểm "đ": `pdd`.
+- Án lệ bị bãi bỏ hoặc thay thế: giữ trong kho, `status = het_hieu_luc_toan_bo`, `valid_to` = ngày bãi bỏ, `precedent.bai_bo_boi` ghi quyết định.
+- Một án lệ thuộc nhiều lĩnh vực: `precedent.linh_vuc` ghi đủ; `domain` theo quy tắc văn bản nhiều lĩnh vực (`chung`).
 - Chỉ có PDF, có lớp chữ: trích chữ bằng code, `text_source = pdf_text`, không OCR. PDF scan (không có lớp chữ): `text_source = ocr`, chuyển spec 009, gắn cờ cần duyệt.
 - Giá trị do agent trích (`method = agent`) có bằng chứng khớp vẫn chỉ là đề xuất cho tới khi có `verified_by`.
 - Một Khoản bị sửa nhiều lần: mỗi lần một quan hệ; hiệu lực tại một ngày lấy quan hệ có `effective_from` gần nhất không sau ngày đó.
@@ -128,8 +138,15 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **FR-017**: Quan hệ giữa văn bản MUST lưu ở `relations.jsonl`, mỗi dòng một quan hệ: loại (`amends`, `supplements`, `repeals`, `replaces`, `guides`, `consolidates`), văn bản và vị trí nguồn, văn bản và vị trí đích (null = cả văn bản), `effective_from`, bằng chứng. Các trường cấp văn bản `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` MUST được sinh từ `relations.jsonl`, không nhập tay riêng.
 - **FR-018**: Văn bản `het_hieu_luc_mot_phan` MUST có ít nhất một quan hệ `repeals` hoặc `replaces` nhắm vào vị trí cụ thể.
 - **FR-019**: `crawler` và `verified_by` MUST là mã thành viên khai trong `Data/danh_muc/members.csv` (chỉ mã và vai trò), không phải tên thật hay email: repo public.
-- **FR-020**: `chunk_id` MUST theo mẫu `{doc_id}#d{dieu}[k{khoan}][p{diem}]`; số Điều có thể kèm chữ thường (`10a`); điểm chuyển ASCII (`đ` → `dd`). Dấu chú thích bị bỏ khỏi `content` và lưu trong `footnotes`. Bảng lưu trong `content` dạng bảng Markdown, `has_table = true`. Chunk MUST ghi `text_source` (`docx`, `pdf_text`, `ocr`) và `parser_version`.
-- **FR-021**: JSON Schema trong `contracts/` (văn bản, quan hệ, chunk) MUST là nguồn kiểm tra bằng máy duy nhất; bộ kiểm tra dùng chúng, không chép lại luật trong code.
+- **FR-020**: `chunk_id` MUST theo mẫu `{doc_id}#{locator}` với `locator` theo `common.schema.json`: văn bản quy phạm `d{dieu}[k{khoan}][p{diem}]`; số Điều có thể kèm chữ thường (`10a`, Điều 12đ → `12dd`); điểm chuyển ASCII (`đ` → `dd`); chunk gồm nhiều Khoản hoặc điểm liền nhau ghi khoảng (`d36k2-k4`, `d36k2pa-pc`); án lệ `al-{mục}[-d{đoạn}[-d{đoạn}]]`. Chunk MUST ghi `chunk_method` (`structure`, `recursive`, `semantic`); chunk `semantic` ghi thêm `segmenter` (model và tham số). Dấu chú thích bị bỏ khỏi `content` và lưu trong `footnotes`. Bảng lưu trong `content` dạng bảng Markdown, `has_table = true`. Chunk MUST ghi `text_source` (`docx`, `pdf_text`, `ocr`) và `parser_version`.
+- **FR-021**: JSON Schema trong `contracts/` (văn bản, quan hệ, chunk, án lệ) MUST là nguồn kiểm tra bằng máy duy nhất; bộ kiểm tra dùng chúng, không chép lại luật trong code.
+- **FR-022**: Án lệ MUST là loại tài liệu riêng (`doc_type = an_le`), không xếp cùng văn bản quy phạm: danh mục riêng `Data/danh_muc/an_le.csv`, mã dòng `AL-{số}-{năm}` (`AL-04-2016` = Án lệ 04/2016/AL), cùng định dạng file và các cột như `catalog.csv` (`official_number` = số án lệ, ví dụ `04/2016/AL`; `source_site = anle.toaan.gov.vn`) cộng các cột `loai_an`, `linh_vuc` (nhiều giá trị, cách nhau bằng `;`), `ngay_ap_dung`, `old_id` (mã dòng cũ trong `catalog.csv`, nếu có). Án lệ ngoài phạm vi FR-023 đã có trong danh mục cũ giữ dòng với `viec_can_lam = Không tải - bỏ qua` để chủ dự án quyết. Văn bản về án lệ (nghị quyết quy định việc lựa chọn, áp dụng án lệ) vẫn ở `catalog.csv`.
+- **FR-023**: Phạm vi án lệ: toàn bộ án lệ đã công bố thuộc loại án `dan_su`, `hon_nhan_gia_dinh`, `kinh_doanh_thuong_mai`, `lao_dong`, kể cả án lệ đã bị bãi bỏ (giữ để tra theo thời điểm). Án lệ hình sự, hành chính không nhận, trừ án lệ hành chính về đất đai được chủ dự án duyệt từng cái: 89/2026/AL, 90/2026/AL (duyệt 2026-12-23, `loai_an = hanh_chinh`). Nguồn bậc 1 của án lệ là trang án lệ của Tòa án nhân dân tối cao (`anle.toaan.gov.vn`, `source_site = anle_toaan`, `source_tier = 1`); quyết định công bố đối chiếu thêm trên Công báo khi có.
+- **FR-024**: Meta của án lệ MUST có trường `precedent` đạt `precedent.schema.json`: số án lệ, loại án, lĩnh vực (nhiều giá trị), ngày thông qua, quyết định công bố, ngày áp dụng (= `valid_from`), nguồn án lệ (loại, số, ngày, tòa ra bản án/quyết định gốc), từ khóa, khái quát nội dung, quy định pháp luật liên quan (nối sang `doc_id` và locator khi có trong kho), yếu tố quyết định. Nguồn án lệ và từ khóa là trường bắt buộc vì dùng làm cơ sở cho đề xuất kiểm định. Số án lệ, ngày thông qua, quyết định công bố, ngày áp dụng MUST có `provenance` (FR-014).
+- **FR-025**: Tên đương sự, địa chỉ và các chi tiết khác trong án lệ MUST giữ nguyên như bản Tòa án công bố, không che (chủ dự án chốt 2026-12-22): đoạn trích có giá trị áp dụng phải khớp nguyên văn bản gốc. Đi kèm: không làm tính năng tìm theo tên người; test, bộ eval và mọi file commit vào repo chỉ dùng tên giả; log không in nội dung phần vụ án.
+- **FR-026**: Giải đáp vướng mắc của TANDTC (công văn, văn bản giải đáp, thông báo kết quả giải đáp trực tuyến) MUST là `doc_type = giai_dap`, danh mục `Data/danh_muc/giai_dap.csv`, mã dòng `GD-{số}-{năm}` (`GD-196-2023` = Công văn 196/TANDTC-PC năm 2023), meta có trường `guidance` đạt `guidance.schema.json`. Số hiệu không có năm thì `doc_id` chèn năm ban hành (`196_2023_TANDTC-PC`). Chỉ nhập các phần dân sự, hôn nhân và gia đình, kinh doanh thương mại, lao động, tố tụng dân sự, thi hành án dân sự; phần hình sự, hành chính giữ trong file nhưng không index. Câu giải đáp viện dẫn điều luật đã hết hiệu lực MUST bị gắn cờ khi kiểm. Nguồn bậc 1: `toaan.gov.vn` (`source_site = toaan`). Đa số giải đáp là PDF scan: `text_source = ocr`; bản chữ OCR MUST được người duyệt đối chiếu từng từ với bản scan, sửa trên bản xử lý (không sửa file gốc), và chỉ được chunk, index sau khi có `verified_by` (chủ dự án chốt 2026-12-23, tự làm phần đối chiếu; với giải đáp, người tải và người duyệt có thể là một). Công văn hướng dẫn một vấn đề đơn lẻ tạm chưa lấy.
+- **FR-027**: Bản án đã công bố MUST là `doc_type = ban_an`, danh mục `Data/danh_muc/ban_an.csv`, mã dòng `BA-{nhóm tình huống}-{stt}` (`BA-HN3-01` = bản án thứ nhất của nhóm HN3; `CH` cho hợp đồng, dân sự chung), meta có trường `judgment` đạt `court-decision.schema.json`. `doc_id` = số bản án chuẩn hóa cộng `__TA-{mã tòa}` (`27_2008_DS-ST__TA-HANOI`), vì số bản án chỉ duy nhất trong một tòa. Chỉ chọn bản án theo tiêu chí ở file 4 mục 14 (do chủ dự án duyệt danh sách); không tải hàng loạt. Nguồn bậc 1: cổng công bố bản án của TANDTC (`congbobanan.toaan.gov.vn`, `source_site = congbobanan`). Thông tin cá nhân giữ như bản công bố (FR-025).
+- **FR-028**: Tiền tố mã dòng danh mục MUST cho biết loại tài liệu và không trùng nhau (`common.schema.json#/$defs/catalog_id`): `LD-`, `HN-`, `DD-`, `CH-` văn bản quy phạm (`catalog.csv`); `AL-` án lệ; `GD-` giải đáp; `BA-` bản án. Văn bản quy phạm và tài liệu xét xử ở danh mục, thư mục `van_ban/` và collection index khác nhau; câu trả lời MUST ghi rõ loại của từng căn cứ.
 
 ### Key Entities
 
@@ -139,7 +156,11 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 - **CatalogItem**: một văn bản trong danh mục file 4 (nhóm, vai trò, ưu tiên, tình trạng repo).
 - **Relation**: một quan hệ sửa đổi/bổ sung/bãi bỏ/thay thế/hướng dẫn/hợp nhất giữa hai vị trí (văn bản, Điều, Khoản, Điểm), có ngày hiệu lực và bằng chứng.
 - **Provenance**: nguồn gốc của một giá trị: cách lấy, câu trích, file chứa câu trích, agent.
-- **ChunkMeta**: metadata cấp chunk (file 4 mục 9, bổ sung `footnotes`, `text_source`, `parser_version`).
+- **ChunkMeta**: metadata cấp chunk (file 4 mục 9, bổ sung `footnotes`, `text_source`, `parser_version`, `chunk_method`, `segmenter`).
+- **Precedent**: metadata riêng của một án lệ (FR-024), gắn vào DocumentMeta qua trường `precedent`.
+- **PrecedentCatalogItem**: một dòng `an_le.csv` (FR-022).
+- **CourtDecision**: một bản án/quyết định của Tòa án (`court-decision.schema.json`): trường `judgment` của bản án công bố, `precedent.nguon_an_le.quyet_dinh` của án lệ.
+- **Guidance**: metadata của một văn bản giải đáp (`guidance.schema.json`), mỗi câu hỏi–đáp là một đơn vị.
 
 ## Success Criteria *(mandatory)*
 
@@ -154,7 +175,7 @@ bịa; chạy kiểm tra; 3 quan hệ đạt, 2 bị loại với lý do "bằng
 
 ## Assumptions
 
-- Danh mục và nguồn theo file 4 phiên bản 1.0 (19/12/2026); schema metadata theo spec này và `contracts/` (thay file 4 mục 9).
+- Danh mục và nguồn theo file 4 phiên bản 1.0 (19/12/2026), án lệ theo file 4 phiên bản 1.7 (22/12/2026); schema metadata theo spec này và `contracts/` (thay file 4 mục 9).
 - Văn bản tải tay (các cổng chính thống chặn tải tự động; không xin được API). Agent (Gemini trong Antigravity, Claude) chỉ xử lý sau khi đã có file; mọi giá trị agent trích phải có bằng chứng theo FR-014–FR-016.
 - Dữ liệu nằm **ngoài repo**, trong `Data/` cạnh repo, chia theo việc: `danh_muc/`, `nhap/`, `xu_ly/`, `van_ban/`, `bieu_mau/`; code tìm qua `be/data_paths.py` (biến `DATA_ROOT`); chủ dự án chốt 2026-12-21, #17. Không chia theo phiên bản cũ/mới: dữ liệu hoặc đang dùng, hoặc bị xóa.
 - File lao động tải ở đợt trước không ghi đủ người tải, nguồn và thời điểm tải: chủ dự án quyết định (2026-12-21) không truy thêm, coi là do chủ dự án tải (mã `m1`). Từng file được đánh giá dùng/bỏ (spec 002, T044); file dùng được đi qua quy trình nhập của spec 002 như văn bản mới, nên metadata vẫn phải có bằng chứng từ trang nguồn.

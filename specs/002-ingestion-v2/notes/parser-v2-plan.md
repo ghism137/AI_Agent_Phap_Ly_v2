@@ -119,10 +119,11 @@ Cần sửa spec 002 khi tách job: `data-model.md` §6 (hiện ghi tách Điề
 
 Bước 1–3 không cần dữ liệu mới. Bước 5 cần thêm án lệ từ người tải để chốt mẫu.
 
-## 6. Cần chủ dự án quyết
+## 6. Quyết định của chủ dự án (22/12/2026, đã đưa vào spec 001, 002)
 
-1. Duyệt thêm cấp án lệ vào schema `structure` và `locator` (spec 001, 002) như mục 3.
-2. ~~HTML chỉ làm metadata hay làm bản chữ?~~ Đã quyết 22/12: có dùng HTML. Lưu ý: người tải hiện chủ yếu gửi link, không lưu trang `.html`.
-3. File `.doc` trên máy dev Windows: được dùng Word qua COM để chuyển, hay giữ quy tắc R4 (chỉ LibreOffice, không có thì dừng)?
-4. Tên đương sự trong án lệ: giữ như bản công bố, hay che trước khi index?
-5. `locator` và `chunk_id` cho chunk gồm nhiều Khoản (chia theo ngữ nghĩa): dạng khoảng như `d36k2-k4`, hay mỗi chunk lấy locator của Khoản đầu kèm danh sách locator con? Cần sửa `common.schema.json` (spec 001) nếu chọn dạng khoảng.
+1. Án lệ: loại tài liệu riêng, danh mục `an_le.csv`, meta `precedent`, cây cấu trúc và chia chunk theo vai trò, collection
+   riêng, truy xuất trả gói; lấy toàn bộ án lệ dân sự (spec 001 FR-022 đến FR-025; spec 002 User Story 5, data-model §10).
+2. Có dùng HTML. Lưu ý: người tải hiện chủ yếu gửi link, không lưu trang `.html`.
+3. `.doc`: giữ R4 (LibreOffice), không dùng Word COM.
+4. Tên đương sự trong án lệ: giữ như bản công bố; test chỉ dùng tên giả (spec 001 FR-025).
+5. Locator chunk nhiều Khoản: dạng khoảng `d36k2-k4`; Điều 12đ → `d12dd` (`common.schema.json`).

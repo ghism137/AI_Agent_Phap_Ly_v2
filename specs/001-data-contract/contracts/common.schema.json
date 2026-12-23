@@ -5,13 +5,13 @@
   "$defs": {
     "doc_id": {
       "type": "string",
-      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2})?$",
-      "description": "so_hieu_chuan (file 4 mục 3); phụ lục/mẫu thêm __plNN/__mauNN"
+      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2}|__TA-[A-Z0-9]+(-[A-Z0-9]+)*)?$",
+      "description": "so_hieu_chuan (file 4 mục 3); phụ lục/mẫu thêm __plNN/__mauNN; số hiệu không có năm (công văn) thì chèn năm ban hành sau số (196_2023_TANDTC-PC); bản án thêm __TA-{mã tòa} vì số bản án chỉ duy nhất trong một tòa (27_2008_DS-ST__TA-HANOI)"
     },
     "locator": {
       "type": "string",
-      "pattern": "^(d[0-9]+[a-z]?(k[0-9]+[a-z]?)?(p[a-z]{1,2})?|mo-dau|pl[0-9]{2}(-[0-9]+)?)$",
-      "description": "d{Điều}[k{Khoản}][p{điểm}], Điều có thể kèm chữ (d10a), điểm ASCII (đ → dd); mo-dau = phần mở đầu; plNN = phụ lục"
+      "pattern": "^(d[0-9]+(dd|[a-z])?(k[0-9]+[a-z]?(-k[0-9]+[a-z]?)?)?(p[a-z]{1,2}(-p[a-z]{1,2})?)?|mo-dau|pl[0-9]{2}(-[0-9]+)?|al-(the|nguon|vi-tri|khai-quat|quy-dinh|tu-khoa|vu-an|nhan-dinh|quyet-dinh|noi-dung)(-d[0-9]+(-d[0-9]+)?)?|ba-(dau|vu-an|nhan-dinh|quyet-dinh)(-d[0-9]+(-d[0-9]+)?)?|gd-(dau|p[0-9]+(-c[0-9]+)?))$",
+      "description": "Văn bản quy phạm: d{Điều}[k{Khoản}][p{điểm}]; Điều có thể kèm chữ (d10a, Điều 12đ → d12dd); điểm ASCII (đ → dd). Chunk gồm nhiều Khoản/điểm liền nhau ghi khoảng: d36k2-k4, d36k2pa-pc (chia theo ngữ nghĩa, spec 002 data-model §6). mo-dau = phần mở đầu; plNN = phụ lục. Án lệ: al-{mục}[-d{đoạn}[-d{đoạn}]] (al-the = thẻ án lệ, al-nhan-dinh-d3-d5 = đoạn 3 đến 5 phần nhận định); spec 002 data-model §10. Bản án: ba-{mục}[-d{đoạn}[-d{đoạn}]]. Giải đáp: gd-p{phần}[-c{câu}] (gd-p2-c3 = câu 3 của phần thứ 2), gd-dau = phần đầu."
     },
     "date": {
       "type": "string",
@@ -65,6 +65,69 @@
         "required": [
           "agent"
         ]
+      }
+    },
+    "catalog_id": {
+      "type": "string",
+      "pattern": "^((LD|HN|DD|CH)-[0-9]{2,3}[a-z]?|AL-[0-9]{2,3}-[0-9]{4}|GD-[0-9]{1,4}-[0-9]{4}|BA-(LD[0-9]{1,2}|HN[0-9]|DD[0-9]|CH)-[0-9]{2,3})$",
+      "description": "Mã dòng danh mục, tiền tố cho biết loại tài liệu: LD-/HN-/DD-/CH- văn bản quy phạm (catalog.csv); AL-{số}-{năm} án lệ (an_le.csv); GD-{số}-{năm} giải đáp vướng mắc của TANDTC (giai_dap.csv); BA-{nhóm tình huống}-{stt} bản án công bố (ban_an.csv, nhóm theo file 4 mục 5–8, CH = hợp đồng/dân sự chung)"
+    },
+    "case_type": {
+      "enum": [
+        "dan_su",
+        "hon_nhan_gia_dinh",
+        "kinh_doanh_thuong_mai",
+        "lao_dong",
+        "hanh_chinh"
+      ],
+      "description": "Loại án theo Tòa án: 4 loại án dân sự; hanh_chinh chỉ dùng cho án lệ hành chính về đất đai chủ dự án duyệt từng cái (spec 001 FR-023)"
+    },
+    "area": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "lao_dong",
+          "hon_nhan_gia_dinh",
+          "dat_dai",
+          "chung"
+        ]
+      },
+      "description": "Lĩnh vực của dự án, nhiều giá trị, dùng để lọc khi truy xuất"
+    },
+    "legal_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "van_ban"
+      ],
+      "properties": {
+        "van_ban": {
+          "type": "string",
+          "description": "Câu viện dẫn nguyên văn, ví dụ 'khoản 2 Điều 176 Bộ luật Dân sự năm 1995'"
+        },
+        "doc_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/doc_id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Văn bản trong kho, null nếu chưa có"
+        },
+        "locator": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/locator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       }
     }
   }
