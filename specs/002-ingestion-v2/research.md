@@ -88,7 +88,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R10. Nơi để dữ liệu (#17, chủ dự án chốt 2026-12-21: ngoài repo)
 
 - **Quyết định**: mọi dữ liệu nằm ngoài repo, trong thư mục `Data/` cạnh repo, chia theo việc (chủ dự án duyệt
-  2026-12-21; không chia theo phiên bản cũ/mới): `danh_muc/` (catalog, members), `nhap/{id}/` (người tải thả file),
+  2026-12-21; không chia theo phiên bản cũ/mới): `danh_muc/` (catalog, members), `nhap/{nhom}/` (người tải thả file, tên bắt đầu bằng mã),
   `xu_ly/{id}/` (file trung gian B1–B4), `van_ban/` (B5 ghi: văn bản đã duyệt, `.meta.json`, `manifest.jsonl`,
   `relations.jsonl`, `contract_requirements.json`), `bieu_mau/` (biểu mẫu). Code tìm qua `be/data_paths.py` (`DATA_ROOT`;
   `catalog_dir()`, `inbox_dir()`, `work_dir()`, `docs_dir()`, `forms_dir()`); không thấy thư mục thì dừng với lỗi rõ

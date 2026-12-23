@@ -8,7 +8,7 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 ```text
 Data/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
 ├── danh_muc/catalog.csv, an_le.csv, giai_dap.csv, ban_an.csv, members.csv   # người ghi (spec 001 FR-009, FR-019, FR-022, FR-026–FR-028)
-├── nhap/{id}/                            # người tải thả file; không ai sửa; id = LD-01…, AL-04-2016, GD-196-2023, BA-HN3-01
+├── nhap/{quy_pham,an_le,giai_dap,ban_an}/  # người tải thả file {id}.*; không ai sửa; id = LD-01…, AL-04-2016, GD-196-2023, BA-HN3-01
 ├── xu_ly/{id}/                           # file trung gian B1–B4, bản chép đã đặt tên
 ├── van_ban/                              # chỉ B5 ghi: văn bản đã duyệt
 │   ├── manifest.jsonl, relations.jsonl

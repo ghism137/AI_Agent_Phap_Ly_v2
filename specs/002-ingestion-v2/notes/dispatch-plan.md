@@ -72,7 +72,7 @@ hiệu, mọi dòng `bo` vì lỗi thời (đối chiếu trang hiệu lực).
 
 1. Báo cáo: số `dung`/`bo` theo lý do; văn bản trong danh mục chưa có file; file dùng được nhưng ngoài danh mục; danh
    mục đề xuất (T045).
-2. Chủ dự án duyệt → chuyển file `dung` vào `Data/nhap/{id}/`, xóa file `bo`, xóa `Data_Raw_n_Processing/`; cập nhật
+2. Chủ dự án duyệt → chuyển file `dung` vào `Data/nhap/quy_pham/`, xóa file `bo`, xóa `Data_Raw_n_Processing/`; cập nhật
    `catalog.csv`, file 4.
 3. Đề xuất commit (hạ tầng `.Agent/`, notes, tasks) và PR → chủ dự án duyệt mới đẩy.
 

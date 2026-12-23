@@ -2,7 +2,7 @@
 
 Layout of the data root, one folder per kind of work:
     danh_muc/   catalog.csv (documents to download), members.csv (member codes)
-    nhap/       files downloaded by hand, one folder per catalog id (spec 002, B1)
+    nhap/       files downloaded by hand: quy_pham/, an_le/, giai_dap/, ban_an/, named {id}.* (spec 002, B1)
     xu_ly/      intermediate files of steps B1-B4, one folder per catalog id
     van_ban/    approved documents: {domain}/{doc_type}/ + .meta.json, manifest.jsonl, relations.jsonl
     bieu_mau/   blank legal forms: goc/ (source docx), them/ (added forms), chunk/ (form chunks), metadata/, ra_soat/
@@ -40,7 +40,7 @@ def catalog_dir() -> Path:
 
 
 def inbox_dir() -> Path:
-    """`nhap/`: hand-downloaded files, `nhap/{id}/`."""
+    """`nhap/`: hand-downloaded files, `nhap/{group}/{id}.*`."""
     return data_root() / "nhap"
 
 

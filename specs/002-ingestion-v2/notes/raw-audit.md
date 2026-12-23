@@ -8,7 +8,7 @@ Dán nguyên văn mục "Lời giao việc" vào Antigravity, thay `<DATA>` bằ
 `Data/Data_Raw_n_Processing/data/raw/` có 375 file luật lao động và văn bản liên quan, tải trong đợt trước (357 file)
 cộng 18 docx ở `raw/Lao_Dong/`. Nguồn, người tải và thời điểm tải không được ghi đủ: chủ dự án quyết định coi tất cả là
 do chủ dự án tải (mã `m1`) và không truy thêm. Việc còn lại: biết mỗi file là văn bản nào và còn **dùng** được không.
-File dùng được chuyển vào `Data/nhap/{id}/`; file bỏ bị xóa; xong thì xóa cả `Data_Raw_n_Processing/`.
+File dùng được chuyển vào `Data/nhap/quy_pham/`; file bỏ bị xóa; xong thì xóa cả `Data_Raw_n_Processing/`.
 
 ## Đầu vào
 
@@ -58,6 +58,6 @@ File dùng được chuyển vào `Data/nhap/{id}/`; file bỏ bị xóa; xong t
 
 1. Kiểm mẫu: đọc lại 20 dòng ngẫu nhiên, mọi dòng để trống, mọi dòng lệch số hiệu, mọi dòng `bo` vì lỗi thời (đối chiếu
    `thay_the_boi` có trong danh mục chưa).
-2. File `dung` thuộc văn bản có trong `danh_muc/catalog.csv` → chuyển vào `Data/nhap/{id}/`, cập nhật `source_url` nếu
+2. File `dung` thuộc văn bản có trong `danh_muc/catalog.csv` → chuyển vào `Data/nhap/quy_pham/`, cập nhật `source_url` nếu
    `url_kho` có, `assignee = m1`. Không thuộc danh mục → hỏi chủ dự án thêm vào danh mục hay bỏ.
 3. Xóa file `bo`. Khi không còn file nào cần lấy, xóa cả `Data/Data_Raw_n_Processing/`.
