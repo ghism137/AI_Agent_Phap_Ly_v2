@@ -127,7 +127,9 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
   `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
-  `Filter`. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
+  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ UPCOMING_UNTIL]`, lấy tối đa
+  `UPCOMING_K` chunk, nhãn `sap_hieu_luc`. Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
+  Nhãn tính lúc truy xuất theo `as_of`, không lưu trong kho. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
   sẵn có (`legal_chunks_v2`).
 - **Đã xét**: lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
   null (giá trị giả trong kho, trái constitution V).
@@ -135,7 +137,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R14. VBHN và văn bản gốc không cùng chiếm top-k
 
 - **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`; nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất không sau `as_of` (data-model §12).
+  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12).
+- **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
 - **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
 ## R15. Thẻ `contract_types` (User Story 4)

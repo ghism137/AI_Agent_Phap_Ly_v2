@@ -74,14 +74,14 @@ không nhân đôi (SC-005, SC-006).
 
 ## Phase 4: User Story 1 - Không trích dẫn quy định hết hiệu lực (P1)
 
-**Goal**: chunk có hiệu lực đúng tới cấp Điều/Khoản; truy xuất lọc theo `as_of`.
+**Goal**: chunk có hiệu lực đúng tới cấp Điều/Khoản; truy xuất theo `as_of`, trả kèm quy định sắp có hiệu lực và nhãn (FR-004).
 
 **Independent Test**: với `as_of` hôm nay không có chunk của văn bản đã bị thay trong top-k; với `as_of` trước ngày thay
 thì có (spec 002 User Story 1, SC-003).
 
 - [ ] T025 [US1] Viết `be/ingestion/v2_validity.py` theo research R12: áp quan hệ đã duyệt vào `Chunk v2.valid_from`, `Chunk v2.valid_to`, `Chunk v2.amended_by_ref` (data-model.md §6), áp cho locator con, chặn văn bản khi `valid_from > valid_to`; gọi từ `be/ingestion/v2_chunker.py`; test trong `be/tests/test_ingestion_v2_validity.py` (bãi bỏ một Điều, sửa một Khoản trong văn bản gốc và VBHN, hai quan hệ cùng locator)
 - [ ] T026 [P] [US1] Sửa `be/retrieval/qdrant_store.py`: thêm danh sách payload v2 theo data-model.md §7, tạo payload index (`valid_from`, `valid_to` kiểu datetime; `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` kiểu keyword) khi tạo collection khác `legal_chunks`; collection `legal_chunks` giữ hành vi cũ; test trong `be/tests/test_qdrant_store_v2.py` bằng client giả
-- [ ] T027 [US1] Sửa `be/retrieval/retriever.py`: tham số `as_of` cho `Retriever.search` và `RerankingRetriever.search`, công tắc `AS_OF_FILTER` (mặc định tắt), bộ lọc lồng `DatetimeRange` + `IsNull` theo research R13, CLI `--as-of`; thêm ca vào `be/tests/test_retriever.py` (tắt công tắc thì filter như cũ; bật thì filter đúng cấu trúc)
+- [ ] T027 [US1] Sửa `be/retrieval/retriever.py`: tham số `as_of` cho `Retriever.search` và `RerankingRetriever.search`, công tắc `AS_OF_FILTER` (mặc định tắt), bộ lọc lồng `DatetimeRange` + `IsNull` theo research R13, CLI `--as-of`; thêm ca vào `be/tests/test_retriever.py` (tắt công tắc thì filter như cũ; bật thì filter đúng cấu trúc); truy vấn thứ hai lấy nhóm `sap_hieu_luc` đến `UPCOMING_UNTIL`, tối đa `UPCOMING_K`, mỗi kết quả có `hieu_luc` và `valid_from` (FR-004); test: Điều đang áp dụng và bản sửa đổi từ 2027-03-01 cùng được trả, đúng nhãn
 - [ ] T028 [US1] Thêm `--collection`, `--as-of` và chỉ số stale rate vào `be/eval/run_retrieval.py`; tạo `be/eval/golden_stale.json` (câu hỏi rơi vào văn bản đã bị thay, ví dụ BLLĐ 2012, NĐ 12/2022; mỗi ca có `as_of` và `doc_id` không được xuất hiện) — câu hỏi và đáp án do người duyệt trước khi dùng làm số đo; test định dạng trong `be/tests/test_eval.py`
 - [ ] T029 [US1] Trên VM GCP: chạy `v2_chunker`, index `legal_chunks_v2`, đo SC-003 bằng T028; ghi số đo vào `STATE.md` qua handoff. Cần dữ liệu đã duyệt (T024) và VM (#35)
 

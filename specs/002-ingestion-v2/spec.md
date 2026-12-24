@@ -59,8 +59,10 @@ nội dung, mọi giá trị agent có câu trích được kiểm.
 
 ### User Story 1 - Không trích dẫn quy định hết hiệu lực (Priority: P1)
 
-Người dùng hỏi một câu về lao động kèm thời điểm (hoặc mặc định hôm nay). Hệ thống chỉ truy xuất các đoạn có hiệu lực
-tại thời điểm đó; văn bản đã bị thay vẫn có trong kho nhưng không được dùng như đang có hiệu lực.
+Người dùng hỏi một câu về lao động kèm thời điểm (hoặc mặc định hôm nay). Hệ thống truy xuất các đoạn có hiệu lực tại thời
+điểm đó, kèm các đoạn sắp có hiệu lực, và gắn nhãn cho từng đoạn. Nhãn dùng để trả lời rõ quy định nào đang áp dụng, quy định nào
+sắp áp dụng từ ngày nào; không dùng để giấu quy định sắp tới. Văn bản đã bị thay vẫn có trong kho nhưng không được dùng như
+đang có hiệu lực.
 
 **Why this priority**: Vấn đề "Chặn" số 1–2 của file 2; sai thời điểm không nhận ra được bằng mắt.
 
@@ -71,6 +73,8 @@ nào của văn bản cũ trong top-k; với `as_of` trước ngày thay thì c�
 
 1. **Given** NĐ 12/2022 có `valid_to = 2026-09-09`, **When** truy xuất với `as_of = 2026-12-20`, **Then** không trả đoạn nào của NĐ 12/2022.
 2. **Given** cùng câu hỏi với `as_of = 2025-06-01`, **When** truy xuất, **Then** đoạn của NĐ 12/2022 được phép xuất hiện.
+3. **Given** một Điều đang áp dụng và bản sửa đổi của nó có `valid_from = 2027-03-01`, **When** truy xuất với `as_of = 2027-01-01`, **Then** trả cả hai: bản đang áp dụng nhãn `dang_hieu_luc`, bản sửa đổi nhãn `sap_hieu_luc` kèm ngày 2027-03-01.
+4. **Given** quy định có `valid_from` sau `UPCOMING_UNTIL`, **When** truy xuất với `as_of = 2027-01-01`, **Then** không trả đoạn đó.
 
 ---
 
@@ -142,7 +146,8 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - Điều bị sửa ở thời điểm khác văn bản: `valid_from/valid_to` cấp chunk ghi đè cấp văn bản.
 - VBHN và văn bản gốc cùng có trong kho: VBHN ưu tiên khi truy xuất (file 5, S5); không nhân đôi top-k. Người tải có thể tải cả hai, không bị coi là trùng.
 - Dòng "Tải một phần" mà người tải nộp toàn văn, hoặc tải lại văn bản đã có: nhận bình thường, xử lý theo data-model §12.
-- Văn bản `chua_co_hieu_luc`: không dùng cho `as_of` trước ngày hiệu lực.
+- Văn bản `chua_co_hieu_luc`: được truy xuất với nhãn `sap_hieu_luc` nếu có hiệu lực không muộn hơn `UPCOMING_UNTIL`; không bao giờ trả như đang áp dụng tại `as_of`.
+- Có quy định sắp hiệu lực mà không tìm được bản đang áp dụng của cùng vấn đề: vẫn trả, kèm cờ thiếu căn cứ hiện hành.
 - Collection cũ `legal_chunks` phải giữ nguyên để so sánh (không ghi đè).
 - Re-ingest nhiều lần cho cùng kết quả (id xác định).
 
@@ -153,7 +158,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-001**: Ingestion MUST đọc văn bản từ `manifest.jsonl` (spec 001) thay vì suy metadata từ tên thư mục/tên file; bỏ `status = in_force` gán cứng.
 - **FR-002**: Mỗi chunk MUST đạt `contracts/chunk.schema.json` của spec 001 (chunk_id dạng `{doc_id}#d{dieu}k{khoan}p{diem}[~{n}]`, article_title, parent_chunk_id, valid_from, valid_to, has_table, groups, domain, contract_types, content_hash, char_start/char_end, cross_refs).
 - **FR-003**: Payload Qdrant MUST chứa các trường cần lọc và trích dẫn: hiệu lực, định danh, nguồn, article_title, groups, contract_types.
-- **FR-004**: Truy xuất MUST nhận tham số `as_of` và chỉ trả chunk có `valid_from ≤ as_of` và (`valid_to` rỗng hoặc `valid_to ≥ as_of`).
+- **FR-004**: Truy xuất MUST nhận tham số `as_of` và trả hai nhóm, mỗi chunk kèm `hieu_luc` và `valid_from`: `dang_hieu_luc` (`valid_from ≤ as_of`, `valid_to` rỗng hoặc `≥ as_of`) và `sap_hieu_luc` (`as_of < valid_from ≤ UPCOMING_UNTIL`, mặc định 2027-12-31). Nhóm `sap_hieu_luc` có số lượng riêng, không chiếm chỗ của nhóm `dang_hieu_luc`. Chunk đã hết hiệu lực tại `as_of` không được trả.
 - **FR-005**: Nội dung đưa cho LLM MUST có tiêu đề Điều (và tên Chương/Mục nếu có); chunk chỉ có tiêu đề MUST được gộp.
 - **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS` (không đạt cả hai thì giữ `CHUNK_MAX_CHARS`, chấp nhận chunk nhỏ kèm cảnh báo); không cắt giữa đơn vị gom, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter`; các mảnh của cùng một đơn vị có `chunk_id` khác nhau nhờ hậu tố `~{n}` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
 - **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định. Trùng được xử lý theo trạng thái, không xóa file nào (data-model §12): cùng văn bản nhiều file thì chọn theo dạng file; văn bản gốc và VBHN thì giữ cả hai và chọn theo hiệu lực tại thời điểm hỏi.
