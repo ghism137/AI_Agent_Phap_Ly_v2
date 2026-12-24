@@ -8,10 +8,10 @@
 ## Tóm tắt
 
 - **Pha:** chuẩn bị dữ liệu cho spec 002; spec 001, 002 còn Draft, chưa văn bản nào qua B1–B5 (#1).
-- **Vừa xong:** kiểm số hiệu 129 dòng lao động, không thấy số sai; spec 001, 002 có quy tắc máy kết luận hiệu lực (PR #89); file 4 bản 2.4 và danh sách tải đã sẵn sàng.
-- **Đang chạy:** kiểm chéo CH, án lệ, bản án, giải đáp (Sonnet và Gemini Carbon); kết quả ở `Data/xu_ly/kiem_cheo/`.
-- **Tiếp theo:** chủ dự án tải 5–10 file đầu theo `Data/xu_ly/danh_sach_tai.html` (#22); người phụ trách HN, DD kiểm danh mục mảng mình rồi tải theo file 4.
-- **Rủi ro chính:** số hiệu HN, DD, CH chưa kiểm xong; một số `status` phải đổi theo ngày từ 05/01/2027 mà chưa có gì tự nhắc (#8); 25 issue đã quá hạn giữ.
+- **Vừa xong:** kiểm số hiệu 129 dòng lao động, không thấy số sai; spec 001, 002 có quy tắc máy kết luận hiệu lực (PR #89); file 4 bản 2.5; đã tải 39 trong 46 văn bản lao động vào `Data/nhap/`.
+- **Đang làm, chưa xong:** kiểm chéo CH, án lệ, bản án, giải đáp. Sonnet xong; Gemini còn 156 dòng, chờ hạn mức làm mới 28/12.
+- **Tiếp theo:** chủ dự án duyệt `Data/xu_ly/danh_sach_xung_dot.html` và tải tay 7 dòng LD còn lại (#22); người phụ trách HN, DD kiểm danh mục mảng mình rồi tải theo file 4.
+- **Rủi ro chính:** 23 trong 41 file lao động là scan, phải OCR; số hiệu HN, DD, CH chưa kiểm xong; một số `status` phải đổi theo ngày từ 05/01/2027 mà chưa có gì tự nhắc (#8); 25 issue đã quá hạn giữ.
 
 ## Cần chủ dự án quyết
 
