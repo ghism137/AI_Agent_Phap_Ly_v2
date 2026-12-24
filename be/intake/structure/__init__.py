@@ -13,7 +13,7 @@ from .appendix import parse_appendices
 from .checks import duplicate_locators, flatten, overlaps, uncovered
 from .common import ARTICLE_RE, Parsed, heading, rtrim, split_lines
 from .standard import parse_body
-from .tail import appendix_start, find_tail, tail_reason
+from .tail import appendix_start, find_tail, table_reason, tail_reason
 
 PARSER_VERSION = "structure-1"
 GENRES = ("standard", "amending", "consolidated")
@@ -78,7 +78,7 @@ def _blank(text: str, spans: list[tuple[int, int]]) -> str:
 def _exclude_tail(text: str, lines: list, out: Parsed) -> None:
     reason, start = None, lines[0].start
     for line in lines:
-        found = tail_reason(line.text)
+        found = tail_reason(line.text) or table_reason(line.text)
         if found and reason and found != reason:
             out.excluded_ranges.append({"char_start": start, "char_end": rtrim(text, start, line.start), "reason": reason})
             start = line.start

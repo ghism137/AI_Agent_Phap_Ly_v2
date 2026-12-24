@@ -209,6 +209,18 @@ class TailTests(unittest.TestCase):
         self.assertEqual([r["reason"] for r in doc.excluded_ranges], ["chu_ky", "noi_nhan", "chu_ky"])
         self.assertEqual(uncovered(text, doc), [])
 
+    def test_signature_laid_out_as_a_table(self):
+        row = "| CƠ QUAN MẪU Số: 01/VBHN-ABC | XÁC THỰC VĂN BẢN HỢP NHẤT CHỦ NHIỆM Nguyễn Văn Mẫu |\n| --- | --- |"
+        for text, reasons in ((f"Điều 1. A\nx.\n\n{row}", ["chu_ky"]),
+                              ("Điều 1. A\nx.\n| Nơi nhận: - Lưu. | TM. CHÍNH PHỦ THỦ TƯỚNG |\n|---|---|", ["noi_nhan"])):
+            doc = parse_document(text, "consolidated")
+            self.assertEqual([r["reason"] for r in doc.excluded_ranges], reasons)
+            self.assertEqual(text[doc.nodes[0]["char_start"]:doc.nodes[0]["char_end"]], "Điều 1. A\nx.")
+
+    def test_table_of_offices_in_the_body_is_not_a_signature(self):
+        doc = parse_document("Điều 1. A\n1. Bảng:\n| GIÁM ĐỐC | 10 |\n|---|---|\n2. Hai.")
+        self.assertEqual((locs(doc.nodes), doc.excluded_ranges), (["d1", "d1k1", "d1k2"], []))
+
     def test_appendix_file_alone(self):
         text = "Phụ lục\nDANH MỤC ĐỊA BÀN\n1. Vùng I gồm:\na) Xã Mẫu.\nĐiều 1. Mẫu trong phụ lục"
         self.assertEqual(locs(parse_text(text)), ["pl01"])

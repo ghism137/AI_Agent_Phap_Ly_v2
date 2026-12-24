@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .common import MARK, Line, is_upper, strip_marks
+from .common import ARTICLE_RE, CLAUSE_RE, MARK, Line, is_upper, strip_marks
 
 RECIPIENTS_RE = re.compile(r"^Nơi nhận\s*:?")
 _OFFICE = (
@@ -66,10 +66,32 @@ def tail_reason(line: str) -> str | None:
     return None
 
 
+def table_reason(line: str) -> str | None:
+    """Word files often lay out recipients and signature as a borderless table, one row for the whole block."""
+    if not (line.startswith("|") and line.endswith("|")):
+        return None
+    cells = [" ".join(strip_marks(c).split()) for c in line.strip("|").split("|")]
+    if any(RECIPIENTS_RE.match(c) for c in cells):
+        return "noi_nhan"
+    signed = any("XÁC THỰC VĂN BẢN HỢP NHẤT" in c or re.match(rf"(?:TM|KT|TL|TUQ|Q)\.\s*(?:{_OFFICE}|CHÍNH PHỦ|ỦY BAN|UỶ BAN|HỘI ĐỒNG|QUỐC HỘI)", c)
+                 or re.match(rf"(?:{_OFFICE})\b", c) for c in cells)
+    return "chu_ky" if signed else None
+
+
+def _ends_body(later: list[Line]) -> bool:
+    """No article or clause follows before the first appendix; else the row belongs to a table of the body."""
+    for line in later:
+        if appendix_start(line.text, True):
+            return True
+        if ARTICLE_RE.match(line.text) or CLAUSE_RE.match(line.text):
+            return False
+    return True
+
+
 def find_tail(lines: list[Line], first: int) -> int | None:
     """Index of the first line of the recipients/signature block, searching from line `first`."""
     for i in range(first, len(lines)):
-        if tail_reason(lines[i].text):
+        if tail_reason(lines[i].text) or (table_reason(lines[i].text) and _ends_body(lines[i + 1:])):
             # a consolidated text puts the issuer and an empty number before the certification line
             while i - 1 > first and re.match(r"^(?:Số\s*:|BỘ [A-ZĐÀ-Ỹ ,]+$|VĂN PHÒNG QUỐC HỘI$)", lines[i - 1].text):
                 i -= 1
