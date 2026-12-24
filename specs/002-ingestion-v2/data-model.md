@@ -140,19 +140,20 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
 | `text_source`, `parser_version` | `intake.json`; hằng số phiên bản của `intake.structure` |
-| `chunk_method`, `segmenter` | Cách cắt (`structure`, `recursive`, `semantic`); `segmenter` = model và tham số khi `semantic` |
+| `chunk_method`, `segmenter` | Cách cắt (`structure`, `recursive`; `semantic` chỉ ở Nhận định của án lệ, §10); `segmenter` = model và tham số khi `semantic`, còn lại `null` |
 
-Luật tách (FR-006, chủ dự án chốt 2026-12-22):
+Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R20):
 - Đơn vị mặc định là Điều (`chunk_method = structure`). Điều không dài hơn `CHUNK_MAX_CHARS` (mặc định 2000) giữ một chunk.
-- Điều dài hơn: **chia theo ngữ nghĩa** (`chunk_method = semantic`). Đơn vị gom là Khoản; Khoản dài hơn `CHUNK_MAX_CHARS`
-  thì đơn vị là Điểm; Điểm vẫn dài thì câu; một câu
-  vẫn dài hơn max thì cắt sau dấu `;` (tạm dùng, xem research R20). Embed từng đơn vị (BGE-M3), tính độ giống nghĩa giữa hai đơn vị kề nhau, cắt
-  ở chỗ tụt dưới ngưỡng phân vị (mặc định p90 của độ tụt trong Điều đó), rồi điều chỉnh để mỗi chunk nằm trong
-  `CHUNK_MIN_CHARS` (mặc định 400)–`CHUNK_MAX_CHARS`: chunk nhỏ hơn min gộp vào chunk kề có độ giống cao hơn; không bao giờ
-  cắt giữa một đơn vị gom.
-- Không đạt được cả hai ngưỡng thì **`CHUNK_MAX_CHARS` thắng**: chỉ gộp khi tổng không vượt max; chunk kề giống hơn không
-  gộp được thì thử chunk kề còn lại; vẫn không được thì giữ chunk nhỏ hơn min và ghi cảnh báo `chunk_below_min` vào
-  IngestReport. Ví dụ hai Khoản 300 và 1800 ký tự: giữ hai chunk. Chỉ đơn vị không được chia (một hàng của bảng, Nội dung án lệ, một
+- Điều dài hơn: **mỗi Khoản một chunk** (`chunk_method = structure`). Khoản ngắn hơn `CHUNK_MIN_CHARS` (mặc định 250) gộp với
+  Khoản đứng trước, không được thì Khoản đứng sau. Khoản không dài hơn `CHUNK_MAX_CHARS` không bị cắt.
+- Khoản dài hơn `CHUNK_MAX_CHARS`, và Điều dài không có Khoản: mỗi ví dụ ("Ví dụ N:") thành một mảnh, trừ khi Khoản chỉ có một ví dụ và
+  cả hai vừa max; phần quy định cắt ở đầu điểm, rồi đoạn, rồi câu; một câu vẫn dài hơn max thì cắt sau dấu `;`
+  (`chunk_method = recursive` khi phải cắt tới đoạn, câu). Mảnh ngắn hơn min gộp với mảnh kề khi tổng không quá max.
+- **Khối liền** không bị cắt khi không dài hơn `CHUNK_SOLID_MAX_CHARS` (mặc định 3000), dù dài hơn max: một ví dụ; công thức kèm danh sách
+  "Trong đó"; bảng kèm dòng tên. Ghi cảnh báo `solid_above_max`.
+- Không đạt được cả hai ngưỡng thì **`CHUNK_MAX_CHARS` thắng**: chỉ gộp khi tổng không vượt max; không gộp được
+  với cả hai chunk kề thì giữ chunk nhỏ hơn min và ghi cảnh báo `chunk_below_min` vào
+  IngestReport. Ví dụ hai Khoản 200 và 1900 ký tự: giữ hai chunk. Ngoài khối liền, chỉ đơn vị không được chia (một hàng của bảng, Nội dung án lệ, một
   câu dài hơn max) mới vượt max, ghi cảnh báo `chunk_above_max`.
 - Mảnh của một đơn vị: khi một đơn vị (Điều không có Khoản, Khoản không có điểm, điểm, đoạn, câu hỏi–đáp) phải chia tới câu
   hoặc đoạn, mọi mảnh giữ locator của đơn vị đó và thêm `~{n}` vào `chunk_id`, đếm từ 1 theo thứ tự trong văn bản
@@ -163,13 +164,15 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 - Vị trí trong `effective_exceptions` là **ranh giới bắt buộc** (FR-031), kể cả khi Điều ngắn hơn `CHUNK_MAX_CHARS`: Điều 5 có 4 Khoản,
   riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`.
 - Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` trỏ về Điều.
-- `segmenter` ghi model, ngưỡng, min, max (ví dụ `BAAI/bge-m3|p90|min400|max2000`); đổi `segmenter` thì chia lại cả văn
-  bản. Ranh giới lưu trong IngestReport để so giữa các lần chạy.
-- Test chạy offline với embedding giả (vector xác định từ nội dung), không cần model thật.
-- Bảng không dài hơn `CHUNK_MAX_CHARS` không bị cắt. Bảng dài hơn: cắt giữa hai hàng (`chunk_method = recursive`), mỗi mảnh mở đầu bằng
+- Đổi một ngưỡng hoặc `parser_version` thì chia lại cả văn bản. Ranh giới và các ngưỡng lưu trong IngestReport để so giữa các lần chạy.
+- **Theo ngữ nghĩa** (chỉ dùng cho Nhận định của án lệ, §10; research R17): embed từng đoạn (BGE-M3), tính độ giống nghĩa giữa hai đoạn kề
+  nhau, cắt ở chỗ tụt dưới ngưỡng phân vị (mặc định p90 của độ tụt trong phần đó); chunk ngắn hơn min (mặc định 400) gộp vào chunk kề giống
+  hơn khi tổng không quá max. `segmenter` ghi model, ngưỡng, min, max (ví dụ `BAAI/bge-m3|p90|min400|max2000`); đổi `segmenter` thì chia
+  lại. Test chạy offline với embedding giả (vector xác định từ nội dung), không cần model thật.
+- Bảng không dài hơn mức khối liền không bị cắt. Bảng dài hơn: cắt giữa hai hàng (`chunk_method = recursive`), mỗi mảnh mở đầu bằng
   hàng tiêu đề của bảng, thêm `~{n}`; không bao giờ cắt trong một hàng. Một hàng dài hơn max thì đứng riêng, ghi `chunk_above_max`.
   `char_start`/`char_end` của mảnh chỉ tính các hàng của mảnh đó, không tính hàng tiêu đề lặp lại. Bảng không nhận ra được hàng tiêu đề:
-  chia không lặp, ghi cảnh báo `table_header_unknown`.
+  chia không lặp, ghi cảnh báo `table_header_unknown`. Bảng lấy từ PDF là chữ thô, không có cột: văn bản mang cảnh báo `pdf_table_raw` (research R5).
 - Phần mở đầu (`mo-dau`: quốc hiệu, căn cứ ban hành) là nút của cây cấu trúc nhưng không thành chunk. Phụ lục nằm ở file riêng dùng
   `doc_id` của văn bản chính và locator `plNN` (`{doc_id}#pl01`) (chủ dự án chốt 2026-12-25).
 - Phụ lục (`plNN`): không quá max thì một chunk; dài hơn thì cắt ở đề mục (`I.`, `II.`, `Mẫu số N`), rồi mục đánh số (`7. …`), rồi đoạn,

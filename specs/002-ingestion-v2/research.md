@@ -49,14 +49,21 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   ≥ 1% ký tự có dấu tiếng Việt (lọc PDF mã hóa font hỏng). Có: trích bằng code, `text_source = pdf_text`. Không: dừng ở
   B1 với cờ `ocr` (spec 009). Không OCR PDF có lớp chữ dùng được (spec 001 FR-012).
   Ngưỡng trên chỉ là phép đo của code; quyết định cuối theo FR-025: `scan_co_chu` và `loi_font` có thể vượt ngưỡng nhưng vẫn phải OCR.
-- **Làm sạch chữ từ PDF** (chủ dự án chốt 2026-12-25). Chỉ được làm ba việc, ngoài ra không thêm, bớt hay sửa chữ nào:
+- **Làm sạch chữ từ PDF** (chủ dự án chốt 2026-12-25). Chỉ được làm năm việc, ngoài ra không thêm, bớt hay sửa chữ nào:
   - bỏ dòng đầu trang, chân trang (ví dụ "CÔNG BÁO/Số …/Ngày …") và số trang. Dòng chỉ bị bỏ khi nằm ở mép trang **và** khớp mẫu đầu
     trang công báo, là số trang, hoặc lặp lại ở nhiều trang;
   - nối dòng bị ngắt giữa câu; không nối vào trước dòng mở một Phần, Chương, Mục, Điều, Khoản, điểm hay hàng của bảng;
-  - chuẩn hóa NFC và khoảng trắng.
+  - chuẩn hóa NFC và khoảng trắng;
+  - tách chú thích chân trang của văn bản hợp nhất sang `footnotes`, để lại dấu `[^n]` ở chỗ đánh số trong thân. Chỉ tách khi đoạn chữ nhỏ hơn
+    cỡ chữ thân, nằm dưới mọi dòng thân của trang và mở đầu bằng số nhỏ hơn nữa, số tăng liên tục. Chú thích riêng của biểu mẫu đánh số lại từ 1 thì
+    để nguyên. Lý do: chú thích lẫn vào thân làm sai số Khoản, và chữ của văn bản khác thành nội dung của Điều;
+  - đặt lại hộp chữ theo tọa độ khi thư viện trả nó về cuối trang mà chỗ của nó ở phía trên đang trống; ghi cảnh báo `text_box_moved:<trang>`.
+    Lý do: tên văn bản nằm trong hộp chữ rơi vào giữa một Điều.
 
   Mọi dòng bị bỏ được ghi vào `structure.json` (`removed_lines`: trang, chữ, lý do). Kiểm bằng code: chữ pypdf trích ra = `text.md` +
-  `removed_lines` khi không tính khoảng trắng; lệch thì dừng văn bản.
+  `removed_lines` + `footnotes` khi không tính khoảng trắng và dấu `[^n]`; lệch thì dừng văn bản.
+- **Bảng trong PDF** (chủ dự án chốt 2026-12-25): chữ trích ra mất cột, mất ô trống, có khi mất quan hệ với hàng tiêu đề, nên một con số có thể bị đọc
+  sang cột khác. Không dựng lại bảng bằng suy đoán. Văn bản có bảng mang cảnh báo `pdf_table_raw`; B4 đưa vào hàng đợi duyệt để người duyệt so với bản PDF.
 - **Đã xét**: PyMuPDF (giấy phép AGPL, không hợp với repo public dùng làm CV); `pdfminer.six` (chậm hơn, API rườm rà).
 
 ## R6. Trang nguồn đã lưu: chữ hiển thị bằng `html.parser`
@@ -172,17 +179,19 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   payload để cả hai cách (lọc cứng, lọc mềm) dùng được.
 - OCR PDF scan: spec 009.
 
-## R17. Chia theo ngữ nghĩa cho Điều dài và phần Nhận định của án lệ
+## R17. Chia theo ngữ nghĩa cho phần Nhận định của án lệ
 
-- **Quyết định**: data-model §6. Đơn vị gom là Khoản (rồi Điểm, câu); ranh giới ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau
+- **Phạm vi** (chủ dự án chốt 2026-12-25): chỉ còn dùng cho Nhận định của án lệ, bản án (data-model §10). Điều dài của văn bản quy phạm chia theo
+  cấu trúc (FR-006), vì số đo ở R20 không cho thấy cách này tốt hơn.
+- **Quyết định**: data-model §6. Đơn vị gom là đoạn (rồi câu); ranh giới ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau
   tụt dưới ngưỡng phân vị; giới hạn min/max ký tự; embedding BGE-M3 (đã dùng cho index); `segmenter` ghi model và tham số.
-- **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); cắt cứng
-  theo Khoản tách rời các Khoản cùng ý. Chủ dự án chốt 2026-12-22.
+- **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); Nhận định là lập luận liền
+  mạch, không có mốc cấu trúc. Chủ dự án chốt 2026-12-22.
 - **Bảng và phụ lục dài** (chủ dự án chốt 2026-12-25): cắt giữa hai hàng, lặp hàng tiêu đề. Giữ nguyên bảng dài thành một chunk thì
   phần cuối bảng không tìm được, vì `be/embeddings/bge_m3.py` cắt đầu vào ở `max_length = 2048` token.
-- **Đã xét**: cắt theo token cố định (lỗi v1); mỗi Khoản một chunk (Khoản ngắn mất ngữ cảnh, nhiều chunk rời).
+- **Đã xét**: cắt theo token cố định (lỗi v1).
 - **Rủi ro**: phụ thuộc model lúc ingest, nên B1–B4 vẫn offline (FR-018), chia chunk chạy ở bước ingest; test dùng embedding
-  giả. Bật mặc định khi SC-007 đạt.
+  giả.
 
 ## R18. Án lệ: cây cấu trúc và chia chunk theo vai trò
 
@@ -229,7 +238,19 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   4. So ba cách trên các Điều dài hơn `CHUNK_MAX_CHARS`: theo Khoản, theo ngữ nghĩa (R17), theo quy tắc mới. Đo như SC-007.
 - **Giả thuyết cần kiểm**: câu dẫn "trong các trường hợp sau đây:" đi cùng các điểm bên dưới; "trừ trường hợp …" không tách khỏi quy định
   mà nó loại trừ; ở Điều giải thích từ ngữ, mỗi Khoản đứng riêng được.
-- **Trong lúc chờ**: dùng R17. Câu dài hơn max cắt sau dấu `;`. Kết quả so sánh có thể đổi FR-006, R17; chủ dự án quyết.
+- **Kết quả** (chủ dự án chốt 2026-12-25): dùng quy tắc theo cấu trúc, `CHUNK_MAX_CHARS` 2000 (FR-006, data-model §6). Đo trên 9 bản chữ lao động,
+  51 câu hỏi, BGE-M3, bốn ngưỡng 1000, 1500, 2000, 3000. Ở ngưỡng 2000:
+
+  | | Gom Khoản tới ngưỡng | Ngữ nghĩa (R17) | Theo cấu trúc (đã chọn) |
+  |---|---|---|---|
+  | Top-5 đủ bằng chứng, dense | 43 | 43 | 46 |
+  | Top-5 đủ bằng chứng, dense + sparse | 46 | 45 | 47 |
+  | Hai văn bản không dùng để rút quy tắc, dense (16 câu) | 11 | 11 | 14 |
+  | Độ dài trung bình của 5 chunk (ký tự, dense) | 6.476 | 6.302 | 5.624 |
+
+  Chênh lệch 1–3 câu, chưa đủ để kết luận bằng thống kê; 16 câu của hai văn bản cuối do agent soạn, chưa được duyệt. Lý do chọn còn là ranh
+  giới sạch hơn, chunk ngắn hơn và không cần model khi chia. Ngưỡng 1000 tách nhiều điểm khỏi câu dẫn (60 chunk so với 10). Ghép
+  thêm câu dẫn của Khoản vào chữ đem embed không giúp (chênh tối đa 1 câu) nên không làm. Còn phải đo lại trên cả kho theo SC-007.
 - **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
 - **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
   cách trình bày riêng của văn bản luật Việt Nam).

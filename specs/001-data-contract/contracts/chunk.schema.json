@@ -46,7 +46,7 @@
     },
     "article": {
       "type": "string",
-      "pattern": "^[0-9]+[a-z]?$"
+      "pattern": "^[0-9]+(dd|[a-z])?$"
     },
     "article_title": {
       "type": "string"
@@ -178,7 +178,7 @@
         "recursive",
         "semantic"
       ],
-      "description": "Cách cắt ra chunk: theo cấu trúc (Điều/Khoản/Điểm, mục án lệ), chia đệ quy (đoạn → câu khi một đơn vị vượt ngưỡng), chia theo ngữ nghĩa (gom đơn vị liền nhau theo độ giống nghĩa); spec 002 data-model §6, §10"
+      "description": "Cách cắt ra chunk: theo cấu trúc (Điều/Khoản/Điểm, mục án lệ), chia đệ quy (đoạn → câu khi một đơn vị vượt ngưỡng), chia theo ngữ nghĩa (gom đơn vị liền nhau theo độ giống nghĩa; chỉ ở Nhận định của án lệ); spec 002 data-model §6, §10"
     },
     "segmenter": {
       "type": [
