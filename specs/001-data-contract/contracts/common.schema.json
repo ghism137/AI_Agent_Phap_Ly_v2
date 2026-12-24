@@ -51,8 +51,8 @@
         },
         "source_url": {
           "type": "string",
-          "pattern": "^https?://",
-          "description": "Chỉ khi method = human: trang chi tiết mà người duyệt đã mở để kiểm (FR-014)"
+          "pattern": "^https://",
+          "description": "Chỉ khi method = human: trang chi tiết mà người duyệt đã mở để kiểm (FR-014). Tên miền thuộc nguồn FR-003 do B4/B5 kiểm, không kiểm ở schema"
         },
         "checked_at": {
           "$ref": "#/$defs/date",
