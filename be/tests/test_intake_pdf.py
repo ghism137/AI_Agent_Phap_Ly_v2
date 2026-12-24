@@ -186,5 +186,21 @@ class ReadPdfTests(unittest.TestCase):
         self.assertFalse(has_text_layer([]))
 
 
+
+class PageEdgeAndVersionTests(unittest.TestCase):
+    LINE = "Người lao động được hưởng trợ cấp theo mức suy giảm khả năng lao động do kết luận giám"
+
+    def test_empty_lines_at_a_page_edge_do_not_break_a_sentence(self):
+        doc = clean_pages([f"Điều 1. Mẫu\n{self.LINE}\n \n", "\n \nđịnh lại của hội đồng.\nCâu sau."])
+        self.assertIn("kết luận giám định lại của hội đồng.", doc.text)
+
+    def test_old_pypdf_is_refused(self):
+        from unittest import mock
+
+        import pypdf
+
+        with mock.patch.object(pypdf, "__version__", "7.0.0"), self.assertRaisesRegex(ValueError, "cần pypdf >= 7.2"):
+            read_pdf(b"%PDF-1.4")
+
 if __name__ == "__main__":
     unittest.main()

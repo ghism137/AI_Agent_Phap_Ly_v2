@@ -40,6 +40,7 @@ _ARTICLE = re.compile(r"^[“\"]?Điều \d+[a-zđ]?\.")
 _SENTENCE_END = re.compile(r"[.:;!?][”\")\]]*$")
 _TABLE_HEAD = re.compile(r"^(STT|Số TT|TT)( \S|$)")
 _EDGE = 3
+_PYPDF_MIN = (7, 2)  # 7.0 puts spaces inside words ("tai n ạn"), which no later check can see
 
 
 def has_text_layer(pages: list[str]) -> bool:
@@ -197,7 +198,10 @@ def clean_pages(pages: list[str]) -> TextDoc:
             kept.append("")  # text on both sides of a missing page is never joined
         elif page_kind(whole, 0) == "vo":
             warnings.append(f"page_broken_font:{page + 1}")
-        kept.extend(line for i, line in enumerate(page_lines) if (page, i) not in removed)
+        left = [line for i, line in enumerate(page_lines) if (page, i) not in removed]
+        while left and not left[-1]:  # empty lines at a page edge would hide a sentence that goes on to the next page
+            left.pop()
+        kept.extend(left[next((i for i, line in enumerate(left) if line), 0) :])
     joined, has_table = _join(kept)
     if has_table:
         warnings.append("pdf_table_raw")
@@ -211,9 +215,12 @@ def clean_pages(pages: list[str]) -> TextDoc:
 
 def read_pdf(path_or_bytes: str | Path | bytes) -> TextDoc:
     """Extract with `pypdf` and clean. Raises `ValueError` when the file cannot be read."""
+    import pypdf
     from pypdf import PdfReader
     from pypdf.errors import PyPdfError
 
+    if tuple(int(n) for n in re.findall(r"\d+", pypdf.__version__)[:2]) < _PYPDF_MIN:
+        raise ValueError(f"cần pypdf >= {_PYPDF_MIN[0]}.{_PYPDF_MIN[1]} (requirements.txt), máy đang có {pypdf.__version__}")
     source = io.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes
     try:
         pages = [page.extract_text() or "" for page in PdfReader(source).pages]
