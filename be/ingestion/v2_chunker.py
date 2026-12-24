@@ -35,22 +35,23 @@ def chunk_text(text: str, *, doc_id: str, max_chars: int = 2000, min_chars: int 
 
 
 def chunk_document(text: str, *, meta: dict, opts: Options, genre: str = "standard",
-                   explanation: str | None = None) -> ChunkResult:
-    """`meta`: doc_id, valid_from, valid_to, groups, domain, text_source, effective_exceptions. A document with
-    blocking parse errors gives no chunk (FR-008)."""
+                   explanation: str | None = None, footnotes: list[dict] | None = None) -> ChunkResult:
+    """`meta`: doc_id, valid_from, valid_to, groups, domain, text_source, effective_exceptions. `footnotes`:
+    `TextDoc.footnotes`. A document with blocking parse errors gives no chunk (FR-008)."""
     parsed = parse_document(text, genre, explanation)
     if parsed.errors:
         return ChunkResult([], [{"code": "blocked", "detail": e["detail"], "cause": e["code"]} for e in parsed.errors])
-    forced = frozenset(e["locator"] for e in meta.get("effective_exceptions") or [])
-    result = build_chunks(text, parsed, doc_id=meta["doc_id"], opts=opts, boundaries=forced)
+    forced = frozenset(loc for e in meta.get("effective_exceptions") or [] for loc in e["locators"])
+    result = build_chunks(text, parsed, doc_id=meta["doc_id"], opts=opts, boundaries=forced, footnotes=footnotes)
     for chunk in result.chunks:
         chunk.update({key: meta.get(key) for key in _META})
     return result
 
 
 def build_chunks(text: str, parsed: Parsed, *, doc_id: str, opts: Options,
-                 boundaries: frozenset[str] = frozenset()) -> ChunkResult:
+                 boundaries: frozenset[str] = frozenset(), footnotes: list[dict] | None = None) -> ChunkResult:
     out = ChunkResult([])
+    notes = {f["marker"]: f["text"] for f in footnotes or []}
     for node in parsed.nodes:
         if node["level"] == "dieu":
             pieces = [(p, *locate(node, p)) for p in split_article(text, node, opts, boundaries)]
@@ -64,6 +65,7 @@ def build_chunks(text: str, parsed: Parsed, *, doc_id: str, opts: Options,
             count[loc] = count.get(loc, 0) + 1
             chunk_id = f"{doc_id}#{loc}" + (f"~{count[loc]}" if partial else "")
             out.chunks.append(_chunk(text, node, piece, doc_id, chunk_id, parent and f"{doc_id}#{parent}", opts))
+            _add_footnotes(out, text[piece.start:piece.end], notes)
             _warn(out, chunk_id, piece, len(pieces), opts)
     return out
 
@@ -76,8 +78,8 @@ def locate(article: dict, piece: Piece) -> tuple[str, bool, str | None]:
     while True:
         spans = unit_spans(unit)
         touched = [(k, a, b) for k, a, b in spans if a < piece.end and b > piece.start]
-        whole = [k for k, a, _ in touched if piece.start <= a and piece.end >= k["char_end"]]
-        if whole and len(whole) == len(touched):
+        whole = [k for k, _, _ in touched if piece.start <= k["char_start"] and piece.end >= k["char_end"]]
+        if whole and len(whole) == len(touched) and len({k["level"] for k in whole}) == 1:
             first, last = whole[0], whole[-1]
             letter = "k" if first["level"] == "khoan" else "p"
             suffix = "" if first is last else f"-{letter}{_last(last, unit)}"
@@ -112,10 +114,16 @@ def _chunk(text: str, node: dict, piece: Piece, doc_id: str, chunk_id: str, pare
             chunk["article_title"] = node["title"]
         if node.get("provision_roles"):
             chunk["provision_roles"] = node["provision_roles"]
-    marks = list(dict.fromkeys(_MARK.findall(raw)))
-    if marks:
-        chunk["footnotes"] = marks
     return chunk
+
+
+def _add_footnotes(out: ChunkResult, raw: str, notes: dict[str, str]) -> None:
+    chunk = out.chunks[-1]
+    marks = list(dict.fromkeys(m[0] for m in _MARK.finditer(raw)))
+    found = [{"marker": m, "text": notes[m]} for m in marks if notes.get(m)]
+    if found:
+        chunk["footnotes"] = found
+    out.warnings += [{"code": "footnote_missing", "chunk_id": chunk["chunk_id"], "marker": m} for m in marks if not notes.get(m)]
 
 
 def _warn(out: ChunkResult, chunk_id: str, piece: Piece, siblings: int, opts: Options) -> None:

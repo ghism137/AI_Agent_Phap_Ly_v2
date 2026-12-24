@@ -40,19 +40,36 @@ def trim(text: str, start: int, end: int) -> tuple[int, int]:
     return start, end
 
 
-def pack(marks: list[int], end: int, limit: int, floor: int = 0) -> list[tuple[int, int]]:
+def length(text: str, start: int, end: int) -> int:
+    a, b = trim(text, start, end)
+    return b - a
+
+
+def pack(text: str, marks: list[int], end: int, limit: int, floor: int = 0) -> list[tuple[int, int]]:
     """Join neighbours up to `limit`. A last span under `floor` takes units back from the one before it."""
     marks = sorted(set(marks))
     starts = [marks[0]]
     for i, mark in enumerate(marks[1:], 1):
         after = marks[i + 1] if i + 1 < len(marks) else end
-        if after - starts[-1] > limit:
+        if length(text, starts[-1], after) > limit:
             starts.append(mark)
     if len(starts) > 1 and end - starts[-1] < floor:
         lower = [m for m in marks if starts[-2] < m < starts[-1] and floor <= end - m <= limit and m - starts[-2] >= floor]
         if lower:
             starts[-1] = lower[-1]
     return list(zip(starts, starts[1:] + [end]))
+
+
+def glue_short(text: str, spans: list[tuple[int, int]], limit: int, floor: int) -> list[tuple[int, int]]:
+    """A title or short lead is not a piece of its own: join it to the span after it, which is then cut further."""
+    out: list[tuple[int, int]] = []
+    for a, b in spans:
+        short = out and length(text, *out[-1]) < floor
+        if short and (length(text, a, b) > limit or len(out) == 1):
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return out
 
 
 def lines_of(text: str, start: int, end: int) -> list[tuple[int, int]]:
@@ -68,14 +85,14 @@ def lines_of(text: str, start: int, end: int) -> list[tuple[int, int]]:
 
 def tables(text: str, start: int, end: int) -> list[tuple[int, int]]:
     out: list[tuple[int, int]] = []
-    previous = None
     for a, b in lines_of(text, start, end):
-        row = text[a:b].strip().startswith("|") and text[a:b].strip().endswith("|")
-        if row and previous:
+        line = text[a:b].strip()
+        if not (line.startswith("|") and line.endswith("|")):
+            continue
+        if out and out[-1][1] + 1 == a:  # an empty line starts another table
             out[-1] = (out[-1][0], b)
-        elif row:
+        else:
             out.append((a, b))
-        previous = row
     return out
 
 
@@ -89,7 +106,8 @@ def solids(text: str, start: int, end: int, limit: int, units: list[int]) -> lis
     for a, b in tables(text, start, end):
         before = [ln for ln in lines if ln[1] <= a]
         caption = before and before[-1][1] - before[-1][0] <= _LEAD_MAX and not text[slice(*before[-1])].rstrip().endswith(".")
-        found.append((before[-1][0] if caption else a, b))
+        found += [(before[-1][0], b)] if caption else []
+        found.append((a, b))
     return [(a, b) for a, b in found if b - a <= limit]
 
 
@@ -161,7 +179,7 @@ def table_pieces(text: str, start: int, end: int, limit: int) -> list[Piece]:
         return [Piece(start, end, "recursive", warning="chunk_above_max")]
     lead = body[0][0] - start  # caption and header of the first piece do not count either
     out = []
-    for i, (a, b) in enumerate(pack([r[0] for r in body], end, limit)):
+    for i, (a, b) in enumerate(pack(text, [r[0] for r in body], end, limit)):
         warning = "table_header_unknown" if header is None else ("chunk_above_max" if b - a > limit else None)
         out.append(Piece(start if i == 0 and lead else a, b, "recursive", header if i else None, warning))
     return out
@@ -182,7 +200,7 @@ def merge_small(pieces: list[Piece], limit: int, floor: int) -> list[Piece]:
 
 def cut_text(text: str, start: int, end: int, limit: int, floor: int, solid_max: int, level: int = 0) -> list[Piece]:
     """Last levels: paragraphs, table rows, sentences, after ";", lines."""
-    if end - start <= limit:
+    if length(text, start, end) <= limit:
         return [Piece(start, end, "recursive")]
     blocks = solids(text, start, end, max(limit, solid_max), [])
     if any(a <= start and trim(text, start, end)[1] <= b for a, b in blocks):
@@ -192,23 +210,20 @@ def cut_text(text: str, start: int, end: int, limit: int, floor: int, solid_max:
         a, b = big[0]
         caption = [ln for ln in lines_of(text, start, a)][-1:]
         head = caption[0][0] if caption and caption[0][1] - caption[0][0] <= _LEAD_MAX else a
+        if length(text, start, head) < floor:
+            head = start  # title
         out = cut_text(text, start, head, limit, floor, solid_max) if text[start:head].strip() else []
         out += table_pieces(text, head, b, limit)
         return out + (cut_text(text, b, end, limit, floor, solid_max) if text[b:end].strip() else [])
+    alone = [a for a, b in tables(text, start, end) if a > start and not any(s < a and b <= e for s, e in blocks)]
     levels = (paragraph_marks, sentence_marks, semicolon_marks, _line_starts)
     for k in range(level, len(levels)):
-        marks = outside(levels[k](text, start, end), blocks)
+        marks = outside(levels[k](text, start, end) + (alone if k == 0 else []), blocks)
         if not marks:
             continue
-        spans: list[tuple[int, int]] = []
-        for a, b in pack([start, *marks], end, limit, floor):
-            if spans and b - a > limit and spans[-1][1] - spans[-1][0] < floor:
-                spans[-1] = (spans[-1][0], b)  # a title or a short lead is not a piece of its own
-            else:
-                spans.append((a, b))
         out = []
-        for a, b in spans:
-            out += cut_text(text, a, b, limit, floor, solid_max, k + 1) if b - a > limit else [Piece(a, b, "recursive")]
+        for a, b in glue_short(text, pack(text, [start, *marks], end, limit, floor), limit, floor):
+            out += cut_text(text, a, b, limit, floor, solid_max, k + 1)
         return merge_small(out, limit, floor)
     return [Piece(start, end, "recursive", warning="chunk_above_max")]
 

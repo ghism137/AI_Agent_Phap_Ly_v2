@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 
 from intake.structure import quoted_units
 
-from .v2_blocks import EXAMPLE_RE, Piece, cut_text, formulas, merge_small, numbered_marks, outside, pack, solids, trim
+from .v2_blocks import EXAMPLE_RE, Piece, cut_text, formulas, glue_short, length, merge_small, numbered_marks, outside, pack, solids, trim
 
 Embed = Callable[[list[str]], list[list[float]]]
 Span = tuple[int, int]
@@ -64,34 +64,28 @@ def unit_spans(node: dict) -> list[tuple[dict, int, int]]:
 def split_article(text: str, article: dict, opts: Options, boundaries: frozenset[str] = frozenset()) -> list[Piece]:
     out: list[Piece] = []
     for a, b in _zones(article, boundaries):
-        clauses = [(k, max(s, a), min(e, b)) for k, s, e in unit_spans(article) if s < b and e > a]
-        if trim(text, a, b)[1] - a <= opts.max_chars:
-            out.append(Piece(a, b))
-        elif not clauses:
-            out += _cut_unit(text, article, a, b, opts)
-        elif opts.strategy == "A":
-            out += _pack_clauses(text, clauses, b, opts)
-        elif opts.strategy == "B":
-            out += _by_meaning(text, clauses, opts)
-        else:
-            out += _by_clause(text, clauses, opts)
+        out += [Piece(a, b)] if length(text, a, b) <= opts.max_chars else _split_unit(text, article, a, b, opts)
     return _trimmed(text, out)
 
 
 def split_appendix(text: str, node: dict, opts: Options) -> list[Piece]:
-    """Sections (I., II. or form numbers) first, then numbered items, paragraphs, tables and rows. Articles in a form are content."""
+    """Sections (I., II. or form numbers) first, then numbered items, paragraphs, tables and rows. Articles in a form
+    are content."""
     a, b = node["char_start"], node["char_end"]
     if b - a <= opts.max_chars:
         return [Piece(a, b)]
     marks = [m.start() for m in _SECTION_RE.finditer(text, a, b) if m.start() > a]
+    sections = glue_short(text, _merge(text, list(zip([a, *marks], [*marks, b])), opts), opts.max_chars, opts.floor)
     out: list[Piece] = []
-    for s, e in _merge([(x, y) for x, y in zip([a, *marks], [*marks, b])], opts):
-        if e - s <= opts.max_chars:
-            out.append(Piece(s, e))
-            continue
-        for x, y in pack([s, *numbered_marks(text, s, e)], e, opts.max_chars, opts.floor):
-            out += [Piece(x, y)] if y - x <= opts.max_chars else cut_text(text, x, y, opts.max_chars, opts.floor, opts.solid)
+    for s, e in sections:
+        items = pack(text, [s, *numbered_marks(text, s, e)], e, opts.max_chars, opts.floor)
+        for x, y in items if len(items) == 1 else glue_short(text, items, opts.max_chars, opts.floor):
+            out += [Piece(x, y)] if length(text, x, y) <= opts.max_chars else _cut(text, x, y, opts)
     return _trimmed(text, merge_small(out, opts.max_chars, opts.floor))
+
+
+def _cut(text: str, a: int, b: int, opts: Options) -> list[Piece]:
+    return cut_text(text, a, b, opts.max_chars, opts.floor, opts.solid)
 
 
 def _zones(article: dict, boundaries: frozenset[str]) -> list[Span]:
@@ -107,25 +101,69 @@ def _zones(article: dict, boundaries: frozenset[str]) -> list[Span]:
     return list(zip(cuts, cuts[1:]))
 
 
-def _point_marks(unit: dict, a: int, b: int) -> list[int]:
-    return [s for _, s, _ in unit_spans(unit)[1:] if a < s < b] if unit.get("level") != "diem" else []
+def _units(text: str, parent: dict, a: int, b: int, opts: Options) -> list[tuple[dict | None, int, int, bool]]:
+    """(child, start, end, keep) in `[a, b)`. The introduction stays with the first child when both fit. Otherwise a
+    long introduction is a unit of its own, and a title is kept with a child that fits (`keep`: over the limit)."""
+    out: list[tuple[dict | None, int, int, bool]] = []
+    for kid, s, e in unit_spans(parent):
+        s, e = max(s, a), min(e, b)
+        if s >= e:
+            continue
+        s = s if out else a  # `a` may hold the title of the article above `parent`
+        lead = length(text, s, kid["char_start"])
+        fits = length(text, max(s, kid["char_start"]), e) <= opts.max_chars
+        if lead and fits and length(text, s, e) > opts.max_chars:
+            if lead >= opts.floor:
+                out += [(None, s, kid["char_start"], False), (kid, kid["char_start"], e, False)]
+            else:
+                out.append((kid, s, e, True))
+        else:
+            out.append((kid, s, e, False))
+    return out
 
 
-def _cut_unit(text: str, unit: dict, a: int, b: int, opts: Options) -> list[Piece]:
-    """One clause (or an article without clauses) longer than the limit."""
-    points = _point_marks(unit, a, b)
-    if opts.strategy != "C":
-        out = []
-        for s, e in pack([a, *points], b, opts.max_chars, opts.floor):
-            out += [Piece(s, e)] if e - s <= opts.max_chars else cut_text(text, s, e, opts.max_chars, opts.floor, opts.solid)
-        return out
-    out = []
+def _split_unit(text: str, unit: dict, a: int, b: int, opts: Options) -> list[Piece]:
+    """An article or clause longer than the limit: its children grouped as the strategy says, long ones cut."""
+    units = _units(text, unit, a, b, opts)
+    if opts.strategy == "C" and (unit["level"] != "dieu" or not any(k and k["level"] == "khoan" for k, *_ in units)):
+        return _cut_rule(text, a, b, units, opts)
+    if not units:
+        return _cut(text, a, b, opts)
+    out: list[Piece] = []
+    group: list[Span] = []
+
+    def flush() -> None:
+        if group and opts.strategy == "A":
+            out.extend(Piece(x, y) for x, y in pack(text, [g[0] for g in group], group[-1][1], opts.max_chars, opts.floor))
+        elif group and opts.strategy == "B":
+            out.extend(Piece(x, y, "semantic") for x, y in semantic_groups(text, group, opts))
+        else:
+            out.extend(Piece(x, y) for x, y in _merge(text, group, opts))
+        group.clear()
+
+    for kid, s, e, keep in units:
+        if not keep and length(text, s, e) <= opts.max_chars:
+            group.append((s, e))
+            continue
+        flush()
+        if keep:
+            out.append(Piece(s, e, warning="chunk_above_max"))
+        else:
+            out += _split_unit(text, kid, s, e, opts) if kid else _cut(text, s, e, opts)
+    flush()
+    return out
+
+
+def _cut_rule(text: str, a: int, b: int, units: list, opts: Options) -> list[Piece]:
+    """Strategy C, one clause: examples apart, then points, quoted units, paragraphs."""
+    points = [s for _, s, _, _ in units if s > a]
+    kept = [(s, e) for _, s, e, keep in units if keep]
+    out: list[Piece] = []
     for s, e in _rule_and_examples(text, a, b, points, opts.max_chars):
-        inner = [p for p in points if s < p < e]
-        blocks = solids(text, s, e, max(opts.max_chars, opts.solid), points)
-        if not EXAMPLE_RE.match(text, s) and e - s <= opts.solid and formulas(text, s, e, points):
+        blocks = solids(text, s, e, max(opts.max_chars, opts.solid), points) + kept
+        if not EXAMPLE_RE.match(text, s) and length(text, s, e) <= opts.solid and formulas(text, s, e, points):
             blocks.append((s, e))  # points before a formula define its terms: the rule stays whole
-        out += _descend(text, s, e, [outside(inner, blocks), "dieu", "khoan", "diem"], blocks, opts)
+        out += _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), "dieu", "khoan", "diem"], blocks, opts)
     return merge_small(out, opts.max_chars, opts.floor)
 
 
@@ -143,7 +181,7 @@ def _rule_and_examples(text: str, a: int, b: int, points: list[int], limit: int)
         s, e = spans[i]
         alone = (s not in examples and i + 1 < len(spans) and spans[i + 1][0] in examples
                  and (i + 2 == len(spans) or spans[i + 2][0] not in examples))
-        if alone and spans[i + 1][1] - s <= limit:
+        if alone and length(text, s, spans[i + 1][1]) <= limit:
             out.append((s, spans[i + 1][1]))
             i += 2
         else:
@@ -159,79 +197,25 @@ def _descend(text: str, a: int, b: int, levels: list, blocks: list[Span], opts: 
     if any(s <= a and b <= e for s, e in blocks):
         return [Piece(a, b, warning="solid_above_max")]
     if not levels:
-        return cut_text(text, a, b, opts.max_chars, opts.floor, opts.solid)
+        return _cut(text, a, b, opts)
     level, rest = levels[0], levels[1:]
     if isinstance(level, str):  # quoted unit; the first one of its level stays with the sentence that introduces it
         marks = [at for name, at in quoted_units(text, a, b) if name == level and at > a][1:]
-        spans = list(zip([a, *marks], [*marks, b])) if level == "dieu" else pack([a, *marks], b, opts.max_chars, opts.floor)
+        spans = list(zip([a, *marks], [*marks, b])) if level == "dieu" else pack(text, [a, *marks], b, opts.max_chars, opts.floor)
     else:
-        spans = pack([a, *(m for m in level if a < m < b)], b, opts.max_chars, opts.floor)
+        spans = pack(text, [a, *(m for m in level if a < m < b)], b, opts.max_chars, opts.floor)
     return [p for s, e in spans for p in _descend(text, s, e, rest, blocks, opts)]
 
 
-def _pack_clauses(text: str, clauses: list, end: int, opts: Options) -> list[Piece]:
-    out: list[Piece] = []
-    group: list[int] = []
-    for clause, s, e in clauses:
-        if e - s > opts.max_chars:
-            if group:
-                out += [Piece(x, y) for x, y in pack(group, s, opts.max_chars, opts.floor)]
-            group = []
-            out += _cut_unit(text, clause, s, e, opts)
-        else:
-            group.append(s)
-    return out + ([Piece(x, y) for x, y in pack(group, end, opts.max_chars, opts.floor)] if group else [])
-
-
-def _by_clause(text: str, clauses: list, opts: Options) -> list[Piece]:
-    out: list[Piece] = []
-    whole: list[Span] = []
-    for clause, s, e in clauses:
-        s, e = trim(text, s, e)
-        if e - s <= opts.max_chars:
-            whole.append((s, e))
-            continue
-        out += [Piece(*w) for w in _merge(whole, opts)]
-        whole = []
-        out += _cut_unit(text, clause, s, e, opts)
-    return out + [Piece(*w) for w in _merge(whole, opts)]
-
-
-def _merge(spans: list[Span], opts: Options) -> list[Span]:
+def _merge(text: str, spans: list[Span], opts: Options) -> list[Span]:
     """Join a span under the floor to the one before it, else to the one after it, within the limit."""
     out: list[Span] = []
     for a, b in spans:
-        small = out and (b - a < opts.floor or out[-1][1] - out[-1][0] < opts.floor)
-        if small and b - out[-1][0] <= opts.max_chars:
+        small = out and min(length(text, a, b), length(text, *out[-1])) < opts.floor
+        if small and length(text, out[-1][0], b) <= opts.max_chars:
             out[-1] = (out[-1][0], b)
         else:
             out.append((a, b))
-    return out
-
-
-def _by_meaning(text: str, clauses: list, opts: Options) -> list[Piece]:
-    """FR-006. A clause over the limit is grouped by point, separately from its neighbours."""
-    out: list[Piece] = []
-    group: list[Span] = []
-
-    def flush():
-        out.extend(Piece(a, b, "semantic") for a, b in semantic_groups(text, group, opts))
-        group.clear()
-
-    for clause, s, e in clauses:
-        if e - s <= opts.max_chars:
-            group.append((s, e))
-            continue
-        flush()
-        marks = [s, *_point_marks(clause, s, e)]
-        for a, b in zip(marks, [*marks[1:], e]):
-            if b - a <= opts.max_chars:
-                group.append((a, b))
-            else:
-                flush()
-                out.extend(cut_text(text, a, b, opts.max_chars, opts.floor, opts.solid))
-        flush()
-    flush()
     return out
 
 
@@ -247,7 +231,7 @@ def semantic_groups(text: str, units: list[Span], opts: Options) -> list[Span]:
             groups.append([i])
         else:
             groups[-1].append(i)
-    size = lambda g: units[g[-1]][1] - units[g[0]][0]
+    size = lambda g: length(text, units[g[0]][0], units[g[-1]][1])
     i = 0
     while i < len(groups):  # over the limit: cut again at the largest drop
         g = groups[i]
