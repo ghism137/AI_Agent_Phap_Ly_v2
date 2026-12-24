@@ -127,7 +127,9 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
   `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
-  `Filter`. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
+  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ UPCOMING_UNTIL]`, lấy tối đa
+  `UPCOMING_K` chunk, nhãn `sap_hieu_luc`. Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
+  Nhãn tính lúc truy xuất theo `as_of`, không lưu trong kho. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
   sẵn có (`legal_chunks_v2`).
 - **Đã xét**: lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
   null (giá trị giả trong kho, trái constitution V).
@@ -135,7 +137,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R14. VBHN và văn bản gốc không cùng chiếm top-k
 
 - **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`; nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất không sau `as_of` (data-model §12).
+  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12).
+- **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
 - **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
 ## R15. Thẻ `contract_types` (User Story 4)
@@ -176,3 +179,27 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   lệ ngắn, giữ nguyên.
 - **Đã xét**: xếp án lệ chung kho với văn bản quy phạm theo lĩnh vực (cách cũ của catalog: lẫn với luật, trùng dòng
   DD-43/CH-56); chia mọi phần theo ngữ nghĩa (vô nghĩa với phần ngắn, đắt với phần vụ án có mốc sẵn).
+
+## R19. Bộ đọc tự kết luận tình trạng hiệu lực (FR-026, FR-027)
+
+- **Quyết định**: agent B3 chỉ trích điều khoản kèm câu trích; code B4 kết luận, tại mốc `STATUS_AS_OF` (mặc định là ngày muộn hơn giữa
+  2027-01-01 và ngày chạy; ghi vào báo cáo để chạy lại ra cùng kết quả). Xét từ trên xuống, dừng ở dòng đầu tiên đúng:
+
+  | Căn cứ đã kiểm câu trích | Kết luận |
+  |---|---|
+  | `repeals`/`replaces` nhắm vào cả văn bản, `effective_from` ≤ mốc | `het_hieu_luc_toan_bo`, `valid_to = effective_from − 1 ngày` |
+  | `valid_from` của chính văn bản > mốc | `chua_co_hieu_luc` |
+  | `repeals`/`replaces`/`amends` nhắm vào Điều/Khoản cụ thể, `effective_from` ≤ mốc | `het_hieu_luc_mot_phan` |
+  | Trang nguồn đã lưu ghi tình trạng hiệu lực | Theo trang |
+  | Danh mục ghi `chua_co_hieu_luc` nhưng `valid_from` ≤ mốc | `con_hieu_luc` |
+  | Không có căn cứ nào ở trên | Không kết luận, giữ danh mục |
+
+- Trang nguồn đã lưu trái với quan hệ đã kiểm: không kết luận, cờ `status_conflict` mức `block`.
+- VBHN: quan hệ sửa đổi đã gộp (`consolidated_through`) không làm VBHN hết hiệu lực một phần; chỉ xét văn bản sửa đổi sau đó.
+- **`provenance.status`**: `method = file_text`, câu trích và `evidence_file` là văn bản chứa điều khoản, có thể là văn bản khác với văn
+  bản đang xét.
+- **Lý do**: danh mục ghi tay từ kết quả tìm kiếm nên dễ cũ; điều khoản thi hành là căn cứ gốc và kiểm được bằng máy. Constitution II:
+  LLM trích, code kết luận.
+- **Giới hạn**: chỉ phát hiện văn bản bị thay khi văn bản thay thế đã có trong kho. Phần còn lại thuộc spec 008 (tra web).
+- **Đã xét**: để LLM đọc rồi tự kết luận `status` (không ổn định, không kiểm được); coi "không thấy câu bãi bỏ" là còn hiệu lực (sai với
+  văn bản có bản thay thế chưa tải).

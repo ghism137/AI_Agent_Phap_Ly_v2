@@ -8,7 +8,7 @@ thể mới của quy trình B1–B5 và cách ingestion v2 dựng chunk. Schema
 ```text
 Data/                         # ngoài repo, cạnh repo; be/data_paths.py (research R10)
 ├── danh_muc/catalog.csv, an_le.csv, giai_dap.csv, ban_an.csv, members.csv   # người ghi (spec 001 FR-009, FR-019, FR-022, FR-026–FR-028)
-├── nhap/{quy_pham,an_le,giai_dap,ban_an}/  # người tải thả file {id}.*; không ai sửa; id = LD-01…, AL-04-2016, GD-196-2023, BA-HN3-01
+├── nhap/{quy_pham/{LD,HN,DD,CH},an_le,giai_dap,ban_an}/  # người tải thả file {id}.*; không ai sửa; id = LD-01…, AL-04-2016, GD-196-2023, BA-HN3-01
 ├── xu_ly/{id}/                           # file trung gian B1–B4, bản chép đã đặt tên
 ├── van_ban/                              # chỉ B5 ghi: văn bản đã duyệt
 │   ├── manifest.jsonl, relations.jsonl
@@ -74,13 +74,14 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 | `evidence_not_found` | Câu trích không có trong file nêu (R7) | block, giá trị bị loại |
 | `value_mismatch` | Giá trị không đọc ra từ câu trích | block, giá trị bị loại |
 | `catalog_mismatch` | Số hiệu trong văn bản khác `official_number` danh mục | block |
-| `source_mismatch` | Khi có bản lưu trang nguồn: văn bản hoặc danh mục khác trang nguồn (ngày hiệu lực, tình trạng, URL lưu ≠ `source_url`) | block |
+| `source_mismatch` | Khi có bản lưu trang nguồn: văn bản hoặc danh mục khác trang nguồn (ngày hiệu lực, URL lưu ≠ `source_url`; tình trạng hiệu lực: xem `status_conflict`) | block |
 | `doc_type_mismatch` | `doc_type` B3 khác B1 | warn |
 | `agent_value` | Mọi giá trị `method = agent` (spec 001 FR-016) | warn |
 | `agent_conflict` | Mục `conflicts` do B3 ghi | warn |
-| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 (gồm `status` trống trong danh mục, `valid_from` văn bản không ghi rõ): người duyệt điền theo `source_url` | block |
-| `status_unconfirmed` | `status` lấy từ danh mục, không có bản lưu trang nguồn để đối chiếu; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
-| `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | block |
+| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 (gồm `valid_from` văn bản không ghi rõ; `status` trống trong danh mục thì coi là `chua_xac_dinh`, không chặn): người duyệt điền theo `source_url` | block |
+| `status_conflict` | Bộ đọc kết luận `status` khác danh mục (FR-027): lấy kết luận của bộ đọc, ghi cả hai giá trị và câu trích. Căn cứ của bộ đọc trái nhau: không kết luận, giữ danh mục | warn; căn cứ trái nhau: block |
+| `status_unconfirmed` | `status` lấy từ danh mục, bộ đọc không kết luận được, giá trị khác `chua_xac_dinh`; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
+| `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | warn |
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
 | `duplicate_document` | Có nhiều file cho cùng một `doc_id` mà máy không tự chọn chắc chắn, hoặc văn bản đã duyệt (§12) | warn |
 | `checklist` | Mục kiểm tra máy làm được trong checklist file 4 mục 10 | theo mục |
@@ -95,7 +96,10 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
    `relations.jsonl` (quan hệ có `relation_id` = 16 ký tự đầu sha256 của `type|source_doc_id#source_locator|target_doc_id#target_locator`);
 4. sinh lại `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` của mọi văn bản bị ảnh hưởng từ `relations.jsonl`
    (spec 001 FR-017);
-5. đổi `download_status = da_duyet` trong `catalog.csv` (giữ BOM, thứ tự cột, thứ tự dòng).
+5. đổi `download_status = da_duyet` trong `catalog.csv` (giữ BOM, thứ tự cột, thứ tự dòng);
+6. kết luận lại `status` (research R19) cho văn bản này và mọi văn bản bị quan hệ của nó tác động. Khác giá trị đang có thì
+   ghi giá trị mới vào meta, manifest, cột `status` của danh mục và thêm dòng vào `xu_ly/bao_cao_hieu_luc.csv` (FR-027). Văn bản bị
+   tác động chưa nhập kho thì chỉ đổi danh mục và ghi báo cáo.
 
 Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và chạy lại ra cùng nội dung.
 
@@ -224,7 +228,7 @@ không dùng được ghi trong `intake.json` (`received[].role = ignored`, kèm
 | Cùng một file | Cùng `file_sha256` | Giữ file nhận trước; file sau ghi `duplicate_of`, không xử lý (R9) |
 | Cùng văn bản, khác file | Cùng `doc_id` (cùng số hiệu) | Văn bản đã `da_duyet`: giữ bản đã duyệt, file mới vào hàng đợi mã `duplicate_document` (`warn`), người duyệt quyết có thay không. Chưa duyệt: chọn theo dạng file (FR-025): docx `chu` → pdf `chu` → `lan_lon` → `scan`, `scan_co_chu`; `loi_font`, `hong` không được chọn. Ngang nhau thì dùng file đầu theo tên và gắn `duplicate_document` |
 | Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Khi truy xuất: lọc theo hiệu lực tại `as_of` trước, còn cả hai ở cùng `locator` thì lấy VBHN (R14) |
-| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả; ở cùng `locator` lấy VBHN có `issued_date` mới nhất không sau `as_of` |
+| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả. Trong từng nhóm `dang_hieu_luc`, `sap_hieu_luc` (FR-004), ở cùng `locator` lấy VBHN có `issued_date` mới nhất. VBHN mới gộp phần sửa đổi chưa có hiệu lực thì chỉ các chunk bị sửa mang nhãn `sap_hieu_luc` (R12); chữ đang áp dụng lấy từ VBHN trước |
 | Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn). Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
 
 File nộp vào mã của văn bản khác (VBHN đặt tên bằng mã của văn bản gốc) có số hiệu lệch danh mục: B4 gắn `catalog_mismatch`,

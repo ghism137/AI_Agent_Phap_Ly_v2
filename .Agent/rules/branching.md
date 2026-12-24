@@ -51,6 +51,8 @@ VM. Không tắt check để merge cho nhanh.
   hoặc tự chạy `gh pr merge <N> --merge --admin`; ô này bỏ qua cả CI nên xem CI xanh trước.
 - Agent chỉ đề xuất và sửa nội dung spec. Dòng `**Status**` của spec do chủ dự án quyết định; agent không tự chuyển
   `Draft` sang trạng thái đã duyệt. PR sửa spec được merge **không** có nghĩa là spec đã duyệt.
+- **Mọi sửa đổi spec phải nằm trong một commit** (chủ dự án chốt 24/12/2026): commit riêng, không trộn với code hay dữ liệu;
+  tiêu đề nêu số spec, thân nêu mã FR/task đổi, đổi gì, ai quyết và ngày. Không để sửa đổi spec chưa commit khi kết thúc phiên.
 - Không áp dụng cho `wt.py merge-child` (gộp job con về nhánh mục) và `wt.py sync` (đưa `main` vào nhánh).
 - Trước khi đẩy thêm commit vào nhánh đã mở PR: kiểm PR còn mở; đã merge thì mở PR mới.
 

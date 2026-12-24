@@ -91,8 +91,10 @@
         "con_hieu_luc",
         "het_hieu_luc_mot_phan",
         "het_hieu_luc_toan_bo",
-        "chua_co_hieu_luc"
-      ]
+        "chua_co_hieu_luc",
+        "chua_xac_dinh"
+      ],
+      "description": "chua_xac_dinh: tạm thời, chưa đủ căn cứ; xử lý và truy xuất ngang con_hieu_luc (FR-029)"
     },
     "status_checked_at": {
       "$ref": "common.schema.json#/$defs/date"
@@ -262,8 +264,7 @@
       "required": [
         "official_number",
         "issued_date",
-        "valid_from",
-        "status"
+        "valid_from"
       ],
       "properties": {
         "official_number": {
@@ -296,6 +297,28 @@
     }
   },
   "allOf": [
+    {
+      "$comment": "FR-029: chỉ chua_xac_dinh được thiếu provenance.status",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "chua_xac_dinh"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "else": {
+        "properties": {
+          "provenance": {
+            "required": [
+              "status"
+            ]
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {

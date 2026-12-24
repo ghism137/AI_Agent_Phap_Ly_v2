@@ -21,7 +21,7 @@ Văn bản được **tải tay** (các cổng chính thống chặn tải tự 
 | B1 Nhận file | Code | Khớp `nhap/{nhom}/{id}.*` với dòng danh mục; `file_sha256`, loại bản trùng; `.doc` → `.docx` (giữ gốc); PDF: kiểm lớp chữ; sinh `doc_id` từ `official_number`; đặt tên | bản chép đã đặt tên và `intake.json` trong `xu_ly/{id}/` |
 | B2 Tách cấu trúc | Code | Phần/Chương/Mục/Điều/Khoản/Điểm; bảng Markdown; tách chú thích VBHN; trích sẵn các trường có quy luật (số hiệu, dòng "…, ngày … tháng … năm …", cơ quan ban hành) | `xu_ly/{id}/text.md` (toàn văn bản chữ, nơi agent chép câu trích), `structure.json`, giá trị `method = file_text` |
 | B3 Đề xuất | Agent (Gemini trong Antigravity; Claude làm được cùng định dạng) | Đọc phần đầu văn bản, trang nguồn đã lưu (nếu có), chú thích, điều khoản thi hành; đề xuất các trường còn thiếu và quan hệ, **mỗi giá trị kèm câu trích nguyên văn** | `xu_ly/{id}/proposed.meta.json`, `proposed.relations.jsonl` (`method = agent`) |
-| B4 Kiểm | Code | JSON Schema (spec 001); câu trích có trong file nguồn và khớp giá trị; checklist file 4 mục 10; so văn bản ↔ danh mục, và trang nguồn đã lưu nếu có | `xu_ly/{id}/report.md` + `report.json`, hàng đợi duyệt |
+| B4 Kiểm | Code | JSON Schema (spec 001); câu trích có trong file nguồn và khớp giá trị; kết luận tình trạng hiệu lực từ văn bản và gắn cờ khi khác danh mục (FR-026, FR-027); checklist file 4 mục 10; so văn bản ↔ danh mục, và trang nguồn đã lưu nếu có | `xu_ly/{id}/report.md` + `report.json`, hàng đợi duyệt |
 | B5 Duyệt | Người (khác người tải) | Xem báo cáo, sửa/chấp nhận mục bị gắn cờ, mở `source_url` xác nhận tình trạng hiệu lực, điền `verified_by` | `.meta.json`, `manifest.jsonl`, `relations.jsonl`; danh mục `da_duyet` |
 
 Sau B5, ingestion (các User Story dưới đây) đọc `manifest.jsonl`, `relations.jsonl` và tách chunk.
@@ -53,14 +53,19 @@ nội dung, mọi giá trị agent có câu trích được kiểm.
 3. **Given** agent đề xuất `valid_from` với câu trích không có trong file được nêu, **When** chạy B4, **Then** giá trị bị loại và văn bản vào hàng đợi duyệt.
 4. **Given** số hiệu trong văn bản khác `official_number` trong danh mục, **When** chạy B4, **Then** báo cáo gắn cờ "lệch danh mục".
 5. **Given** chạy lại B1–B4 trên cùng inbox, **Then** kết quả giống hệt, không nhân đôi file hay dòng.
+6. **Given** danh mục ghi NĐ A `con_hieu_luc`, và NĐ B có câu "Nghị định A hết hiệu lực kể từ ngày Nghị định này có hiệu lực", **When** bộ đọc xử lý B, **Then** `status` của A thành `het_hieu_luc_toan_bo`, báo cáo có cờ `status_conflict` nêu giá trị cũ, giá trị mới và câu trích.
+7. **Given** danh mục ghi `chua_xac_dinh` và không văn bản nào trong kho nói về hiệu lực của văn bản đó, **When** chạy B4, **Then** `status` giữ `chua_xac_dinh`, văn bản không bị chặn vì `status`.
+8. **Given** dòng danh mục `download_status = bo_qua` và trong `nhap/` có file của dòng đó, **When** chạy B1–B5 với `--all`, **Then** không có `xu_ly/{id}/`, không có chunk, báo cáo nêu file thừa.
 
 ---
 
 
 ### User Story 1 - Không trích dẫn quy định hết hiệu lực (Priority: P1)
 
-Người dùng hỏi một câu về lao động kèm thời điểm (hoặc mặc định hôm nay). Hệ thống chỉ truy xuất các đoạn có hiệu lực
-tại thời điểm đó; văn bản đã bị thay vẫn có trong kho nhưng không được dùng như đang có hiệu lực.
+Người dùng hỏi một câu về lao động kèm thời điểm (hoặc mặc định hôm nay). Hệ thống truy xuất các đoạn có hiệu lực tại thời
+điểm đó, kèm các đoạn sắp có hiệu lực, và gắn nhãn cho từng đoạn. Nhãn dùng để trả lời rõ quy định nào đang áp dụng, quy định nào
+sắp áp dụng từ ngày nào; không dùng để giấu quy định sắp tới. Văn bản đã bị thay vẫn có trong kho nhưng không được dùng như
+đang có hiệu lực.
 
 **Why this priority**: Vấn đề "Chặn" số 1–2 của file 2; sai thời điểm không nhận ra được bằng mắt.
 
@@ -71,6 +76,9 @@ nào của văn bản cũ trong top-k; với `as_of` trước ngày thay thì c�
 
 1. **Given** NĐ 12/2022 có `valid_to = 2026-09-09`, **When** truy xuất với `as_of = 2026-12-20`, **Then** không trả đoạn nào của NĐ 12/2022.
 2. **Given** cùng câu hỏi với `as_of = 2025-06-01`, **When** truy xuất, **Then** đoạn của NĐ 12/2022 được phép xuất hiện.
+3. **Given** một Điều đang áp dụng và bản sửa đổi của nó có `valid_from = 2027-03-01`, **When** truy xuất với `as_of = 2027-01-01`, **Then** trả cả hai: bản đang áp dụng nhãn `dang_hieu_luc`, bản sửa đổi nhãn `sap_hieu_luc` kèm ngày 2027-03-01.
+4. **Given** quy định có `valid_from` sau `UPCOMING_UNTIL`, **When** truy xuất với `as_of = 2027-01-01`, **Then** không trả đoạn đó.
+5. **Given** ba văn bản cùng khớp câu hỏi, `status` lần lượt là `con_hieu_luc`, `het_hieu_luc_mot_phan`, `chua_xac_dinh`, đều có `valid_from` trước `as_of`, **When** truy xuất, **Then** cả ba được xét như nhau, không văn bản nào bị loại hay hạ điểm vì `status`.
 
 ---
 
@@ -142,7 +150,12 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - Điều bị sửa ở thời điểm khác văn bản: `valid_from/valid_to` cấp chunk ghi đè cấp văn bản.
 - VBHN và văn bản gốc cùng có trong kho: VBHN ưu tiên khi truy xuất (file 5, S5); không nhân đôi top-k. Người tải có thể tải cả hai, không bị coi là trùng.
 - Dòng "Tải một phần" mà người tải nộp toàn văn, hoặc tải lại văn bản đã có: nhận bình thường, xử lý theo data-model §12.
-- Văn bản `chua_co_hieu_luc`: không dùng cho `as_of` trước ngày hiệu lực.
+- Văn bản `chua_co_hieu_luc`: được truy xuất với nhãn `sap_hieu_luc` nếu có hiệu lực không muộn hơn `UPCOMING_UNTIL`; không bao giờ trả như đang áp dụng tại `as_of`.
+- Văn bản `het_hieu_luc_mot_phan`: cả văn bản được dùng như còn hiệu lực, riêng Điều/Khoản đã bị bãi bỏ hoặc thay theo quan hệ đã duyệt có `valid_to` nên không được trả sau ngày đó.
+- Dòng `bo_qua` có file trong `nhap/`: không xử lý, không xóa file, nêu tên file trong báo cáo (FR-028).
+- Các căn cứ của bộ đọc trái nhau: không kết luận, giữ giá trị danh mục, gắn cờ để người duyệt quyết.
+- Không thấy căn cứ nào về hiệu lực: không được suy ra "còn hiệu lực"; giữ giá trị danh mục.
+- Có quy định sắp hiệu lực mà không tìm được bản đang áp dụng của cùng vấn đề: vẫn trả, kèm cờ thiếu căn cứ hiện hành.
 - Collection cũ `legal_chunks` phải giữ nguyên để so sánh (không ghi đè).
 - Re-ingest nhiều lần cho cùng kết quả (id xác định).
 
@@ -153,7 +166,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-001**: Ingestion MUST đọc văn bản từ `manifest.jsonl` (spec 001) thay vì suy metadata từ tên thư mục/tên file; bỏ `status = in_force` gán cứng.
 - **FR-002**: Mỗi chunk MUST đạt `contracts/chunk.schema.json` của spec 001 (chunk_id dạng `{doc_id}#d{dieu}k{khoan}p{diem}[~{n}]`, article_title, parent_chunk_id, valid_from, valid_to, has_table, groups, domain, contract_types, content_hash, char_start/char_end, cross_refs).
 - **FR-003**: Payload Qdrant MUST chứa các trường cần lọc và trích dẫn: hiệu lực, định danh, nguồn, article_title, groups, contract_types.
-- **FR-004**: Truy xuất MUST nhận tham số `as_of` và chỉ trả chunk có `valid_from ≤ as_of` và (`valid_to` rỗng hoặc `valid_to ≥ as_of`).
+- **FR-004**: Truy xuất MUST nhận tham số `as_of` và trả hai nhóm, mỗi chunk kèm `hieu_luc` và `valid_from`: `dang_hieu_luc` (`valid_from ≤ as_of`, `valid_to` rỗng hoặc `≥ as_of`) và `sap_hieu_luc` (`as_of < valid_from ≤ UPCOMING_UNTIL`, mặc định 2027-12-31). Nhóm `sap_hieu_luc` có số lượng riêng, không chiếm chỗ của nhóm `dang_hieu_luc`. Chunk đã hết hiệu lực tại `as_of` không được trả. `status` MUST NOT là điều kiện lọc hay trừ điểm: `con_hieu_luc`, `het_hieu_luc_mot_phan`, `chua_xac_dinh` ngang nhau (spec 001 FR-029).
 - **FR-005**: Nội dung đưa cho LLM MUST có tiêu đề Điều (và tên Chương/Mục nếu có); chunk chỉ có tiêu đề MUST được gộp.
 - **FR-006**: Đơn vị chunk mặc định là Điều. Điều dài hơn `CHUNK_MAX_CHARS` MUST được chia theo ngữ nghĩa: đơn vị gom là Khoản (Khoản vẫn dài thì Điểm, rồi câu), các đơn vị liền nhau được gom lại và cắt ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau tụt mạnh, trong giới hạn `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS` (không đạt cả hai thì giữ `CHUNK_MAX_CHARS`, chấp nhận chunk nhỏ kèm cảnh báo); không cắt giữa đơn vị gom, không cắt giữa bảng. Mọi chunk mang tiêu đề Điều (FR-005), locator dạng khoảng khi gồm nhiều Khoản (`d36k2-k4`), ghi `chunk_method` và `segmenter`; các mảnh của cùng một đơn vị có `chunk_id` khác nhau nhờ hậu tố `~{n}` (spec 001 FR-020). Cùng đầu vào và cùng `segmenter` MUST cho cùng ranh giới. Giữ bảng ở dạng có cấu trúc.
 - **FR-007**: Ingestion MUST khử trùng theo `content_hash` và `file_sha256`; VBHN và văn bản gốc không cùng chiếm top-k cho cùng một quy định. Trùng được xử lý theo trạng thái, không xóa file nào (data-model §12): cùng văn bản nhiều file thì chọn theo dạng file; văn bản gốc và VBHN thì giữ cả hai và chọn theo hiệu lực tại thời điểm hỏi.
@@ -161,12 +174,12 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-009**: Ingestion MUST ghi vào collection mới (ví dụ `legal_chunks_v2`) với checksum, không thay đổi collection cũ.
 - **FR-010**: Hệ thống MUST lưu danh sách điều luật gắn `contract_types` dạng dữ liệu được duyệt, truy xuất được theo loại hợp đồng.
 - **FR-011**: Router miền MUST không cắt mất tài liệu của câu hỏi liên miền (lao động + dân sự chung) [NEEDS CLARIFICATION: bỏ lọc miền cứng, hay giữ lọc mềm bằng điểm cộng?]
-- **FR-012**: B1 MUST nhận file từ `Data/nhap/{nhom}/`, `nhom` là `quy_pham` (`catalog.csv`), `an_le`, `giai_dap` hoặc `ban_an`; không có thư mục riêng cho từng văn bản (chủ dự án chốt 2026-12-23). File khớp với dòng danh mục qua mã ở đầu tên: `{id}.pdf`, `{id}_2.html`, `{id}_pl01.docx`; file không khớp mã nào thì báo, không đoán. Không sửa file trong inbox. Thiếu docx (hoặc PDF khi không có bản chữ), hoặc dòng danh mục thiếu `source_url` thì dừng ở B1. Bản lưu trang nguồn không bắt buộc (spec 001 FR-013): thiếu thì chạy tiếp.
+- **FR-012**: B1 MUST nhận file từ `Data/nhap/{nhom}/`, `nhom` là `quy_pham` (`catalog.csv`), `an_le`, `giai_dap` hoặc `ban_an`; không có thư mục riêng cho từng văn bản (chủ dự án chốt 2026-12-23). Riêng `quy_pham` chia theo mảng, là hai chữ đầu của mã: `LD/`, `HN/`, `DD/`, `CH/`; B1 tìm cả trong thư mục con. File khớp với dòng danh mục qua mã ở đầu tên: `{id}.pdf`, `{id}_2.html`, `{id}_pl01.docx`; file không khớp mã nào thì báo, không đoán. Không sửa file trong inbox. Thiếu docx (hoặc PDF khi không có bản chữ), hoặc dòng danh mục thiếu `source_url` thì dừng ở B1. Bản lưu trang nguồn không bắt buộc (spec 001 FR-013): thiếu thì chạy tiếp.
 - **FR-013**: B1 MUST chuyển `.doc` sang `.docx` (giữ file gốc), kiểm PDF có lớp chữ (có: trích bằng code, `text_source = pdf_text`; không: `text_source = ocr`, chuyển spec 009), sinh `doc_id` từ `official_number` theo quy tắc spec 001 và đặt tên, đặt thư mục theo spec 001.
 - **FR-014**: B2 MUST tách cấu trúc bằng code, không gọi LLM; trích sẵn bằng code các trường có quy luật (số hiệu, ngày ban hành, cơ quan ban hành) với `method = file_text` và câu trích.
 - **FR-015**: B3 MUST chạy được bởi agent trong IDE (Gemini trong Antigravity) mà không cần khóa API: lời giao việc chuẩn là skill `.Agent/skills/intake-b3/SKILL.md` (gọi `intake-b3 <id>`); agent chỉ ghi vào `xu_ly/{id}/proposed.*`, không ghi `manifest.jsonl`, `relations.jsonl` hay file trong thư mục lĩnh vực.
-- **FR-016**: B4 MUST kiểm theo spec 001 (schema, câu trích, quan hệ) và đối chiếu nội dung văn bản với dòng danh mục, và với trang nguồn đã lưu nếu có. `status` lấy từ cột `status` của danh mục; không có bản lưu để máy đối chiếu thì B4 đưa vào hàng đợi mã `status_unconfirmed` (chặn duyệt) kèm `source_url`, tới khi người duyệt mở link xác nhận; mọi chỗ lệch vào hàng đợi duyệt kèm lý do. B4 tính `relation_id` cho quan hệ B3 đề xuất; câu trích của quan hệ phải chứa số hiệu văn bản kia, và `effective_from` bằng ngày trong câu trích, hoặc bằng `valid_from` đã kiểm của văn bản source khi câu không có ngày.
-- **FR-017**: B5 MUST là bước duy nhất ghi `.meta.json`, `manifest.jsonl`, `relations.jsonl` và đổi `download_status = da_duyet`; người duyệt khác người tải.
+- **FR-016**: B4 MUST kiểm theo spec 001 (schema, câu trích, quan hệ) và đối chiếu nội dung văn bản với dòng danh mục, và với trang nguồn đã lưu nếu có. `status` lấy từ kết luận của bộ đọc khi có (FR-026), không có thì từ cột `status` của danh mục. Giá trị danh mục mà máy không đối chiếu được thì B4 đưa vào hàng đợi mã `status_unconfirmed` (chặn duyệt) kèm `source_url`, tới khi người duyệt mở link xác nhận; riêng `chua_xac_dinh` không sinh mã này; mọi chỗ lệch vào hàng đợi duyệt kèm lý do. B4 tính `relation_id` cho quan hệ B3 đề xuất; câu trích của quan hệ phải chứa số hiệu văn bản kia, và `effective_from` bằng ngày trong câu trích, hoặc bằng `valid_from` đã kiểm của văn bản source khi câu không có ngày.
+- **FR-017**: B5 MUST là bước duy nhất ghi `.meta.json`, `manifest.jsonl`, `relations.jsonl`, đổi `download_status = da_duyet` và cập nhật `status` trong danh mục theo FR-027; người duyệt khác người tải.
 - **FR-018**: B1, B2, B4 MUST chạy offline (không mạng, không model, không khóa API), xác định (cùng đầu vào → cùng kết quả) và chạy lại an toàn.
 - **FR-019**: B1 MUST nhận án lệ từ `Data/nhap/an_le/` khớp dòng `an_le.csv` (spec 001 FR-022); B2 MUST nhận biết án lệ (dòng danh mục và dòng đầu "Án lệ số NN/YYYY/AL" phải khớp, lệch thì dừng) và tách theo cây án lệ (data-model §10), không theo Điều/Khoản.
 - **FR-020**: Chunk án lệ MUST chia theo vai trò: phần giới thiệu thành một chunk thẻ án lệ (theo cấu trúc; chia đệ quy chỉ khi vượt ngưỡng); Nội dung vụ án theo mốc trình bày (nguyên đơn, bị đơn, người liên quan, sơ thẩm, phúc thẩm, kháng nghị) rồi chia đệ quy theo đoạn, câu; Nhận định chia theo ngữ nghĩa trên đơn vị đoạn, đoạn được trích trong Nội dung án lệ luôn là ranh giới; Quyết định một chunk (chỉ tách theo mục khi vượt ngưỡng); Nội dung án lệ một chunk, không bao giờ chia, giữ nguyên văn. Mỗi chunk ghi `part_role`.
@@ -175,6 +188,9 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-023**: Giải đáp vướng mắc (spec 001 FR-026) MUST được tách theo phần và câu hỏi–đáp (data-model §11), mỗi cặp hỏi–đáp một chunk, chỉ index các phần thuộc phạm vi dân sự; giải đáp dạng PDF scan đi qua OCR (spec 009) rồi dừng chờ người duyệt đối chiếu toàn văn từng từ, xong mới sang B2 (spec 001 FR-026); viện dẫn trong câu trả lời được nối sang văn bản trong kho và B4 gắn cờ khi điều luật được viện dẫn đã hết hiệu lực.
 - **FR-024**: Bản án công bố (spec 001 FR-027) MUST dùng lớp bản án của bộ tách án lệ (data-model §10), không viết bộ tách riêng; chunk như phần tương ứng của án lệ, xếp sau án lệ khi truy xuất.
 - **FR-025**: Sau khi người tải nộp file và trước B2, mỗi file trong `Data/nhap/` MUST được kiểm dạng file: code đo trước (đuôi thật, số trang, số ký tự mỗi trang, tỷ lệ ký tự tiếng Việt), rồi một model nhẹ xem mẫu (trang đầu, giữa, cuối và đoạn chữ trích được), không đọc toàn văn. Kết quả là một trong: `chu` (trích chữ được), `scan` (cần OCR), `scan_co_chu` (ảnh scan kèm lớp chữ do máy khác OCR, không dùng lớp chữ đó, vẫn OCR và đối chiếu), `lan_lon` (trang có chữ, trang là ảnh; ghi số trang cần OCR), `loi_font` (có lớp chữ nhưng vỡ), `doc_cu` (file .doc, chuyển docx rồi kiểm lại), `hong` (rỗng, không mở được, sai văn bản), kèm lý do một câu. Model chỉ phân loại, không chép hay sửa nội dung; code và model khác kết quả thì gắn cờ cho người duyệt.
+- **FR-026**: Bộ đọc văn bản MUST tự xác định tình trạng hiệu lực của từng văn bản, không dựa vào danh mục (chủ dự án chốt 2026-12-24). B2/B3 trích điều khoản thi hành và chú thích VBHN kèm câu trích; B4 kết luận bằng code theo research R19 từ các căn cứ đã kiểm: ngày có hiệu lực trong chính văn bản, quan hệ `repeals`/`replaces`/`amends` của văn bản khác trong kho, trang nguồn đã lưu. Kết quả là một `status` kèm câu trích, hoặc "không kết luận". Văn bản không tự nói nó đã bị thay về sau, nên không tìm thấy căn cứ MUST NOT được coi là còn hiệu lực. Mỗi lần nhập văn bản mới, B4 MUST kết luận lại cho các văn bản mà nó bãi bỏ, thay thế hoặc sửa đổi.
+- **FR-027**: Kết luận của bộ đọc khác `status` trong danh mục thì MUST lấy kết luận của bộ đọc và gắn cờ `status_conflict` trong báo cáo B4. B5 ghi giá trị mới vào meta, manifest và cột `status` của danh mục, đồng thời thêm một dòng vào `xu_ly/bao_cao_hieu_luc.csv`: mã dòng, số hiệu, giá trị cũ, giá trị mới, câu trích, văn bản chứa câu trích, ngày. Không được thay mà không báo. Người duyệt đổi lại được trong `review.json`. "Không kết luận" MUST NOT thay giá trị nào.
+- **FR-028**: Dòng danh mục có `download_status = bo_qua` MUST được bỏ qua ở mọi bước: không nhận file, không trích, không chia chunk, không vào manifest hay index, kể cả khi trong `nhap/` có file của dòng đó (chủ dự án chốt 2026-12-24). Báo cáo chỉ đếm số dòng bỏ qua và nêu file thừa nếu có; không coi là lỗi.
 
 ### Key Entities
 
