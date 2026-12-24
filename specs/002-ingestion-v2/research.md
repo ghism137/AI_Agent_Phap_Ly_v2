@@ -233,3 +233,24 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
 - **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
   cách trình bày riêng của văn bản luật Việt Nam).
+
+## R21. Trích viện dẫn (`cross_refs`) và liên kết giữa các văn bản
+
+- **Quyết định** (chủ dự án chốt 2026-12-25): liên kết lấy từ câu chữ có sẵn trong luật, trích bằng code. Quan hệ giữa văn bản ở
+  `relations.jsonl`; viện dẫn giữa các Điều ở `cross_refs`. Đây là phần dữ liệu cho truy xuất theo liên kết về sau.
+- **Luật nối đích**:
+
+  | Viện dẫn | Đích |
+  |---|---|
+  | "khoản 2 Điều này", "điểm a khoản này" | Cùng văn bản, locator suy từ vị trí của câu |
+  | "Điều 36 của Bộ luật này", "Điều 5 Nghị định này" | Cùng văn bản, `d36`, `d5` |
+  | "khoản 1 Điều 10 Nghị định số 145/2020/NĐ-CP" | `doc_id` theo số hiệu nếu có trong kho, `d10k1` |
+  | "các điều 5, 6 và 7 của Luật này" | Ba mục, mỗi Điều một mục |
+  | "từ Điều 5 đến Điều 8 …" | Một mục, `locator = null` (không tự trải khoảng) |
+  | Chỉ nêu tên ("Bộ luật Lao động") mà văn bản không ghi số hiệu của tên đó | `doc_id = null`: một tên có thể ứng với nhiều đời luật |
+  | "theo quy định của pháp luật" | Không ghi |
+
+- Chỉ nhắc "Điều này", "khoản này" mà không chỉ sang chỗ khác thì không ghi. Trong phần trích “…” của văn bản sửa đổi, "Điều này", "Nghị định này" nói về
+  văn bản bị sửa, nên `doc_id = null`. `locator` cùng văn bản MUST có trong cây cấu trúc; không có thì `null`.
+- **Đã xét**: GraphRAG đầy đủ, LLM tự rút thực thể và quan hệ (tốn, có thể tạo liên kết sai, trong khi luật đã ghi rõ viện dẫn); cơ sở dữ liệu đồ
+  thị riêng (thêm một dịch vụ phải vận hành, chưa cần khi chỉ đi một bước).

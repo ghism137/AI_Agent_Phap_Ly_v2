@@ -122,8 +122,16 @@
     "cross_refs": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "$ref": "common.schema.json#/$defs/legal_ref",
+        "required": [
+          "van_ban",
+          "doc_id",
+          "locator",
+          "char_start",
+          "char_end"
+        ]
+      },
+      "description": "Viện dẫn trong chunk; doc_id hoặc locator = null khi chưa nối được (spec 002 FR-032)"
     },
     "has_table": {
       "type": "boolean"

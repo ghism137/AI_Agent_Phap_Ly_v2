@@ -155,6 +155,15 @@
               "type": "null"
             }
           ]
+        },
+        "char_start": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Vị trí của van_ban trong text.md; bắt buộc ở cross_refs của chunk"
+        },
+        "char_end": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

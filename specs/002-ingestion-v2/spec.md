@@ -194,6 +194,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-029**: Mọi ký tự khác khoảng trắng của `text.md` MUST thuộc một nút của cây cấu trúc hoặc một vùng trong `excluded_ranges` có lý do (`noi_nhan`, `chu_ky`); không ký tự nào bị bỏ mà không ghi (chủ dự án chốt 2026-12-25). Vùng loại không được chia chunk nhưng vẫn còn trong `text.md`. Điều khoản thi hành là Điều bình thường, MUST NOT bị loại.
 - **FR-030**: B2 MUST gắn `provision_roles` cho Điều thuộc phần thi hành: `hieu_luc` (hiệu lực, bãi bỏ, thay thế), `chuyen_tiep` (quy định chuyển tiếp), `trach_nhiem` (trách nhiệm thi hành, hướng dẫn), bằng code theo data-model §3; một Điều có thể mang nhiều nhãn. Nhãn được chép sang chunk và payload. Không nhận được thì để trống, không đoán (chủ dự án chốt 2026-12-25).
 - **FR-031**: Khi văn bản ghi một số Điều, Khoản hoặc điểm có hiệu lực khác ngày với cả văn bản, ngày đó MUST được ghi vào `effective_exceptions` của meta (spec 001 FR-031) kèm câu trích, và ghi đè `valid_from` của đúng các chunk đó (research R12). Các đơn vị khác `valid_from` vì lý do này MUST NOT nằm chung một chunk (chủ dự án chốt 2026-12-25).
+- **FR-032**: Chunk văn bản quy phạm MUST ghi `cross_refs`: mỗi viện dẫn tới một Điều, Khoản, điểm hoặc văn bản khác là một mục gồm câu chữ gốc, vị trí trong `text.md` và đích (`doc_id`, `locator`), trích bằng code theo research R21 (chủ dự án chốt 2026-12-25). Không xác định chắc được đích thì đích là `null`, MUST NOT đoán. Đợt này chỉ trích và lưu; truy xuất đi theo liên kết chưa làm.
 
 ### Key Entities
 
@@ -228,3 +229,4 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - Danh sách điều luật mang thẻ `contract_types` do chủ dự án duyệt.
 - Quan hệ sửa đổi cấp Điều được ghi vào `relations.jsonl` từ đợt này (spec 001); áp hiệu lực cấp Điều vào `valid_from`/`valid_to` của chunk theo các quan hệ đã duyệt.
 - Văn bản tải tay; không có API nguồn. B3 do agent trong IDE làm, không gọi API model.
+- Truy xuất theo liên kết (đi thêm một bước qua `cross_refs` và `relations.jsonl`) làm sau, ở đợt truy xuất: giới hạn số chunk, vẫn lọc `as_of`, sau công tắc mặc định tắt, chỉ bật khi đo có lợi trên bộ câu hỏi cần nhiều văn bản. Chưa dùng cơ sở dữ liệu đồ thị (chủ dự án chốt 2026-12-25).

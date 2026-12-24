@@ -132,6 +132,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `parent_chunk_id` | Chunk Điều chứa Khoản; chunk Khoản chứa Điểm; `null` với Điều |
 | `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json`, rồi `effective_exceptions`, rồi `relations.jsonl` (research R12) |
 | `provision_roles` | Nút Điều trong cây cấu trúc (§3) |
+| `cross_refs` | `be/intake/cross_refs.py` trên đoạn chữ của chunk (research R21) |
 | `domain`, `groups`, `contract_types` | `.meta.json`; `contract_types` thêm từ `contract_requirements.json` theo locator |
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
@@ -180,7 +181,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
 `contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`,
-`provision_roles`, `appendix_title`.
+`provision_roles`, `appendix_title`, `cross_refs`.
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
 ## 8. ContractRequirement

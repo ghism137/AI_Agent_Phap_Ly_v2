@@ -114,6 +114,7 @@ mở đầu/phụ lục), `source_url` (SC-002).
 - [ ] T033 [US3] Sửa `be/ingestion/v2_chunker.py`: gộp chunk chỉ có tiêu đề vào chunk con đầu tiên (FR-005); Điều dài hơn `CHUNK_MAX_CHARS` chia theo ngữ nghĩa theo FR-006 và research R17 (`Chunk v2.chunk_method`, `Chunk v2.segmenter`, locator dạng khoảng `d36k2-k4`, `Chunk v2.parent_chunk_id`, `Chunk v2.has_table` ở data-model.md §6; `CHUNK_MIN_CHARS`, `CHUNK_MAX_CHARS` đọc từ biến môi trường); hàm nhận `embed` để test truyền embedding giả; Khoản chỉ bị cắt (ở điểm hoặc câu) khi dài hơn `CHUNK_MAX_CHARS`, mảnh cùng đơn vị thêm `~{n}` vào `Chunk v2.chunk_id`, max thắng min khi xung đột (test cặp 300/1800 ký tự), bảng dài hơn max cắt giữa hai hàng và lặp hàng tiêu đề, phụ lục dài chia theo đoạn và hàng bảng (data-model.md §6); ca chunk trong `be/tests/regressions/parser_v1_cases.json` phải qua; test trong `be/tests/test_ingestion_v2_split.py`. Hàm chia nhận danh sách vị trí là ranh giới bắt buộc (FR-031), test Điều ngắn có một Khoản hiệu lực khác ngày
 - [ ] T058 [US3] Tìm quy tắc ranh giới theo research R20, bước 1–3: agent đánh dấu một văn bản LD vào `Data/xu_ly/ranh_gioi/`, chủ dự án duyệt, rồi rút bảng quy tắc và thử trên 3–4 văn bản khác loại; ghi bảng quy tắc vào `specs/002-ingestion-v2/notes/boundary-rules.md`, không chép văn bản vào repo. Cần T010
 - [ ] T059 [US3] So ba cách chia theo research R20 bước 4 trên các Điều dài, ghi số đo vào `specs/002-ingestion-v2/notes/boundary-rules.md` và đề xuất giữ hay đổi FR-006. Cần T033, T058
+- [ ] T060 [US3] Viết `be/intake/cross_refs.py` theo FR-032 và research R21: hàm thuần nhận chữ, vị trí, `doc_id`, cây cấu trúc và danh sách `doc_id` trong kho, trả `Chunk v2.cross_refs`; gọi từ `be/ingestion/v2_chunker.py`; test trong `be/tests/test_intake_cross_refs.py`: mỗi dòng của bảng R21 một ca, `van_ban` đúng bằng đoạn chữ tại vị trí ghi, đích không chắc thì `null`. Cần T010, T012
 - [ ] T034 [US3] Khử trùng theo `Chunk v2.content_hash` (data-model.md §6 và §12, chỉ bỏ khi thời gian hiệu lực nằm trọn trong chunk kia; test cặp luật cũ và luật mới cùng câu chữ, hỏi `as_of` trước ngày thay thế vẫn ra bản cũ) và theo `file_sha256` giữa các văn bản (FR-007); văn bản bị `structure.py` chặn (FR-008) không vào output, có lý do trong IngestReport (T032); sửa `be/ingestion/v2_chunker.py`, test trong `be/tests/test_ingestion_v2_dedupe.py`
 - [ ] T035 [US3] Sửa `be/retrieval/retriever.py`: ưu tiên VBHN theo research R14 (bỏ chunk văn bản gốc khi có chunk VBHN cùng locator, lấy dư `k + 5`), đọc payload `consolidates`; thêm ca vào `be/tests/test_retriever.py`
 - [ ] T036 [US3] Trên VM: đo SC-001 bằng IngestReport và SC-004 bằng `be/eval/run_retrieval.py --collection legal_chunks_v2` so baseline 43/45; xác nhận checksum `legal_chunks` không đổi (FR-009); ghi số đo vào `STATE.md`. Cần T029
@@ -192,7 +193,7 @@ mở đầu/phụ lục), `source_url` (SC-002).
 
 ### Trong một story
 
-Task ghi "Cần …" phải chờ task đó. Hai task cùng sửa một file (`v2_chunker.py`: T012, T025 (gọi), T033, T034, T038; `catalog.py`: T008, T048;
+Task ghi "Cần …" phải chờ task đó. Hai task cùng sửa một file (`v2_chunker.py`: T012, T025 (gọi), T033, T034, T038, T060 (gọi); `catalog.py`: T008, T048;
 `retriever.py`: T027, T035) làm tuần tự, không giao song song.
 
 ### Song song
