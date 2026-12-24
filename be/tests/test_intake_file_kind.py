@@ -65,6 +65,16 @@ class InboxTests(unittest.TestCase):
             self.assertEqual([r["model_ket_qua"] for r in again if r["sha256"] == sha], ["chu"])
             self.assertEqual({r["file"]: r["ly_do"] for r in again}, {n: r["ly_do"] for n, r in rows.items()})
 
+    def test_files_in_domain_subfolders_are_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for catalog in GROUPS.values():
+                (root / catalog).write_text("id\nLD-02\n", encoding="utf-8")
+            folder = root / "nhap" / "quy_pham" / "LD"
+            folder.mkdir(parents=True)
+            (folder / "LD-02.pdf").write_bytes(b"<html>404</html>")
+            self.assertEqual([row["id"] for row in check_inbox(root / "nhap", root, {})], ["LD-02"])
+
 
 if __name__ == "__main__":
     unittest.main()
