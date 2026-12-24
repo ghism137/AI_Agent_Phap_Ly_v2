@@ -187,6 +187,13 @@ class ReadPdfTests(unittest.TestCase):
 
 
 
+class FootnoteMarkTests(unittest.TestCase):
+    def test_lines_around_a_mark_are_joined_like_lines_without_one(self):
+        full = "Người lao động được hưởng trợ cấp theo mức suy giảm khả năng lao động của mình"
+        doc = clean_pages([f"Điều 1. Mẫu\n1.[^1] {full}\nvà được chi trả;[^2]\n2.[^3] {full}\nhằng tháng."])
+        self.assertEqual(doc.text.split("\n"), ["Điều 1. Mẫu", f"1.[^1] {full} và được chi trả;[^2]", f"2.[^3] {full} hằng tháng."])
+
+
 class PageEdgeAndVersionTests(unittest.TestCase):
     LINE = "Người lao động được hưởng trợ cấp theo mức suy giảm khả năng lao động do kết luận giám"
 

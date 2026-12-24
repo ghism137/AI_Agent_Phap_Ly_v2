@@ -25,6 +25,7 @@ from collections import Counter
 from pathlib import Path
 
 from intake.file_kind import _VI_ONLY, page_kind
+from intake.pdf_footnotes import Fragment, place_box, split_footnotes
 from intake.textdoc import TextDoc, normalize_text
 
 _GAZETTE = re.compile(r"^(\d{1,4} )?CÔNG BÁO ?/ ?Số\b.*?/ ?Ngày ?\d[\d ./-]*?( \d{1,4})?$", re.I)
@@ -35,10 +36,11 @@ _DIVISION = re.compile(
     r"|(?:Mục|MỤC|Tiểu mục|TIỂU MỤC) \d+)(?![\w])"
 )
 _OTHER_HEADING = re.compile(r"^[“\"]?(?:Điều \d+[a-zđ]?\.|PHỤ LỤC\b|Nơi nhận\b)")
-_ITEM = re.compile(r"^[“\"]?(?:\d{1,3}(?:\.\d{1,3})*[.)](?: |$)|[a-zđ]{1,2}\)|[-+–—•*]|Ví dụ(?: \d+)? ?:)")
+_ITEM = re.compile(r"^[“\"]?(?:\d{1,3}(?:\.\d{1,3})*[.)](?: |$|\[\^)|[a-zđ]{1,2}\)|[-+–—•*]|Ví dụ(?: \d+)? ?:)")
 _ARTICLE = re.compile(r"^[“\"]?Điều \d+[a-zđ]?\.")
 _SENTENCE_END = re.compile(r"[.:;!?][”\")\]]*$")
 _TABLE_HEAD = re.compile(r"^(STT|Số TT|TT)( \S|$)")
+_MARKS = re.compile(r"\[\^\d+\]")
 _EDGE = 3
 _PYPDF_MIN = (7, 2)  # 7.0 puts spaces inside words ("tai n ạn"), which no later check can see
 
@@ -146,6 +148,7 @@ def _capitals(line: str) -> bool:
 
 
 def _continues(previous: str, line: str, full: float) -> bool:
+    previous = _MARKS.sub("", previous).rstrip()  # "... nghiêm trọng;[^3]" still ends its clause
     if not previous or not line or _is_heading(line) or _ITEM.match(line):
         return False
     if _NUMBER.match(previous) or _NUMBER.match(line) or _capitals(previous) or _capitals(line):
@@ -223,7 +226,29 @@ def read_pdf(path_or_bytes: str | Path | bytes) -> TextDoc:
         raise ValueError(f"cần pypdf >= {_PYPDF_MIN[0]}.{_PYPDF_MIN[1]} (requirements.txt), máy đang có {pypdf.__version__}")
     source = io.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes
     try:
-        pages = [page.extract_text() or "" for page in PdfReader(source).pages]
+        pages = [_fragments(page) for page in PdfReader(source).pages]
     except PyPdfError as exc:
         raise ValueError(f"không đọc được pdf: {type(exc).__name__}: {exc}") from exc
-    return clean_pages(pages)
+    placed = [place_box(page) for page in pages]
+    texts, notes, warnings = split_footnotes([page for page, _ in placed])
+    warnings += [f"text_box_moved:{i}" for i, (_, moved) in enumerate(placed, 1) if moved]
+    doc = clean_pages(texts)
+    footnotes = []
+    for number, raw in notes:
+        lines = [" ".join(line.split()) for line in normalize_text(raw).split("\n")]
+        footnotes.append({"marker": f"[^{number}]", "text": "\n".join(_join([ln for ln in lines if ln])[0])})
+    return TextDoc(text=doc.text, footnotes=footnotes, removed_lines=doc.removed_lines, warnings=doc.warnings + warnings)
+
+
+def _fragments(page) -> list[Fragment]:
+    """Pieces of text with their size and height on the page; joined they are the text `pypdf` extracts."""
+    out: list[Fragment] = []
+
+    def visit(text, cm, tm, _font, size):
+        scale = abs((tm[3] or 1) * (cm[3] or 1))
+        out.append(Fragment(text, round(abs(size) * scale, 1), cm[5] + tm[5] * (cm[3] or 1)))
+
+    whole = page.extract_text(visitor_text=visit) or ""
+    if "".join(f.text for f in out) != whole:
+        return [Fragment(whole, 0.0, 0.0)]  # sizes unknown: footnotes are not looked for on this page
+    return out
