@@ -229,7 +229,7 @@
       },
       "expect": {
         "min_chars": 200,
-        "all_start_with": "Điều 36. Quyền đơn phương chấm dứt hợp đồng",
+        "article_title": "Quyền đơn phương chấm dứt hợp đồng",
         "max_chars": 2000
       }
     },
@@ -268,7 +268,7 @@
           "b) ",
           "c) "
         ],
-        "all_start_with": "Điều 8. Nghĩa vụ"
+        "article_title": "Nghĩa vụ"
       }
     },
     {
@@ -294,7 +294,7 @@
       "expect": {
         "min_chars": 200,
         "max_chars": 2000,
-        "all_start_with": "Điều 9. Danh mục"
+        "article_title": "Danh mục"
       }
     },
     {

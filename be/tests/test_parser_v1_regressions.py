@@ -9,7 +9,7 @@ Giao diện v2 mà các ca giả định (chốt khi làm T009/T010/T012):
 - structure: `intake.structure.parse_text(text, genre="standard") -> list[Node]`; Node theo `$defs/node` của
   specs/002-ingestion-v2/contracts/structure.schema.json (dict hoặc đối tượng có cùng tên trường), có `children`.
 - chunk: `ingestion.v2_chunker.chunk_text(text, *, doc_id, max_chars, min_chars, embed) -> list[dict]` với
-  `chunk_id`, `content`; `embed(list[str]) -> list[list[float]]`.
+  `chunk_id`, `content` (nguyên văn, không chèn tiêu đề), `article_title`; `embed(list[str]) -> list[list[float]]`.
 - effective_date: `intake.dates.find_effective_date(text) -> str | None` (YYYY-MM-DD).
 - clean: `intake.textdoc.normalize_text(text) -> str`.
 """
@@ -129,8 +129,10 @@ class ChunkRegressionTests(unittest.TestCase):
                         self.assertLessEqual(len(content), exp["max_chars"])
                     if "min_chars" in exp:
                         self.assertGreaterEqual(len(content.strip()), exp["min_chars"], content[:60])
-                    if "all_start_with" in exp:
-                        self.assertTrue(content.startswith(exp["all_start_with"]), content[:60])
+                    self.assertIn(content.strip(), text, "content phải là nguyên văn (spec 002 FR-005)")
+                if "article_title" in exp:
+                    for chunk in chunks:
+                        self.assertEqual(chunk.get("article_title"), exp["article_title"], chunk["chunk_id"])
                 for marker in exp.get("units_intact", []):
                     units = [u for u in text.split("\n") if u.startswith(marker)]
                     for unit in units:
