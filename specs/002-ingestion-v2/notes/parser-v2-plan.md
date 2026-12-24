@@ -67,11 +67,12 @@ bằng **chia theo ngữ nghĩa (semantic chunking)** thay cho cửa sổ ký t�
 
 1. Đơn vị mặc định là Điều. Điều không quá `CHUNK_MAX_CHARS` (mặc định 2.000) là một chunk.
 2. Điều quá dài: lấy các Khoản làm đơn vị nhỏ; Khoản nào một mình vẫn quá dài thì tách tiếp thành Điểm, Điểm vẫn quá dài
-   thì thành câu. Ranh giới chỉ nằm giữa hai đơn vị, không bao giờ cắt giữa câu, không cắt bảng.
+   thì thành câu. Ranh giới chỉ nằm giữa hai đơn vị, không cắt giữa câu; bảng dài chỉ cắt giữa hai hàng
+   (data-model §6, chốt 25/12).
 3. Gom các đơn vị liền kề thành chunk theo ngữ nghĩa: embedding từng đơn vị bằng BGE-M3 (đã có trong hệ thống), đặt ranh
    giới nơi độ tương đồng giữa hai đơn vị liền kề tụt mạnh (ngưỡng theo phân vị trong Điều), giữ mỗi chunk trong
    khoảng `CHUNK_MIN_CHARS`–`CHUNK_MAX_CHARS`; đơn vị quá ngắn gộp vào hàng xóm gần nghĩa hơn.
-4. Mọi chunk con mang tên Điều (và Chương/Mục) ở đầu nội dung và trong metadata; chunk gồm nhiều Khoản ghi khoảng
+4. Mọi chunk con mang tên Điều (và Chương/Mục) trong metadata, ghép vào chữ lúc index, không chèn vào `content` (chốt 25/12); chunk gồm nhiều Khoản ghi khoảng
    (vd Khoản 2–4).
 5. Ranh giới tính một lần lúc nhập, lưu cùng tên và phiên bản model embedding để chạy lại ra cùng kết quả; đổi model thì
    tính lại. Có test offline với embedding giả (vector cố định) để kiểm thuật toán gom, không cần model thật.
@@ -127,3 +128,17 @@ Bước 1–3 không cần dữ liệu mới. Bước 5 cần thêm án lệ t�
 3. `.doc`: giữ R4 (LibreOffice), không dùng Word COM.
 4. Tên đương sự trong án lệ: giữ như bản công bố; test chỉ dùng tên giả (spec 001 FR-025).
 5. Locator chunk nhiều Khoản: dạng khoảng `d36k2-k4`; Điều 12đ → `d12dd` (`common.schema.json`).
+
+## 7. Code thử trước khi duyệt spec, luật cho agent chạy vòng lặp (chủ dự án chốt 25/12/2026)
+
+Code thử chạy theo spec 001, 002 khi còn Draft; code có thể phải sửa khi spec đổi. Phạm vi: văn bản quy phạm lao động (LD) có lớp chữ. Làm văn bản
+thường trước, rồi văn bản sửa đổi và VBHN. Án lệ, bản án, giải đáp chưa làm. Chưa làm T025, T027, T057.
+
+1. **Không sửa** `specs/`, schema, ca hồi quy cũ, đáp án, file chạy test. Cần sửa thì tách PR riêng cho chủ dự án xem.
+2. **Được thêm ca mới**; đáp án lấy từ văn bản gốc và do người xác nhận. Không lấy kết quả của chính parser làm đáp án.
+3. **0 ca bị bỏ qua** trong 17 ca `structure`, `chunk`, `clean` của `parser_v1_cases.json`. Đổi tên hàm làm ca tự skip cũng tính là trượt.
+4. **Giữ riêng 4–5 văn bản LD** để chấm cuối; agent không được mở. Danh sách do chủ dự án giữ, không ghi vào repo.
+5. **Không viết nhánh riêng cho một văn bản** (theo số hiệu, tên file, `doc_id`).
+6. **Thấy spec sai:** dừng ca đó, ghi đề xuất gồm mã FR, văn bản, câu trích, cách sửa. Chủ dự án quyết.
+7. **Ba vòng không tiến bộ** thì dừng và báo cáo.
+8. Kết quả thử ghi vào thư mục tạm; không ghi `van_ban/`, `manifest.jsonl`, danh mục. Không đưa văn bản thật vào repo.
