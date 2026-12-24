@@ -11,6 +11,7 @@
     "parser_version",
     "stopped",
     "nodes",
+    "excluded_ranges",
     "footnotes",
     "fields",
     "issues"
@@ -96,6 +97,19 @@
         "is_precedent_holding": {
           "type": "boolean",
           "description": "Chỉ ở đoạn nhận định: được trích trong Nội dung án lệ"
+        },
+        "provision_roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "hieu_luc",
+              "chuyen_tiep",
+              "trach_nhiem"
+            ]
+          },
+          "description": "Chỉ ở Điều thuộc phần thi hành (spec 002 FR-030); không nhận được thì bỏ trường"
         }
       }
     }
@@ -145,6 +159,35 @@
       },
       "description": "Ký tự tính trên text.md"
     },
+    "excluded_ranges": {
+      "type": "array",
+      "description": "Vùng của text.md không thuộc nút nào, không chia chunk (FR-029)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "char_start",
+          "char_end",
+          "reason"
+        ],
+        "properties": {
+          "char_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "enum": [
+              "noi_nhan",
+              "chu_ky"
+            ]
+          }
+        }
+      }
+    },
     "footnotes": {
       "type": "array",
       "items": {
@@ -182,7 +225,8 @@
         "enum": [
           "official_number",
           "issued_date",
-          "issuer"
+          "issuer",
+          "signers"
         ]
       },
       "additionalProperties": {

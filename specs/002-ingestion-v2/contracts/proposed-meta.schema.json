@@ -42,7 +42,9 @@
           "consolidated_through",
           "parent_doc_id",
           "source_doc_id",
-          "yeu_to_quyet_dinh"
+          "yeu_to_quyet_dinh",
+          "signers",
+          "effective_exceptions"
         ]
       },
       "properties": {
@@ -58,6 +60,19 @@
             }
           },
           "description": "Chỉ dùng cho án lệ; B5 ghi vào precedent.yeu_to_quyet_dinh. Mỗi phần tử tự mang evidence nên không có provenance chung"
+        },
+        "effective_exceptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/document-meta.schema.json#/properties/effective_exceptions"
+            }
+          },
+          "description": "Mỗi mục tự mang provenance nên không có provenance chung (spec 001 FR-031)"
         }
       },
       "additionalProperties": {
@@ -73,7 +88,7 @@
           }
         }
       },
-      "description": "Giá trị khác null phải có provenance (B4 kiểm); valid_to = null và yeu_to_quyet_dinh không cần"
+      "description": "Giá trị khác null phải có provenance (B4 kiểm); valid_to = null, yeu_to_quyet_dinh và effective_exceptions không cần"
     },
     "not_found": {
       "type": "array",

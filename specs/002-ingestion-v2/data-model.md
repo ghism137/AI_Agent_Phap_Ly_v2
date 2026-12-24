@@ -55,7 +55,23 @@ inbox ──B1──▶ received ──B2──▶ structured ──B3──▶ 
 | `issued_date` | Dòng `…, ngày D tháng M năm YYYY` ở đầu văn bản | Cả dòng đó |
 | `issuer` | Khối tên cơ quan góc trên trái (trước quốc hiệu) | Khối đó |
 
+| `signers` | Họ tên trong khối chữ ký (sau `TM.`, `KT.`, chức vụ), trước phụ lục | Khối đó |
+
 Không trích được: để trống, B3 đề xuất. B2 không đoán.
+
+**Phần cuối văn bản (FR-029).** Khối "Nơi nhận" và khối chữ ký vào `excluded_ranges`, lý do `noi_nhan`, `chu_ky`. Phụ lục sau
+chữ ký là nút `plNN`. Điều cuối kết thúc trước hai khối này; "Nơi nhận" hoặc chữ ký nằm trong mẫu của phụ lục thuộc nút phụ lục.
+
+**Nhãn Điều (`provision_roles`, FR-030).** Xét tên Điều trước, rồi tới câu trong Điều:
+
+| Nhãn | Tên Điều | Câu trong Điều |
+|---|---|---|
+| `hieu_luc` | "Hiệu lực thi hành", "Điều khoản thi hành" | "… này có hiệu lực (thi hành) từ/kể từ ngày …"; "… hết hiệu lực kể từ ngày … này có hiệu lực" |
+| `chuyen_tiep` | "Quy định chuyển tiếp", "Điều khoản chuyển tiếp" | — |
+| `trach_nhiem` | "Trách nhiệm thi hành", "Tổ chức thực hiện", "Trách nhiệm hướng dẫn" | "… chịu trách nhiệm thi hành … này" |
+
+Điều nói về hiệu lực của việc khác (ví dụ "Hiệu lực của hợp đồng lao động") không mang nhãn. Phần trích “…” trong văn bản sửa đổi
+không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản thật.
 
 ## 4. ReviewQueue: mục trong `report.json`
 
@@ -84,6 +100,7 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 | `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | warn |
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
 | `duplicate_document` | Có nhiều file cho cùng một `doc_id` mà máy không tự chọn chắc chắn, hoặc văn bản đã duyệt (§12) | warn |
+| `signer_missing` | Không đọc được người ký (spec 001 FR-030) | warn |
 | `checklist` | Mục kiểm tra máy làm được trong checklist file 4 mục 10 | theo mục |
 
 ## 5. B5: ghi kết quả
@@ -113,7 +130,8 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `content` | Nguyên văn `text.md[char_start:char_end]` (bỏ dấu chú thích), bảng Markdown; không chèn tiêu đề Điều vào mảnh thứ hai trở đi, tiêu đề nằm ở `article_title` |
 | `article_title`, `chapter`, `chapter_title`, `section`, `section_title`, `part` | Cây cấu trúc |
 | `parent_chunk_id` | Chunk Điều chứa Khoản; chunk Khoản chứa Điểm; `null` với Điều |
-| `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json` rồi áp `relations.jsonl` (research R12) |
+| `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json`, rồi `effective_exceptions`, rồi `relations.jsonl` (research R12) |
+| `provision_roles` | Nút Điều trong cây cấu trúc (§3) |
 | `domain`, `groups`, `contract_types` | `.meta.json`; `contract_types` thêm từ `contract_requirements.json` theo locator |
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
@@ -137,6 +155,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
   quan hệ và `cross_refs` dùng phần trước dấu `~`; `char_start`, `char_end` cho biết đúng đoạn của mảnh. `parent_chunk_id`
   của mảnh như của đơn vị nguyên. Khi ingest lại một văn bản, xóa mọi chunk cũ của `doc_id` trước khi ghi, để không sót
   mảnh của lần chia trước.
+- Vị trí trong `effective_exceptions` là **ranh giới bắt buộc** (FR-031), kể cả khi Điều ngắn hơn `CHUNK_MAX_CHARS`: Điều 5 có 4 Khoản,
+  riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`.
 - Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` trỏ về Điều.
 - `segmenter` ghi model, ngưỡng, min, max (ví dụ `BAAI/bge-m3|p90|min400|max2000`); đổi `segmenter` thì chia lại cả văn
   bản. Ranh giới lưu trong IngestReport để so giữa các lần chạy.
@@ -152,7 +172,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
-`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`.
+`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`,
+`provision_roles`.
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
 ## 8. ContractRequirement

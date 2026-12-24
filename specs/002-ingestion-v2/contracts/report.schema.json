@@ -68,7 +68,8 @@
               "unknown_target",
               "duplicate_document",
               "checklist",
-              "stale_input"
+              "stale_input",
+              "signer_missing"
             ]
           },
           "severity": {

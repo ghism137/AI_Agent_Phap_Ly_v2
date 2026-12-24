@@ -113,6 +113,9 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R12. Hiệu lực cấp chunk từ quan hệ đã duyệt
 
+- **Hiệu lực riêng trong chính văn bản** (FR-031, chủ dự án chốt 2026-12-25): trước khi áp quan hệ, chunk thuộc một vị trí trong
+  `effective_exceptions` (hoặc vị trí con) lấy `valid_from` của mục đó, thay cho ngày chung, dù sớm hơn hay muộn hơn. Vị trí cụ thể
+  hơn thắng (`d5k3` thắng `d5`). `status` của văn bản (R19) vẫn xét theo ngày chung.
 - **Quyết định**: chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt nhắm vào đúng `locator` (và
   các locator con):
   - `repeals`, `replaces` nhắm vào chunk của văn bản đích: `valid_to = effective_from − 1 ngày`.

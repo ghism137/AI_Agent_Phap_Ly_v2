@@ -193,6 +193,19 @@
         "hoi_dap"
       ],
       "description": "Chỉ có ở án lệ, bản án, giải đáp: vai trò của phần (spec 002 data-model §10, §11). noi_dung = Nội dung án lệ; hoi_dap = một cặp hỏi–đáp"
+    },
+    "provision_roles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "hieu_luc",
+          "chuyen_tiep",
+          "trach_nhiem"
+        ]
+      },
+      "description": "Chỉ ở Điều thuộc phần thi hành (spec 002 FR-030); không nhận được thì bỏ trường"
     }
   },
   "allOf": [
