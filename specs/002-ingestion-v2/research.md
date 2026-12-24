@@ -14,7 +14,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R2. Một bộ tách cấu trúc dùng chung cho B2 và ingestion v2
 
-- **Quyết định**: `be/intake/structure.py` tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
+- **Quyết định**: gói `be/intake/structure/` (hàm vào: `parse_text`; chia file theo thể loại để mỗi file dưới 300 dòng) tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
   `locator` theo spec 001. B2 dùng để ghi `structure.json`; ingestion v2 gọi lại cùng hàm trên file đã duyệt (xác định,
   nên ra cùng kết quả) thay vì đọc `xu_ly/` (thư mục tạm, không commit).
 - **Lý do**: hai bộ tách khác nhau thì `locator` của quan hệ (B3/B4) và `chunk_id` (ingestion) có thể lệch nhau.

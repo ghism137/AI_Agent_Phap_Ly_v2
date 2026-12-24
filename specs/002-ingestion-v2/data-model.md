@@ -126,7 +126,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 
 | Trường | Nguồn |
 |---|---|
-| `chunk_id` | `{doc_id}#{locator}`, thêm `~{n}` khi một đơn vị bị chia thành nhiều mảnh; locator từ `structure.py` |
+| `chunk_id` | `{doc_id}#{locator}`, thêm `~{n}` khi một đơn vị bị chia thành nhiều mảnh; locator từ `intake.structure` |
 | `content` | Nguyên văn `text.md[char_start:char_end]` (bỏ dấu chú thích), bảng Markdown; không chèn tiêu đề Điều vào mảnh thứ hai trở đi, tiêu đề nằm ở `article_title` |
 | `article_title`, `chapter`, `chapter_title`, `section`, `section_title`, `part` | Cây cấu trúc |
 | `parent_chunk_id` | Chunk Điều chứa Khoản; chunk Khoản chứa Điểm; `null` với Điều |
@@ -136,7 +136,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `domain`, `groups`, `contract_types` | `.meta.json`; `contract_types` thêm từ `contract_requirements.json` theo locator |
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
-| `text_source`, `parser_version` | `intake.json`; hằng số phiên bản của `structure.py` |
+| `text_source`, `parser_version` | `intake.json`; hằng số phiên bản của `intake.structure` |
 | `chunk_method`, `segmenter` | Cách cắt (`structure`, `recursive`, `semantic`); `segmenter` = model và tham số khi `semantic` |
 
 Luật tách (FR-006, chủ dự án chốt 2026-12-22):

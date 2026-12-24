@@ -89,7 +89,7 @@ be/
 │   ├── docx_text.py             # WordprocessingML → text.md, bảng Markdown, chú thích
 │   ├── pdf_text.py              # pypdf, kiểm lớp chữ
 │   ├── html_text.py             # trang nguồn → chữ hiển thị, saved-from URL, nhãn theo source_site
-│   ├── structure.py             # cây Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm tăng liên tục (dùng chung với ingestion v2)
+│   ├── structure/               # cây Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm tăng liên tục (dùng chung với ingestion v2)
 │   ├── b1_receive.py
 │   ├── b2_extract.py
 │   ├── evidence.py              # chuẩn hóa, tìm câu trích, đọc ngày/số hiệu từ câu
