@@ -23,7 +23,7 @@
   "properties": {
     "chunk_id": {
       "type": "string",
-      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2}|__TA-[A-Z0-9]+(-[A-Z0-9]+)*)?#(d[0-9]+(dd|[a-z])?(k[0-9]+[a-z]?(-k[0-9]+[a-z]?)?)?(p[a-z]{1,2}(-p[a-z]{1,2})?)?|mo-dau|pl[0-9]{2}(-[0-9]+)?|al-(the|nguon|vi-tri|khai-quat|quy-dinh|tu-khoa|vu-an|nhan-dinh|quyet-dinh|noi-dung)(-d[0-9]+(-d[0-9]+)?)?|ba-(dau|vu-an|nhan-dinh|quyet-dinh)(-d[0-9]+(-d[0-9]+)?)?|gd-(dau|p[0-9]+(-c[0-9]+)?))(~[1-9][0-9]*)?$",
+      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2}|__TA-[A-Z0-9]+(-[A-Z0-9]+)*)?#(d[0-9]+(dd|[a-z])?(k[0-9]+(dd|[a-z])?(-k[0-9]+(dd|[a-z])?)?)?(p[a-z]{1,2}(-p[a-z]{1,2})?)?|mo-dau|pl[0-9]{2}(-[0-9]+)?|al-(the|nguon|vi-tri|khai-quat|quy-dinh|tu-khoa|vu-an|nhan-dinh|quyet-dinh|noi-dung)(-d[0-9]+(-d[0-9]+)?)?|ba-(dau|vu-an|nhan-dinh|quyet-dinh)(-d[0-9]+(-d[0-9]+)?)?|gd-(dau|p[0-9]+(-c[0-9]+)?))(~[1-9][0-9]*)?$",
       "description": "{doc_id}#{locator}, thêm ~{n} khi một đơn vị (Khoản, điểm, đoạn, câu hỏi–đáp) bị chia thành nhiều mảnh: d12k3pb~1, d12k3pb~2. Phần trước dấu ~ là vị trí trong văn bản, dùng để trích dẫn và nối quan hệ (FR-020)"
     },
     "doc_id": {
@@ -53,7 +53,7 @@
     },
     "clause": {
       "type": "string",
-      "pattern": "^[0-9]+[a-z]?$"
+      "pattern": "^[0-9]+(dd|[a-z])?$"
     },
     "point": {
       "type": "string",

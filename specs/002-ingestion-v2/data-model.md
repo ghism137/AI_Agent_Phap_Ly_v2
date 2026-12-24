@@ -170,10 +170,17 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
   hàng tiêu đề của bảng, thêm `~{n}`; không bao giờ cắt trong một hàng. Một hàng dài hơn max thì đứng riêng, ghi `chunk_above_max`.
   `char_start`/`char_end` của mảnh chỉ tính các hàng của mảnh đó, không tính hàng tiêu đề lặp lại. Bảng không nhận ra được hàng tiêu đề:
   chia không lặp, ghi cảnh báo `table_header_unknown`.
-- Phụ lục (`plNN`): không quá max thì một chunk; dài hơn thì chia theo đoạn, bảng, rồi hàng của bảng (`chunk_method = recursive`,
-  `pl01~1`, `pl01~2`). "Điều 1." trong mẫu của phụ lục không tạo nút Điều. Tên phụ lục ghi vào `appendix_title` và được ghép vào chữ cho
+- Phần mở đầu (`mo-dau`: quốc hiệu, căn cứ ban hành) là nút của cây cấu trúc nhưng không thành chunk. Phụ lục nằm ở file riêng dùng
+  `doc_id` của văn bản chính và locator `plNN` (`{doc_id}#pl01`) (chủ dự án chốt 2026-12-25).
+- Phụ lục (`plNN`): không quá max thì một chunk; dài hơn thì cắt ở đề mục (`I.`, `II.`, `Mẫu số N`), rồi mục đánh số (`7. …`), rồi đoạn,
+  bảng, hàng của bảng (`pl01~1`, `pl01~2`; `chunk_method = recursive` khi phải cắt tới đoạn hoặc hàng). Dòng tên ngắn ngay trên một
+  danh sách gạch đầu dòng đi cùng danh sách đó. "Điều 1." trong mẫu của phụ lục không tạo nút Điều. Tên phụ lục ghi vào `appendix_title` và được ghép vào chữ cho
   embedding, LLM như tiêu đề Điều.
-- Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005).
+- Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005). Tên hoặc câu dẫn ngắn
+  hơn min cộng với Khoản vừa max mà vượt max: giữ chung một chunk, ghi `chunk_above_max`, không cắt Khoản. Phần dẫn từ min trở lên thì
+  thành mảnh riêng của Điều (`d1~1`).
+- Văn bản sửa đổi: Khoản dài hơn max được cắt trong phần trích “…” ở đầu Điều, rồi Khoản, rồi điểm được trích; mốc đầu tiên của mỗi mức
+  đi cùng câu dẫn. Mảnh mang locator của Khoản sửa đổi kèm `~{n}`, không tạo nút hay locator cho đơn vị được trích.
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
   `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`. `content` đã mở đầu bằng dòng
   `Điều N. {article_title}` (chunk cả Điều, chunk đầu của Điều dài) thì không ghép dòng đó lần nữa.
