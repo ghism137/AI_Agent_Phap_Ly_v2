@@ -182,7 +182,8 @@
           "reason": {
             "enum": [
               "noi_nhan",
-              "chu_ky"
+              "chu_ky",
+              "tieu_de"
             ]
           }
         }

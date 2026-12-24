@@ -62,6 +62,9 @@ Không trích được: để trống, B3 đề xuất. B2 không đoán.
 **Phần cuối văn bản (FR-029).** Khối "Nơi nhận" và khối chữ ký vào `excluded_ranges`, lý do `noi_nhan`, `chu_ky`. Phụ lục sau
 chữ ký là nút `plNN`. Điều cuối kết thúc trước hai khối này; "Nơi nhận" hoặc chữ ký nằm trong mẫu của phụ lục thuộc nút phụ lục.
 
+**Dòng tiêu đề Phần, Chương, Mục (FR-029).** Không có nút riêng: ký hiệu và tên ghi vào `part`, `chapter`, `chapter_title`, `section`,
+`section_title` của các nút Điều bên dưới; các dòng đó vào `excluded_ranges`, lý do `tieu_de`. Điều đứng trước kết thúc trước dòng tiêu đề.
+
 **Nhãn Điều (`provision_roles`, FR-030).** Xét tên Điều trước, rồi tới câu trong Điều:
 
 | Nhãn | Tên Điều | Câu trong Điều |
