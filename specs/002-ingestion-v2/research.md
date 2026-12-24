@@ -217,3 +217,19 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Giới hạn**: chỉ phát hiện văn bản bị thay khi văn bản thay thế đã có trong kho. Phần còn lại thuộc spec 008 (tra web).
 - **Đã xét**: để LLM đọc rồi tự kết luận `status` (không ổn định, không kiểm được); coi "không thấy câu bãi bỏ" là còn hiệu lực (sai với
   văn bản có bản thay thế chưa tải).
+
+## R20. Tìm quy tắc ranh giới cho văn bản luật Việt Nam
+
+- **Quyết định** (chủ dự án chốt 2026-12-25): agent đọc văn bản để **tìm ra quy tắc**, code **áp dụng** quy tắc. Không gọi LLM khi tách cấu
+  trúc hay chia chunk (FR-014, FR-018); cùng đầu vào phải cho cùng ranh giới (FR-006).
+- **Cách làm**:
+  1. Agent đọc một văn bản, đánh dấu chỗ nên cắt và không nên cắt, mỗi chỗ kèm locator và lý do.
+  2. Chủ dự án xem và sửa các chỗ đánh dấu.
+  3. Agent rút thành bảng quy tắc, thử trên 3–4 văn bản khác loại (luật, nghị định, thông tư có bảng); ghi chỗ quy tắc sai.
+  4. So ba cách trên các Điều dài hơn `CHUNK_MAX_CHARS`: theo Khoản, theo ngữ nghĩa (R17), theo quy tắc mới. Đo như SC-007.
+- **Giả thuyết cần kiểm**: câu dẫn "trong các trường hợp sau đây:" đi cùng các điểm bên dưới; "trừ trường hợp …" không tách khỏi quy định
+  mà nó loại trừ; ở Điều giải thích từ ngữ, mỗi Khoản đứng riêng được.
+- **Trong lúc chờ**: dùng R17. Câu dài hơn max cắt sau dấu `;`. Kết quả so sánh có thể đổi FR-006, R17; chủ dự án quyết.
+- **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
+- **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
+  cách trình bày riêng của văn bản luật Việt Nam).

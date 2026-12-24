@@ -141,7 +141,8 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 - Đơn vị mặc định là Điều (`chunk_method = structure`). Điều không dài hơn `CHUNK_MAX_CHARS` (mặc định 2000) giữ một chunk.
 - Điều dài hơn: **chia theo ngữ nghĩa** (`chunk_method = semantic`). Đơn vị gom là Khoản; Khoản dài hơn `CHUNK_MAX_CHARS`
-  thì đơn vị là Điểm; Điểm vẫn dài thì câu. Embed từng đơn vị (BGE-M3), tính độ giống nghĩa giữa hai đơn vị kề nhau, cắt
+  thì đơn vị là Điểm; Điểm vẫn dài thì câu; một câu
+  vẫn dài hơn max thì cắt sau dấu `;` (tạm dùng, xem research R20). Embed từng đơn vị (BGE-M3), tính độ giống nghĩa giữa hai đơn vị kề nhau, cắt
   ở chỗ tụt dưới ngưỡng phân vị (mặc định p90 của độ tụt trong Điều đó), rồi điều chỉnh để mỗi chunk nằm trong
   `CHUNK_MIN_CHARS` (mặc định 400)–`CHUNK_MAX_CHARS`: chunk nhỏ hơn min gộp vào chunk kề có độ giống cao hơn; không bao giờ
   cắt giữa một đơn vị gom.
