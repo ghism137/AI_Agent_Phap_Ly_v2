@@ -133,7 +133,7 @@ def check_inbox(inbox: Path, catalogs: Path, previous: dict[str, dict[str, str]]
         with (catalogs / catalog).open(encoding="utf-8-sig", newline="") as handle:
             ids = {row["id"] for row in csv.DictReader(handle)}
         folder = inbox / group
-        files = sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
+        files = sorted(p for p in folder.rglob("*") if p.is_file()) if folder.is_dir() else []
         for path in files:
             if path.suffix.lower() in (".html", ".htm") or path.name.startswith(("~$", ".")):
                 continue

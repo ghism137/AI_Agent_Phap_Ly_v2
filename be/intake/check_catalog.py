@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 FIELDS = ["id", "cot", "gia_tri", "nhan", "ly_do", "nguon", "opus_duoc_xu", "opus_de_xuat", "quyet_dinh"]
 DOMAINS = {"LD": "lao_dong", "HN": "hon_nhan_gia_dinh", "DD": "dat_dai", "CH": "chung"}
-STATUS = {"", "con_hieu_luc", "het_hieu_luc_mot_phan", "het_hieu_luc_toan_bo", "chua_co_hieu_luc"}
+STATUS = {"", "con_hieu_luc", "het_hieu_luc_mot_phan", "het_hieu_luc_toan_bo", "chua_co_hieu_luc", "chua_xac_dinh"}
 DOWNLOAD = {"chua_tim", "da_tim_link", "da_tai", "da_duyet", "bo_qua"}
 ROLES = {"Gốc", "Hợp nhất", "Sửa đổi", "Hướng dẫn", "Biểu mẫu", "Xử phạt", "Liên quan", "Hết hiệu lực (tra theo thời điểm)"}
 AGENCY = r"(?:BLĐTBXH|BNV|BTP|BTC|BYT|BXD|BCT|BCA|BNNMT|BTNMT|TANDTC|VKSNDTC|BNG|BHXH|BQP|BGDĐT|BKHĐT|BKHCN)"
@@ -119,6 +119,8 @@ def check_rows(rows: list[dict], file_names: list[str] | None = None) -> list[di
             add("status", "lech", "ngoài danh sách")
         elif not r["status"]:
             add("status", "thieu", "chờ người duyệt")
+        elif r["status"] == "chua_xac_dinh":
+            add("status", "chua_xac_minh", "chưa xác định được hiệu lực")
         if r["role"].startswith("Hết hiệu lực") != (r["status"] == "het_hieu_luc_toan_bo") and r["status"]:
             add("role", "lech", "vai trò và tình trạng hiệu lực không khớp nhau")
         if r["download_status"] not in DOWNLOAD:

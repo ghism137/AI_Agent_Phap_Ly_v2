@@ -9,7 +9,7 @@ là **điểm vào**: nó nói đọc gì, theo luật nào, và giữ vài quy 
 2. **`.specify/memory/constitution.md`**: nguyên tắc dự án. Đứng trên mọi hướng dẫn khác.
 3. **Spec của việc được giao**: `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` (job của bạn là một dòng trong đó).
 4. **Luật làm việc** trong `.Agent/rules/`: `jobs.md` (mục, job, worktree, khóa), `branching.md` (nhánh, PR, CI),
-   `model-routing.md` (ai làm gì).
+   `model-routing.md` (ai làm gì), `catalog-check.md` (khi sửa hay kiểm danh mục).
 5. Khi cần: `docs/plan.md` (hướng đi, ngân sách, lộ trình), handoff mới nhất (link trong `STATE.md`).
 
 **Khi mâu thuẫn:** constitution > `.Agent/rules/` > spec/plan của việc > `AGENTS.md` > hành vi của code cũ.

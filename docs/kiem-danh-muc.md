@@ -1,15 +1,18 @@
 # Kiểm duyệt chéo danh mục văn bản
 
+Các luật bắt buộc, rút từ lỗi đã gặp: `.Agent/rules/catalog-check.md`.
+
 Dùng cho mọi mảng (`LD`, `HN`, `DD`, `CH`) của `Data/danh_muc/catalog.csv`. Bộ kiểm không sửa danh mục: nó ghi ra bảng duyệt, người
 duyệt quyết, rồi mới sửa những dòng đã duyệt.
 
 Hiệu lực xét tại 01/01/2027. Văn bản có hiệu lực muộn hơn trong năm 2027 vẫn được đưa vào và được dùng: `status` là nhãn để trợ lý
-nói rõ quy định nào đang áp dụng, quy định nào sắp áp dụng, không phải lý do để loại văn bản.
+nói rõ quy định nào đang áp dụng, quy định nào sắp áp dụng, không phải lý do để loại văn bản. Chưa đủ căn cứ thì ghi `chua_xac_dinh`, không để
+trống; bộ kiểm báo `chua_xac_minh` để người duyệt xem lại.
 
 ## Các lớp
 
 1. **Máy** (`be/intake/check_catalog.py`): ô trống, sai mẫu, trùng dòng, các cột mâu thuẫn nhau.
-2. **Tra mù**: hai lượt độc lập, **không dùng model đã làm ra danh mục** (danh mục hiện tại do Claude làm, nên không dùng Claude), không được thấy giá trị đang kiểm. Văn bản thường chỉ đưa số hiệu; văn bản hợp
+2. **Tra mù**: hai lượt độc lập, **không dùng model đã làm ra danh mục** (danh mục hiện tại do Claude làm, nên một mình Claude không đủ; chủ dự án cho phép cặp Claude Sonnet và Gemini Carbon từ 24/12/2026), không được thấy giá trị đang kiểm. Văn bản thường chỉ đưa số hiệu; văn bản hợp
    nhất (VBHN) chỉ đưa tên và số văn bản gốc, giấu số VBHN đang ghi.
 3. **Phán xử** (chỉ Claude Opus 5.5): trong phạm vi hẹp ở dưới, và chỉ đề xuất. Danh mục do Claude làm thì bỏ lớp này: ô lệch đi
    thẳng tới người duyệt.

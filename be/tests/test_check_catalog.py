@@ -52,6 +52,9 @@ class Layer1Tests(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(expected, found(check_rows([row(**change)])))
 
+    def test_undetermined_status_is_unverified_not_wrong(self):
+        self.assertEqual(found(check_rows([row(status="chua_xac_dinh")])), {("status", "chua_xac_minh")})
+
     def test_duplicate_number(self):
         self.assertIn(("official_number", "lech"), found(check_rows([row(), row(id="LD-02")])))
 
