@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from .common import MARK, split_lines
 
@@ -45,9 +46,14 @@ def quote_spans(text: str) -> tuple[list[tuple[int, int]], list[int]]:
     return outer, sorted(lonely)
 
 
+@lru_cache(maxsize=4)
+def _spans(text: str) -> tuple[tuple[int, int], ...]:
+    return tuple(quote_spans(text)[0])
+
+
 def quoted_units(text: str, start: int, end: int) -> list[tuple[str, int]]:
     """Lines that open an article, clause or point inside quoted text in `[start, end)`: places a chunk may be cut."""
-    spans, _ = quote_spans(text[start:end])
+    spans = [(a - start, b - start) for a, b in _spans(text)]  # of the whole text: a slice may hold half a pair
     out = []
     for line in split_lines(text[start:end]):
         if not any(a <= line.start < b for a, b in spans):
