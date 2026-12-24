@@ -46,6 +46,7 @@ docs/*
 !docs/handoffs/
 !docs/issues.md
 !docs/plan.md
+!docs/kiem-danh-muc.md
 tmp/
 .agents/
 skills-lock.json
