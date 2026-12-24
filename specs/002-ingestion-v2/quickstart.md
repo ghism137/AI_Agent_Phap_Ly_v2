@@ -17,7 +17,7 @@ Hướng dẫn chạy để chứng minh tính năng, không phải code. Lệnh
 | `tests/test_intake_b1.py` | Đặt tên, `doc_id`, bản trùng, thiếu `source_url`, không có trang nguồn vẫn chạy, `.doc` khi không có `soffice`, PDF không lớp chữ dừng, inbox không bị sửa |
 | `tests/test_intake_text.py` | docx → `text.md`: thứ tự đoạn, bảng Markdown, chú thích Word và chú thích dạng chữ |
 | `tests/test_intake_structure.py` | locator, số Điều không tăng bị chặn, Điều `10a`, điểm `đ` → `dd` |
-| `tests/test_intake_b4.py` | Câu trích không có trong file, giá trị không khớp, lệch danh mục, lệch trang nguồn (khi có), `status_unconfirmed`, quan hệ thiếu ngày, `relation_id` xác định |
+| `tests/test_intake_b4.py` | Câu trích không có trong file, giá trị không khớp, lệch danh mục, lệch trang nguồn (khi có), `status_unconfirmed`, `status_conflict`, quan hệ thiếu ngày, `relation_id` xác định |
 | `tests/test_intake_b5.py` | Người duyệt = người tải bị từ chối, `review.json` cũ bị từ chối, ghi manifest/relations/catalog đúng, chạy lại không nhân đôi |
 | `tests/test_ingestion_v2.py` | Chunk đạt schema, gộp tiêu đề, tách Điểm, bảng không bị cắt, hiệu lực cấp chunk theo quan hệ, khử trùng |
 | `tests/test_retriever.py` (thêm ca) | Bộ lọc `as_of` dựng đúng; tắt công tắc thì như cũ; VBHN thắng văn bản gốc cùng locator |

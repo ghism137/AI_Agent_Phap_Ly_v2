@@ -70,6 +70,7 @@ quan → chọn văn bản sau và nêu cả hai; còn lại → nhãn "xung đ�
 - **FR-007**: Bộ xử lý xung đột MUST theo thuật toán file 5 mục 4, đọc bảng thứ bậc `level` theo `doc_type` từ dữ liệu cấu hình.
 - **FR-008**: Mẫu câu cho các trạng thái (S1, S3, xung đột) MUST thống nhất giữa backend và frontend.
 - **FR-009**: Kiểm tra entailment cho khẳng định có số liệu [NEEDS CLARIFICATION: làm trong v2 (tốn chi phí, NLI tiếng Việt cần đánh giá) hay để sau?]
+- **FR-010**: Câu trả lời trích văn bản có `status = chua_xac_dinh` MUST kèm câu "Chưa xác nhận tình trạng hiệu lực của văn bản này", dựng bằng code từ metadata, không để LLM tự viết. Văn bản vẫn được dùng làm căn cứ bình thường (spec 001 FR-029; chủ dự án chốt 2026-12-24).
 
 ### Key Entities
 
