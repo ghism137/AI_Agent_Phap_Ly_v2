@@ -29,7 +29,7 @@ class ChunkResult:
 
 
 def chunk_text(text: str, *, doc_id: str, max_chars: int = 2000, min_chars: int | None = None, embed: Embed | None = None,
-               strategy: str = "B", genre: str = "standard") -> list[dict]:
+               strategy: str = "C", genre: str = "standard") -> list[dict]:
     opts = Options(strategy=strategy, max_chars=max_chars, min_chars=min_chars, embed=embed)
     return build_chunks(text, parse_document(text, genre), doc_id=doc_id, opts=opts).chunks
 
@@ -106,7 +106,7 @@ def _chunk(text: str, node: dict, piece: Piece, doc_id: str, chunk_id: str, pare
         chunk["appendix_title"] = node.get("title") or node["label"]
     else:
         loc = re.fullmatch(r"[^#]+#d(\d+[a-z]*)(?:k(\d+(?:dd|[a-oq-z])?))?(?:p([a-z]{1,2}))?(-.+)?(?:~\d+)?", chunk_id)
-        if loc and re.fullmatch(r"\d+[a-z]?", loc[1]):
+        if loc and re.fullmatch(r"\d+(?:dd|[a-z])?", loc[1]):
             chunk["article"] = loc[1]
         if loc and not loc[4]:
             chunk.update({key: value for key, value in (("clause", loc[2]), ("point", loc[3])) if value})

@@ -95,6 +95,14 @@ class ClauseTests(Matrix):
                 self.assertEqual([c["chunk_id"] for c in build(text, strategy, size).chunks
                                   if c["content"] in titles], [])
 
+    def test_default_gives_one_chunk_per_clause_without_a_model(self):
+        text = article(1, clause(1, 200), clause(2, 1900), clause(3, 700), clause(4, 100))
+        parsed = parse_document(text)
+        result = build_chunks(text, parsed, doc_id=DOC_ID, opts=Options())
+        self.assertEqual(locs(result.chunks), ["d1k1", "d1k2", "d1k3-k4"])
+        self.assertEqual({(c["chunk_method"], c["segmenter"]) for c in result.chunks}, {("structure", None)})
+        self.assertIn("chunk_below_min", [w["code"] for w in result.warnings])
+
     def test_max_wins_over_min_and_warns(self):
         text = article(1, clause(1, 300), clause(2, 1800))
         result = build(text, "B", 2000, min_chars=400)

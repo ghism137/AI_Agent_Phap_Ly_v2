@@ -193,7 +193,9 @@ class SchemaTests(Matrix):
 
     def test_chunks_of_article_with_letter_and_long_points_match_the_schema(self):
         points = [point(x, 900) for x in "abcdđ"]
-        self.check(article("12đ", "1. Gồm các trường hợp:", *points, clause(2, 3500)))
+        text = article("12đ", "1. Gồm các trường hợp:", *points, clause(2, 3500))
+        self.check(text)
+        self.assertEqual({c["article"] for c in build(text, "C").chunks}, {"12dd"})
 
     def test_chunk_with_footnote_matches_the_schema(self):
         self.check(article(1, "Nội dung mẫu.[^1]"))

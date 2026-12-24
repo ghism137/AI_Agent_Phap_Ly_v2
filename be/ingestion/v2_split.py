@@ -1,8 +1,8 @@
 """Where to cut a long article or appendix: strategies A, B, C with the size limit as a parameter (spec 002 T033).
 
-    A  join neighbouring clauses up to the limit
-    B  clauses joined by meaning (FR-006, research R17); needs `embed`
-    C  one clause per piece, examples apart (trial, not in FR-006)
+    C  one clause per piece, examples apart (FR-006, the default)
+    A  join neighbouring clauses up to the limit (kept to compare, SC-007)
+    B  clauses joined by meaning (research R17); needs `embed`
 
 All three keep the same promises: only an article longer than `max_chars` is cut, a clause that fits is never cut,
 `boundaries` (units with their own effective date, FR-031) always start a new piece, same input gives same output.
@@ -28,7 +28,7 @@ _SECTION_RE = re.compile(r"^[ \t]*(?:[IVX]+\s*[.:]\s*\S|(?:Mẫu|MẪU)(?:\s+(?:
 
 @dataclass(frozen=True)
 class Options:
-    strategy: str = "B"
+    strategy: str = "C"
     max_chars: int = 2000
     min_chars: int | None = None  # None: the default of the strategy
     solid_max: int = 3000  # C: an example, formula or small table may reach this size uncut
