@@ -47,7 +47,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - **Quyết định**: thêm `pypdf` (thuần Python, giấy phép BSD). PDF có lớp chữ khi trung bình ≥ 200 ký tự chữ/trang và
   ≥ 1% ký tự có dấu tiếng Việt (lọc PDF mã hóa font hỏng). Có: trích bằng code, `text_source = pdf_text`. Không: dừng ở
-  B1 với cờ `ocr` (spec 009). Không bao giờ OCR PDF có lớp chữ (spec 001 FR-012).
+  B1 với cờ `ocr` (spec 009). Không OCR PDF có lớp chữ dùng được (spec 001 FR-012).
+  Ngưỡng trên chỉ là phép đo của code; quyết định cuối theo FR-025: `scan_co_chu` và `loi_font` có thể vượt ngưỡng nhưng vẫn phải OCR.
 - **Làm sạch chữ từ PDF** (chủ dự án chốt 2026-12-25). Chỉ được làm ba việc, ngoài ra không thêm, bớt hay sửa chữ nào:
   - bỏ dòng đầu trang, chân trang (ví dụ "CÔNG BÁO/Số …/Ngày …") và số trang. Dòng chỉ bị bỏ khi nằm ở mép trang **và** khớp mẫu đầu
     trang công báo, là số trang, hoặc lặp lại ở nhiều trang;
