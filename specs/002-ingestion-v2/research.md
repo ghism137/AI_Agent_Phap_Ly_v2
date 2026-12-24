@@ -169,6 +169,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   tụt dưới ngưỡng phân vị; giới hạn min/max ký tự; embedding BGE-M3 (đã dùng cho index); `segmenter` ghi model và tham số.
 - **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); cắt cứng
   theo Khoản tách rời các Khoản cùng ý. Chủ dự án chốt 2026-12-22.
+- **Bảng và phụ lục dài** (chủ dự án chốt 2026-12-25): cắt giữa hai hàng, lặp hàng tiêu đề. Giữ nguyên bảng dài thành một chunk thì
+  phần cuối bảng không tìm được, vì `be/embeddings/bge_m3.py` cắt đầu vào ở `max_length = 2048` token.
 - **Đã xét**: cắt theo token cố định (lỗi v1); mỗi Khoản một chunk (Khoản ngắn mất ngữ cảnh, nhiều chunk rời).
 - **Rủi ro**: phụ thuộc model lúc ingest, nên B1–B4 vẫn offline (FR-018), chia chunk chạy ở bước ingest; test dùng embedding
   giả. Bật mặc định khi SC-007 đạt.

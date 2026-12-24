@@ -147,7 +147,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
   cắt giữa một đơn vị gom.
 - Không đạt được cả hai ngưỡng thì **`CHUNK_MAX_CHARS` thắng**: chỉ gộp khi tổng không vượt max; chunk kề giống hơn không
   gộp được thì thử chunk kề còn lại; vẫn không được thì giữ chunk nhỏ hơn min và ghi cảnh báo `chunk_below_min` vào
-  IngestReport. Ví dụ hai Khoản 300 và 1800 ký tự: giữ hai chunk. Chỉ đơn vị không được chia (bảng, Nội dung án lệ, một
+  IngestReport. Ví dụ hai Khoản 300 và 1800 ký tự: giữ hai chunk. Chỉ đơn vị không được chia (một hàng của bảng, Nội dung án lệ, một
   câu dài hơn max) mới vượt max, ghi cảnh báo `chunk_above_max`.
 - Mảnh của một đơn vị: khi một đơn vị (Điều không có Khoản, Khoản không có điểm, điểm, đoạn, câu hỏi–đáp) phải chia tới câu
   hoặc đoạn, mọi mảnh giữ locator của đơn vị đó và thêm `~{n}` vào `chunk_id`, đếm từ 1 theo thứ tự trong văn bản
@@ -161,7 +161,13 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 - `segmenter` ghi model, ngưỡng, min, max (ví dụ `BAAI/bge-m3|p90|min400|max2000`); đổi `segmenter` thì chia lại cả văn
   bản. Ranh giới lưu trong IngestReport để so giữa các lần chạy.
 - Test chạy offline với embedding giả (vector xác định từ nội dung), không cần model thật.
-- Bảng không bị cắt giữa chừng; bảng quá dài giữ nguyên một chunk, ghi cảnh báo.
+- Bảng không dài hơn `CHUNK_MAX_CHARS` không bị cắt. Bảng dài hơn: cắt giữa hai hàng (`chunk_method = recursive`), mỗi mảnh mở đầu bằng
+  hàng tiêu đề của bảng, thêm `~{n}`; không bao giờ cắt trong một hàng. Một hàng dài hơn max thì đứng riêng, ghi `chunk_above_max`.
+  `char_start`/`char_end` của mảnh chỉ tính các hàng của mảnh đó, không tính hàng tiêu đề lặp lại. Bảng không nhận ra được hàng tiêu đề:
+  chia không lặp, ghi cảnh báo `table_header_unknown`.
+- Phụ lục (`plNN`): không quá max thì một chunk; dài hơn thì chia theo đoạn, bảng, rồi hàng của bảng (`chunk_method = recursive`,
+  `pl01~1`, `pl01~2`). "Điều 1." trong mẫu của phụ lục không tạo nút Điều. Tên phụ lục ghi vào `appendix_title` và được ghép vào chữ cho
+  embedding, LLM như tiêu đề Điều.
 - Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005).
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
   `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`. `content` đã mở đầu bằng dòng
@@ -173,7 +179,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
 `contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`,
-`provision_roles`.
+`provision_roles`, `appendix_title`.
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
 ## 8. ContractRequirement
@@ -185,7 +191,7 @@ trong file 4 mục 9 (`contract_types`). Schema: `contracts/contract-requirement
 
 `be/ingestion_v2_report.json` sau mỗi lần ingest: số văn bản đọc/bị chặn (kèm lý do), số chunk theo cấp
 (Điều/Khoản/Điểm/phụ lục), số chunk gộp tiêu đề, số trùng bị bỏ, số chunk có bảng, số chunk thiếu `article_title`, cảnh báo
-`chunk_below_min`, `chunk_above_max`, checksum collection. Dùng để đo SC-001, SC-002.
+`chunk_below_min`, `chunk_above_max`, `table_header_unknown`, checksum collection. Dùng để đo SC-001, SC-002.
 
 ## 10. Án lệ và bản án (User Story 5, FR-019 đến FR-022, FR-024)
 

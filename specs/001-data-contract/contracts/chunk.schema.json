@@ -62,7 +62,7 @@
     "content": {
       "type": "string",
       "minLength": 1,
-      "description": "NFC; không còn dấu chú thích; bảng dạng bảng Markdown"
+      "description": "NFC; không còn dấu chú thích; bảng dạng bảng Markdown. Nguyên văn text.md tại char_start–char_end, trừ hàng tiêu đề lặp lại ở mảnh của bảng dài (spec 002 FR-006)"
     },
     "footnotes": {
       "type": "array",
@@ -206,6 +206,10 @@
         ]
       },
       "description": "Chỉ ở Điều thuộc phần thi hành (spec 002 FR-030); không nhận được thì bỏ trường"
+    },
+    "appendix_title": {
+      "type": "string",
+      "description": "Chỉ ở chunk phụ lục (plNN): tên phụ lục"
     }
   },
   "allOf": [
