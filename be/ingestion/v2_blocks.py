@@ -6,6 +6,7 @@ Every function works on offsets of the full text and returns places where a piec
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass, replace
 
 EXAMPLE_RE = re.compile(r"^[ \t]*Ví dụ(?:\s+\d+)?\s*:", re.M)
@@ -104,9 +105,10 @@ def solids(text: str, start: int, end: int, limit: int, units: list[int]) -> lis
     stops = _stops(text, start, end, units)
     found += [(m.start(), next(s for s in stops if s > m.start())) for m in EXAMPLE_RE.finditer(text, start, end)]
     for a, b in tables(text, start, end):
-        before = [ln for ln in lines if ln[1] <= a]
-        caption = before and before[-1][1] - before[-1][0] <= _LEAD_MAX and not text[slice(*before[-1])].rstrip().endswith(".")
-        found += [(before[-1][0], b)] if caption else []
+        i = bisect_left(lines, (a, a))
+        above = text[slice(*lines[i - 1])].strip() if i else ""
+        if above and len(above) <= _LEAD_MAX and above[-1] not in ".|":  # "|": the last row of another table
+            found.append((lines[i - 1][0], b))
         found.append((a, b))
     return [(a, b) for a, b in found if b - a <= limit]
 
@@ -130,7 +132,15 @@ def formulas(text: str, start: int, end: int, units: list[int]) -> list[tuple[in
 
 
 def outside(marks: list[int], blocks: list[tuple[int, int]]) -> list[int]:
-    return [m for m in marks if not any(a < m < b for a, b in blocks)]
+    out, i, reach = [], 0, -1
+    blocks = sorted(blocks)
+    for m in sorted(set(marks)):
+        while i < len(blocks) and blocks[i][0] < m:
+            reach = max(reach, blocks[i][1])
+            i += 1
+        if m >= reach:
+            out.append(m)
+    return out
 
 
 def paragraph_marks(text: str, start: int, end: int) -> list[int]:
@@ -209,13 +219,14 @@ def cut_text(text: str, start: int, end: int, limit: int, floor: int, solid_max:
     if big:
         a, b = big[0]
         caption = [ln for ln in lines_of(text, start, a)][-1:]
-        head = caption[0][0] if caption and caption[0][1] - caption[0][0] <= _LEAD_MAX else a
+        named = caption and caption[0][1] - caption[0][0] <= _LEAD_MAX and not text[slice(*caption[0])].rstrip().endswith("|")
+        head = caption[0][0] if named else a
         if length(text, start, head) < floor:
             head = start  # title
         out = cut_text(text, start, head, limit, floor, solid_max) if text[start:head].strip() else []
         out += table_pieces(text, head, b, limit)
         return out + (cut_text(text, b, end, limit, floor, solid_max) if text[b:end].strip() else [])
-    alone = [a for a, b in tables(text, start, end) if a > start and not any(s < a and b <= e for s, e in blocks)]
+    alone = [a for a, _ in tables(text, start, end) if a > start]
     levels = (paragraph_marks, sentence_marks, semicolon_marks, _line_starts)
     for k in range(level, len(levels)):
         marks = outside(levels[k](text, start, end) + (alone if k == 0 else []), blocks)

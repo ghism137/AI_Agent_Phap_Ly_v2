@@ -146,6 +146,16 @@ class TableAndAppendixTests(Matrix):
                 self.assertIn("| Mã | Tên riêng |", c["content"], c["chunk_id"])
 
     @matrix()
+    def test_many_small_tables_in_a_row_are_cut_between_tables(self, strategy, size):
+        tables = [f"| Mã {i} | Tên |\n|---|---|\n| {i} | mẫu |" for i in range(400)]
+        text = article(1, "\n\n".join(tables))
+        chunks = build(text, strategy, size).chunks
+        self.assertLessEqual(max(len(c["content"]) for c in chunks), size)
+        for part in tables:
+            whole_in_one(self, chunks, part)
+        self.assert_nothing_lost(text, chunks)
+
+    @matrix()
     def test_long_appendix_keeps_a_numbered_name_with_its_dash_list(self, strategy, size):
         items = [f"{i}. Tỉnh Mẫu {i}\n" + "\n".join(f"- Vùng I gồm xã mẫu {i}{j};" for j in range(8))
                  for i in range(1, size // 100)]
