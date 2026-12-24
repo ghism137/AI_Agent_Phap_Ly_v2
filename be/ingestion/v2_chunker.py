@@ -105,7 +105,7 @@ def _chunk(text: str, node: dict, piece: Piece, doc_id: str, chunk_id: str, pare
     if node["level"] == "phu-luc":
         chunk["appendix_title"] = node.get("title") or node["label"]
     else:
-        loc = re.fullmatch(r"[^#]+#d(\d+[a-z]*)(?:k(\d+[a-z]?))?(?:p([a-z]{1,2}))?(-.+)?(?:~\d+)?", chunk_id)
+        loc = re.fullmatch(r"[^#]+#d(\d+[a-z]*)(?:k(\d+(?:dd|[a-oq-z])?))?(?:p([a-z]{1,2}))?(-.+)?(?:~\d+)?", chunk_id)
         if loc and re.fullmatch(r"\d+[a-z]?", loc[1]):
             chunk["article"] = loc[1]
         if loc and not loc[4]:

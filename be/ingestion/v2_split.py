@@ -2,7 +2,7 @@
 
     A  join neighbouring clauses up to the limit
     B  clauses joined by meaning (FR-006, research R17); needs `embed`
-    C  one clause per piece, examples apart, quoted units of amending documents (trial, not in FR-006)
+    C  one clause per piece, examples apart (trial, not in FR-006)
 
 All three keep the same promises: only an article longer than `max_chars` is cut, a clause that fits is never cut,
 `boundaries` (units with their own effective date, FR-031) always start a new piece, same input gives same output.
@@ -21,6 +21,7 @@ from .v2_blocks import EXAMPLE_RE, Piece, cut_text, formulas, glue_short, length
 
 Embed = Callable[[list[str]], list[list[float]]]
 Span = tuple[int, int]
+_QUOTED = ("dieu", "khoan", "diem")  # units quoted by an amending document, largest first
 _FLOOR = {"A": 250, "B": 400, "C": 250}
 _SECTION_RE = re.compile(r"^[ \t]*(?:[IVX]+\s*[.:]\s*\S|(?:Mẫu|MẪU)(?:\s+(?:số|SỐ))?\s*[.:]?\s*\d+[A-Za-z]?\b[^,;]{0,80}$)", re.M)
 
@@ -128,7 +129,7 @@ def _split_unit(text: str, unit: dict, a: int, b: int, opts: Options) -> list[Pi
     if opts.strategy == "C" and (unit["level"] != "dieu" or not any(k and k["level"] == "khoan" for k, *_ in units)):
         return _cut_rule(text, a, b, units, opts)
     if not units:
-        return _cut(text, a, b, opts)
+        return _descend(text, a, b, list(_QUOTED), solids(text, a, b, max(opts.max_chars, opts.solid), []), opts)
     out: list[Piece] = []
     group: list[Span] = []
 
@@ -163,7 +164,7 @@ def _cut_rule(text: str, a: int, b: int, units: list, opts: Options) -> list[Pie
         blocks = solids(text, s, e, max(opts.max_chars, opts.solid), points) + kept
         if not EXAMPLE_RE.match(text, s) and length(text, s, e) <= opts.solid and formulas(text, s, e, points):
             blocks.append((s, e))  # points before a formula define its terms: the rule stays whole
-        out += _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), "dieu", "khoan", "diem"], blocks, opts)
+        out += _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), *_QUOTED], blocks, opts)
     return merge_small(out, opts.max_chars, opts.floor)
 
 
