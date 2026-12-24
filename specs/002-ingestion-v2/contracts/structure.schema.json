@@ -263,6 +263,36 @@
         }
       },
       "description": "Cấu trúc bất thường không chặn (ví dụ số Điều nhảy có notes giải thích)"
+    },
+    "removed_lines": {
+      "type": "array",
+      "description": "Chỉ với text_source = pdf_text: dòng đầu/chân trang, số trang đã bỏ khi tạo text.md (research R5)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "text",
+          "reason"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "dau_trang",
+              "chan_trang",
+              "so_trang"
+            ]
+          }
+        }
+      }
     }
   }
 }
