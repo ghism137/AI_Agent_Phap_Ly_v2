@@ -97,7 +97,7 @@ thì có (spec 002 User Story 1, SC-003).
 **Independent Test**: 50 chunk ngẫu nhiên sau ingest: 100% có `short_name`, `official_number`, `article_title` (trừ phần
 mở đầu/phụ lục), `source_url` (SC-002).
 
-- [ ] T030 [US2] Sửa `be/ingestion/indexer.py`: với chunk v2, `build_retrieval_text` dựng tiêu đề `{short_name} ({official_number})` + Chương/Mục + `Điều N. {article_title}` trước nội dung (data-model.md §6, đoạn "Văn bản dựng cho embedding"); payload v2 lấy thêm trường meta theo data-model.md §7; đường v1 không đổi; test trong `be/tests/test_indexer_v2.py`
+- [ ] T030 [US2] Sửa `be/ingestion/indexer.py`: với chunk v2, `build_retrieval_text` dựng tiêu đề `{short_name} ({official_number})` + Chương/Mục + `Điều N. {article_title}` trước nội dung (data-model.md §6, đoạn "Văn bản dựng cho embedding"; `content` đã có dòng tiêu đề Điều thì không lặp); payload v2 lấy thêm trường meta theo data-model.md §7; đường v1 không đổi; test trong `be/tests/test_indexer_v2.py`
 - [ ] T031 [US2] Sửa `be/rag/prompt.py` (và `be/rag/doc_names.py` nếu cần): khi payload có `article_title`, khối ngữ cảnh đưa cho LLM có dòng `Điều N. <tên điều>` trước nội dung khoản, kèm `short_name`, `official_number`, `source_url` để code dựng trích dẫn (constitution I); payload v1 giữ cách cũ; test trong `be/tests/test_prompt_v2.py`
 - [ ] T032 [P] [US2] Viết `be/ingestion/v2_report.py`: IngestReport theo data-model.md §9 (số văn bản đọc/bị chặn kèm lý do, chunk theo cấp, chunk có bảng, chunk thiếu `article_title`, thiếu `source_url`, checksum), ghi `be/ingestion_v2_report.json`; gọi từ `v2_chunker`; test trong `be/tests/test_ingestion_v2_report.py`
 

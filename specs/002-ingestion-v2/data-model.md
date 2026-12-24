@@ -110,7 +110,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | Trường | Nguồn |
 |---|---|
 | `chunk_id` | `{doc_id}#{locator}`, thêm `~{n}` khi một đơn vị bị chia thành nhiều mảnh; locator từ `structure.py` |
-| `content` | Nguyên văn đơn vị (bỏ dấu chú thích), bảng Markdown |
+| `content` | Nguyên văn `text.md[char_start:char_end]` (bỏ dấu chú thích), bảng Markdown; không chèn tiêu đề Điều vào mảnh thứ hai trở đi, tiêu đề nằm ở `article_title` |
 | `article_title`, `chapter`, `chapter_title`, `section`, `section_title`, `part` | Cây cấu trúc |
 | `parent_chunk_id` | Chunk Điều chứa Khoản; chunk Khoản chứa Điểm; `null` với Điều |
 | `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json` rồi áp `relations.jsonl` (research R12) |
@@ -144,7 +144,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-22):
 - Bảng không bị cắt giữa chừng; bảng quá dài giữ nguyên một chunk, ghi cảnh báo.
 - Chunk chỉ có dòng tiêu đề (Điều chỉ có tên, hoặc phần dẫn trước các khoản) gộp vào chunk con đầu tiên (FR-005).
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
-  `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`.
+  `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`. `content` đã mở đầu bằng dòng
+  `Điều N. {article_title}` (chunk cả Điều, chunk đầu của Điều dài) thì không ghép dòng đó lần nữa.
 - Trùng `content_hash` trong cùng collection: chỉ bỏ một chunk khi thời gian hiệu lực của nó nằm trọn trong thời gian hiệu lực của chunk kia; khác thời gian thì giữ cả hai (§12). Ghi vào IngestReport (FR-007).
 
 ## 7. Payload Qdrant (`legal_chunks_v2`)
