@@ -67,7 +67,9 @@ Chỉ đề xuất các trường sau; các trường còn lại do code (B1/B2)
 | `doc_type` | Tên loại văn bản ở phần đầu ("LUẬT", "NGHỊ ĐỊNH", "THÔNG TƯ"…) | Enum trong `document-meta.schema.json`. VBHN → `vbhn`; Bộ luật → `bo_luat` |
 | `official_title` | Tên đầy đủ ở phần đầu | Chép đúng, gộp các dòng xuống hàng thành một dòng |
 | `short_name` | Tên gọi ngắn thường dùng | Ví dụ "Bộ luật Lao động 2019". Không cần câu trích nếu ghép từ `doc_type` + năm; ghi `evidence` là tên đầy đủ |
-| `valid_from` | Điều về hiệu lực thi hành; hoặc "Ngày có hiệu lực" trên trang nguồn đã lưu | Văn bản không ghi rõ ngày: đưa vào `not_found`, người duyệt điền theo link. Nhiều mốc (một số điều có hiệu lực khác): lấy mốc của câu chung "Luật này có hiệu lực…", các mốc khác ghi vào `notes` kèm câu trích |
+| `valid_from` | Điều về hiệu lực thi hành; hoặc "Ngày có hiệu lực" trên trang nguồn đã lưu | Văn bản không ghi rõ ngày: đưa vào `not_found`, người duyệt điền theo link. Nhiều mốc (một số điều có hiệu lực khác): lấy mốc của câu chung "Luật này có hiệu lực…", các mốc khác ghi vào `effective_exceptions` |
+| `effective_exceptions` | Điều về hiệu lực thi hành: câu ghi một số Điều/Khoản/điểm có hiệu lực từ ngày khác | `value` là mảng `{"locators", "valid_from", "provenance"}`, mỗi mục tự mang câu trích, không ghi `provenance` chung. Không có thì bỏ trường. Ngày không viết thành số: đưa vào `not_found` |
+| `signers` | **Chỉ khi** `structure.json` không có: khối chữ ký cuối văn bản | Mảng họ tên, không kèm chức vụ. Không đọc được thì bỏ trường, không đoán |
 | `valid_to` | Trang nguồn đã lưu ("Ngày hết hiệu lực") hoặc văn bản thay thế nói rõ | Không có thì ghi `null`, **không** cần provenance |
 | `status` | **Chỉ** trang nguồn đã lưu ("Tình trạng hiệu lực") | Không có bản lưu: **không ghi** trường này, B4 tự kết luận từ quan hệ đã trích, không được thì lấy từ danh mục (spec 002 FR-026). Vì vậy phải trích **đủ** mọi câu bãi bỏ, thay thế, sửa đổi trong điều khoản thi hành. `con_hieu_luc` / `het_hieu_luc_mot_phan` / `het_hieu_luc_toan_bo` / `chua_co_hieu_luc`. Không suy từ nội dung văn bản |
 | `is_consolidated`, `consolidates`, `consolidated_through` | VBHN: phần đầu ("hợp nhất từ…") và chú thích | `consolidates` = `doc_id` văn bản gốc; `consolidated_through` = các văn bản sửa đổi đã hợp nhất |
@@ -156,7 +158,7 @@ Văn bản không có quan hệ nào: vẫn tạo file rỗng, để B4 biết B
 - [ ] Mỗi giá trị đọc ra được từ câu trích của nó; ngày dạng `YYYY-MM-DD`.
 - [ ] `status` chỉ ghi khi có trang nguồn đã lưu; `het_hieu_luc_mot_phan` thì có ít nhất một quan hệ `repeals`/`replaces`/`amends` nhắm vào vị
       trí cụ thể (FR-018), không có thì ghi `conflicts`.
-- [ ] Không ghi trường ngoài bảng mục 4; không có tên người, email.
+- [ ] Không ghi trường ngoài bảng mục 4; không có email; không có tên người, trừ `signers`.
 - [ ] JSON hợp lệ; `proposed.relations.jsonl` mỗi dòng một đối tượng JSON.
 
 ## 7. Báo cáo cuối lượt
