@@ -12,7 +12,7 @@ import unicodedata
 
 _DOC_ID = re.compile(r"[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*")
 _ARTICLE = re.compile(r"([0-9]+)(đ|dd|[a-z])?")
-_CLAUSE = re.compile(r"[0-9]+[a-z]?")
+_CLAUSE = re.compile(r"[0-9]+(đ|dd|[a-z])?")
 _POINT = re.compile(r"đ|[a-z]{1,2}")
 
 
