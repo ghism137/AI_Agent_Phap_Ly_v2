@@ -6,7 +6,7 @@ Every function works on offsets of the full text and returns places where a piec
 from __future__ import annotations
 
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
 
 EXAMPLE_RE = re.compile(r"^[ \t]*Ví dụ(?:\s+\d+)?\s*:", re.M)
@@ -14,7 +14,12 @@ _UNIT_LINE = re.compile(r"\s*(?:\d+[a-zđ]?\.|[a-zđ]\))\s*\S")
 _ITEM = re.compile(r"\s*(?:[-+–•*]\s|Ví dụ(?:\s+\d+)?\s*:|Trong đó\b|\d+(?:\.\d+)*[.)]?\s|[a-zđ]\)\s|“)")
 _WHERE = re.compile(r"^\s*Trong đó\s*$|\bTrong đó\s*:")
 _SEPARATOR = re.compile(r"\s*\|(?:\s*:?-+:?\s*\|)+\s*$")
-_SENTENCE = re.compile(r"(\S+)[.!?…][”\")]*\s+(?=[“\"(]*[A-ZĐÀ-Ỹ])")
+_NOTE = r"\[\^[^\]\s]+\]"  # footnote marker: it belongs to the sentence or line before it
+_NOTES = re.compile(r"[ \t]*" + _NOTE)
+_SENTENCE = re.compile(rf"(\S+)[.!?…](?:[”\")]|\s*{_NOTE})*\s+(?=[“\"(]*([^\W\d_]))")
+_SEMICOLON = re.compile(rf";(?:\s*{_NOTE})*\s+")
+_SYMBOL = re.compile(r"\s*(?:[-+–•*]\s|(?:\d+[.)]\s+)?[^.;:!?=\n]{1,60}?(?:\s+là\s|\s*:[ \t]*\S))")  # "- ..", "X là .."
+_ENDS = (".", ";", "!", "?", "…", "”", "|")
 _DASH = re.compile(r"\s*[-+–•*]\s")
 _NAME_MAX = 120  # a short line without end punctuation above a dash list names the list ("7. Tỉnh ...")
 _LEAD_MAX = 300  # a longer line before a table is a paragraph, not its caption
@@ -46,6 +51,16 @@ def length(text: str, start: int, end: int) -> int:
     return b - a
 
 
+def bare(line: str) -> str:
+    """`line` without footnote markers and trailing white space."""
+    return _NOTES.sub("", line).rstrip()
+
+
+def is_lead(text: str, start: int, end: int) -> bool:
+    """A title, heading or sentence ending with ":": it introduces what follows."""
+    return not bare(text[start:end]).endswith(_ENDS)
+
+
 def pack(text: str, marks: list[int], end: int, limit: int, floor: int = 0) -> list[tuple[int, int]]:
     """Join neighbours up to `limit`. A last span under `floor` takes units back from the one before it."""
     marks = sorted(set(marks))
@@ -66,7 +81,8 @@ def glue_short(text: str, spans: list[tuple[int, int]], limit: int, floor: int) 
     out: list[tuple[int, int]] = []
     for a, b in spans:
         short = out and length(text, *out[-1]) < floor
-        if short and (length(text, a, b) > limit or len(out) == 1):
+        if (short and (length(text, a, b) > limit or len(out) == 1)
+                and (is_lead(text, *out[-1]) or length(text, out[-1][0], b) <= limit)):
             out[-1] = (out[-1][0], b)
         else:
             out.append((a, b))
@@ -87,7 +103,7 @@ def lines_of(text: str, start: int, end: int) -> list[tuple[int, int]]:
 def tables(text: str, start: int, end: int) -> list[tuple[int, int]]:
     out: list[tuple[int, int]] = []
     for a, b in lines_of(text, start, end):
-        line = text[a:b].strip()
+        line = bare(text[a:b]).lstrip()
         if not (line.startswith("|") and line.endswith("|")):
             continue
         if out and out[-1][1] + 1 == a:  # an empty line starts another table
@@ -101,12 +117,12 @@ def solids(text: str, start: int, end: int, limit: int, units: list[int]) -> lis
     """Parts that stay together while not longer than `limit`: an example, a formula with its "Trong đó" list, a table
     with its caption. `units` are starts of real clauses and points; they end an example or a formula."""
     lines = lines_of(text, start, end)
-    found = formulas(text, start, end, units)
+    found = [(a, b if b - a <= limit else _list_end(text, a, b)) for a, b in formulas(text, start, end, units)]
     stops = _stops(text, start, end, units)
     found += [(m.start(), next(s for s in stops if s > m.start())) for m in EXAMPLE_RE.finditer(text, start, end)]
     for a, b in tables(text, start, end):
         i = bisect_left(lines, (a, a))
-        above = text[slice(*lines[i - 1])].strip() if i else ""
+        above = bare(text[slice(*lines[i - 1])]).lstrip() if i else ""
         if above and len(above) <= _LEAD_MAX and above[-1] not in ".|":  # "|": the last row of another table
             found.append((lines[i - 1][0], b))
         found.append((a, b))
@@ -131,6 +147,18 @@ def formulas(text: str, start: int, end: int, units: list[int]) -> list[tuple[in
     return found
 
 
+def _list_end(text: str, start: int, end: int) -> int:
+    """End of the list that explains the symbols of the formula at `start`, leaving out the text after it."""
+    lines = lines_of(text, start, end)
+    i = next(i for i, (a, b) in enumerate(lines) if _WHERE.search(text[a:b]))
+    stop = lines[i][1]
+    for a, b in lines[i + 1:]:
+        if not _SYMBOL.match(text, a, b) or _WHERE.search(text[a:b]):  # prose, or the next formula
+            break
+        stop = b
+    return stop
+
+
 def outside(marks: list[int], blocks: list[tuple[int, int]]) -> list[int]:
     out, i, reach = [], 0, -1
     blocks = sorted(blocks)
@@ -145,10 +173,10 @@ def outside(marks: list[int], blocks: list[tuple[int, int]]) -> list[int]:
 
 def paragraph_marks(text: str, start: int, end: int) -> list[int]:
     """Line starts that open a paragraph. A line after ":" belongs to the sentence that introduces it."""
-    marks, lines = [], lines_of(text, start, end)
+    marks, lines = [], [ln for ln in lines_of(text, start, end) if bare(text[slice(*ln)])]
     in_table = {ln[0] for a, b in tables(text, start, end) for ln in lines if a < ln[0] < b}
     for (a, b), (c, d) in zip(lines, lines[1:]):
-        before = text[a:b].rstrip()
+        before = bare(text[a:b])
         names_list = _DASH.match(text[c:d]) and not _DASH.match(before) and before[-1] not in ".;!?" and b - a <= _NAME_MAX
         if before.endswith(":") or names_list or c in in_table:
             continue
@@ -169,38 +197,47 @@ def sentence_marks(text: str, start: int, end: int) -> list[int]:
         opens_line = not text[text.rfind("\n", 0, m.start()) + 1:m.start()].strip()
         if (opens_line and re.fullmatch(r"\d+[a-zđ]?|[a-zđ]", word)) or (word.isupper() and len(word) <= 2):
             continue  # "1. Người ..." or "TP. ..."
-        if m.end() < end:
+        if m.end() < end and m[2].isupper():
             marks.append(m.end())
     return marks
 
 
 def semicolon_marks(text: str, start: int, end: int) -> list[int]:
-    return [m.end() for m in re.finditer(r";\s+", text[:end]) if start < m.end() < end]
+    return [m.end() for m in _SEMICOLON.finditer(text, 0, end) if start < m.end() < end]
 
 
 def table_pieces(text: str, start: int, end: int, limit: int) -> list[Piece]:
-    """Cut between rows; the header is repeated and does not count toward `limit`."""
+    """Cut between rows. The first piece counts what stands before its rows; a repeated header does not count."""
     rows = lines_of(text, start, end)
     first = next((i for i, ln in enumerate(rows) if text[slice(*ln)].strip().startswith("|")), 0)
-    sep = next((i for i in range(first, min(first + 4, len(rows))) if _SEPARATOR.match(text[slice(*rows[i])])), None)
+    sep = next((i for i in range(first, min(first + 4, len(rows))) if _SEPARATOR.match(bare(text[slice(*rows[i])]))), None)
     header = text[rows[first][0]:rows[sep][1]] if sep is not None else None
-    body = rows[sep + 1:] if sep is not None else rows[first + 1:]
+    body = rows[sep + 1:] if sep is not None else rows[first:]
     if not body:
         return [Piece(start, end, "recursive", warning="chunk_above_max")]
-    lead = body[0][0] - start  # caption and header of the first piece do not count either
     out = []
-    for i, (a, b) in enumerate(pack(text, [r[0] for r in body], end, limit)):
-        warning = "table_header_unknown" if header is None else ("chunk_above_max" if b - a > limit else None)
-        out.append(Piece(start if i == 0 and lead else a, b, "recursive", header if i else None, warning))
+    for i, (a, b) in enumerate(pack(text, [start, *(r[0] for r in body[1:])], end, limit)):
+        warning = "chunk_above_max" if length(text, a, b) > limit else (None if header else "table_header_unknown")
+        out.append(Piece(a, b, "recursive", header if i else None, warning))
     return out
 
 
-def merge_small(pieces: list[Piece], limit: int, floor: int) -> list[Piece]:
-    """Join a piece under `floor` to its neighbour when both fit in `limit`."""
+def _mixes(text: str, last: Piece, piece: Piece, bounds: list[int]) -> bool:
+    """Would joining them put a part of one unit with another unit? `bounds`: start, later unit starts, end."""
+    if not any(last.start < m < piece.end for m in bounds[1:-1]):
+        return False
+    return any(text[bounds[bisect_right(bounds, p.start) - 1]:p.start].strip()
+               or text[p.end:bounds[bisect_left(bounds, p.end)]].strip() for p in (last, piece))
+
+
+def merge_small(text: str, pieces: list[Piece], limit: int, floor: int, bounds: list[int] | None = None) -> list[Piece]:
+    """Join a piece under `floor` to its neighbour when both fit in `limit`, never a part of a unit to another unit."""
     out: list[Piece] = []
     for p in pieces:
         last = out[-1] if out else None
-        if last and not p.header and not last.header and min(p.size, last.size) < floor and p.end - last.start <= limit:
+        small = last and min(length(text, p.start, p.end), length(text, last.start, last.end)) < floor
+        if (small and not p.header and not last.header and length(text, last.start, p.end) <= limit
+                and not _mixes(text, last, p, bounds or [])):
             method = p.method if p.method != "structure" else last.method
             out[-1] = replace(last, end=p.end, method=method, warning=last.warning or p.warning)
         else:
@@ -219,7 +256,7 @@ def cut_text(text: str, start: int, end: int, limit: int, floor: int, solid_max:
     if big:
         a, b = big[0]
         caption = [ln for ln in lines_of(text, start, a)][-1:]
-        named = caption and caption[0][1] - caption[0][0] <= _LEAD_MAX and not text[slice(*caption[0])].rstrip().endswith("|")
+        named = caption and caption[0][1] - caption[0][0] <= _LEAD_MAX and not bare(text[slice(*caption[0])]).endswith((".", "|"))
         head = caption[0][0] if named else a
         if length(text, start, head) < floor:
             head = start  # title
@@ -235,10 +272,10 @@ def cut_text(text: str, start: int, end: int, limit: int, floor: int, solid_max:
         out = []
         for a, b in glue_short(text, pack(text, [start, *marks], end, limit, floor), limit, floor):
             out += cut_text(text, a, b, limit, floor, solid_max, k + 1)
-        return merge_small(out, limit, floor)
+        return merge_small(text, out, limit, floor)
     return [Piece(start, end, "recursive", warning="chunk_above_max")]
 
 
 def _line_starts(text: str, start: int, end: int) -> list[int]:
     inside = {ln[0] for a, b in tables(text, start, end) for ln in lines_of(text, a, b)}
-    return [a for a, _ in lines_of(text, start, end) if a > start and a not in inside]
+    return [a for a, b in lines_of(text, start, end) if a > start and a not in inside and bare(text[a:b])]
