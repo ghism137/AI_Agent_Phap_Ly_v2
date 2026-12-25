@@ -14,6 +14,7 @@
     "excluded_ranges",
     "footnotes",
     "fields",
+    "errors",
     "issues"
   ],
   "$defs": {
@@ -244,6 +245,28 @@
         }
       }
     },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Lỗi chặn duyệt tới khi người duyệt giải thích (FR-008, FR-033, FR-034). B4 đưa vào hàng đợi, mã structure_error"
+    },
     "issues": {
       "type": "array",
       "items": {
@@ -263,7 +286,7 @@
           }
         }
       },
-      "description": "Cấu trúc bất thường không chặn (ví dụ số Điều nhảy có notes giải thích)"
+      "description": "Chỗ bất thường không chặn (ví dụ ảnh ở khối chữ ký)"
     },
     "removed_lines": {
       "type": "array",

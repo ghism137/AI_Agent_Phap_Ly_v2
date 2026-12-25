@@ -27,6 +27,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   Đoạn văn theo thứ tự thân văn bản; bảng → bảng Markdown (FR-020 spec 001); `w:footnoteReference` → dấu `[^n]` tạm trong
   `text.md`, nội dung chú thích ghi riêng. Chú thích kiểu chữ thường (số mũ `[1]` và khối chú thích cuối văn bản, hay gặp
   ở VBHN tải từ cổng) được nhận bằng mẫu và đánh dấu như trên.
+  Ảnh, biểu đồ, sơ đồ không đọc được thành chữ: ghi vị trí trong `text.md`, không chèn ký hiệu vào chữ (FR-033).
   Số tự đánh của Word (`w:numPr` trỏ tới `word/numbering.xml`: `lvlText` như `"Điều %1."`, `start` và ghi đè `w:lvlOverride/w:startOverride` theo `numId`) được tính lại và chèn vào đầu đoạn, vì chữ trong docx không chứa số Điều/Khoản/Điểm đó.
 - **Lý do**: `python-docx` không đọc chú thích và không giữ vị trí dấu chú thích trong run; `text.md` phải là bản chữ
   duy nhất mà B3 chép câu trích và B4 đối chiếu (R7), nên cần kiểm soát từng ký tự.
@@ -123,7 +124,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `xu_ly/{id}/review.json` (chấp
   nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <tên>` chạy lại B4 trên
   kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục
-  (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019).
+  (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019). Mục `structure_error` chỉ nhận `accept` kèm `note`, vì `note` là lời giải
+  thích được chép vào meta (FR-008, chủ dự án chốt 2026-12-25).
 - **Lý do**: 56 văn bản, 2–3 người duyệt; constitution VIII (đơn giản trước).
 - **Đã xét**: trang duyệt trong `fe/` (tốn công, để sau nếu số văn bản tăng); sửa thẳng `.meta.json` (mất dấu ai sửa gì).
 

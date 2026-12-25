@@ -17,7 +17,7 @@ xác định, chạy lại an toàn (FR-018). Mã thoát: `0` xong, `1` có văn
 B3 không có lệnh: agent chạy skill `intake-b3 <id>` (spec 002 FR-015).
 
 Lỗi `approve` (không ghi gì): `--by` trùng `assignee`, `review.json` thiếu quyết định
-cho mục `block`, `report_sha256` không khớp `report.json` hiện tại, kiểm lại vẫn còn mục `block`.
+cho mục `block`, mục `structure_error` thiếu `note` hoặc không phải `accept`, `report_sha256` không khớp `report.json` hiện tại, kiểm lại vẫn còn mục `block`.
 
 ## Ingestion v2
 

@@ -38,12 +38,14 @@ Không file nào trong cây này được commit vào repo (#17, research R10).
 inbox ──B1──▶ received ──B2──▶ structured ──B3──▶ proposed ──B4──▶ checked ──B5──▶ approved
    │             │                │                               │
    └─ stopped(B1: thiếu file, thiếu source_url, cần OCR, không xác định doc_type, trùng)
-                 └─ stopped(B2: cấu trúc không tăng liên tục, không có Điều nào)
+                 └─ stopped(B2: không có Điều nào; án lệ, giải đáp thiếu mục bắt buộc)
                                                                   └─ needs_review (còn cờ) ──người──▶ checked
 ```
 
 - Trạng thái không lưu riêng: suy từ file đang có trong `xu_ly/{id}/` và cờ `stopped` trong file của bước đó
   (`python -m intake status` in bảng). Một nơi ghi, không lệch.
+- Lỗi cấu trúc (FR-008), ảnh trong Điều hoặc phụ lục (FR-033), chữ lạ trước tên phụ lục (FR-034) không làm dừng ở B2: ghi vào `errors` của
+  `structure.json`, B4 chặn duyệt bằng mã `structure_error` (§4). `issues` là các chỗ bất thường không chặn.
 - `approved` ↔ dòng danh mục `download_status = da_duyet` (B5 đổi).
 - Đầu vào của một bước đổi (`inputs_sha256` khác) → kết quả các bước sau bị coi là cũ; `status` báo "cần chạy lại".
 
@@ -105,6 +107,7 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
 | `duplicate_document` | Có nhiều file cho cùng một `doc_id` mà máy không tự chọn chắc chắn, hoặc văn bản đã duyệt (§12) | warn |
 | `signer_missing` | Không đọc được người ký (spec 001 FR-030) | warn |
+| `structure_error` | Mỗi mục trong `errors` của `structure.json`; `kind = document`, `key` là `code\|detail` của lỗi. Hết khi `review.json` có `accept` kèm `note` không rỗng cho đúng mục đó; `override`, `drop` không dùng được | block |
 | `checklist` | Mục kiểm tra máy làm được trong checklist file 4 mục 10 | theo mục |
 
 ## 5. B5: ghi kết quả
@@ -112,8 +115,8 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
 `approve` ghép meta = giá trị B1 + B2 + B3 đã qua B4 + sửa của người trong `review.json`, rồi:
 1. chạy lại B4 trên kết quả ghép; còn mục `block` thì dừng, không ghi gì;
 2. chép file văn bản (và trang nguồn, nếu có) đã đặt tên từ `xu_ly/{id}/` vào `van_ban/{domain}/{doc_type}/`, ghi
-   `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`; lỗi cấu trúc được qua nhờ lời giải thích của người (FR-008) thì
-   ghi vào `accepted_issues`, mỗi lỗi một mục: `code`, `detail` như trong `structure.json`, `reason` là nguyên văn lời giải thích;
+   `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`; mỗi mục `structure_error` được `accept` (FR-008, FR-033, FR-034)
+   thành một mục của `accepted_issues`: `code`, `detail` như trong `structure.json`, `reason` là nguyên văn `note`;
 3. thay dòng của `doc_id` trong `manifest.jsonl`; thay các dòng quan hệ có `source_doc_id = doc_id` trong
    `relations.jsonl` (quan hệ có `relation_id` = 16 ký tự đầu sha256 của `type|source_doc_id#source_locator|target_doc_id#target_locator`);
 4. sinh lại `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` của mọi văn bản bị ảnh hưởng từ `relations.jsonl`
@@ -177,7 +180,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
   `char_start`/`char_end` của mảnh chỉ tính các hàng của mảnh đó, không tính hàng tiêu đề lặp lại. Bảng không nhận ra được hàng tiêu đề:
   chia không lặp, ghi cảnh báo `table_header_unknown`. Bảng lấy từ PDF là chữ thô, không có cột: văn bản mang cảnh báo `pdf_table_raw` (research R5).
 - Phần mở đầu (`mo-dau`: quốc hiệu, căn cứ ban hành) là nút của cây cấu trúc nhưng không thành chunk. Phụ lục nằm ở file riêng dùng
-  `doc_id` của văn bản chính và locator `plNN` (`{doc_id}#pl01`) (chủ dự án chốt 2026-12-25).
+  `doc_id` của văn bản chính và locator `plNN` (`{doc_id}#pl01`) (chủ dự án chốt 2026-12-25). Chữ đứng trước tên phụ lục trong file đó là `mo-dau`,
+  kiểm theo FR-034.
 - Phụ lục (`plNN`): không quá max thì một chunk; dài hơn thì cắt ở đề mục (`I.`, `II.`, `Mẫu số N`), rồi mục đánh số (`7. …`), rồi đoạn,
   bảng, hàng của bảng (`pl01~1`, `pl01~2`; `chunk_method = recursive` khi phải cắt tới đoạn hoặc hàng). Dòng tên ngắn ngay trên một
   danh sách gạch đầu dòng đi cùng danh sách đó. "Điều 1." trong mẫu của phụ lục không tạo nút Điều. Tên phụ lục ghi vào `appendix_title` và được ghép vào chữ cho
@@ -209,7 +213,8 @@ trong file 4 mục 9 (`contract_types`). Schema: `contracts/contract-requirement
 
 `be/ingestion_v2_report.json` sau mỗi lần ingest: số văn bản đọc/bị chặn (kèm lý do), số chunk theo cấp
 (Điều/Khoản/Điểm/phụ lục), số chunk gộp tiêu đề, số trùng bị bỏ, số chunk có bảng, số chunk thiếu `article_title`, cảnh báo
-`chunk_below_min`, `chunk_above_max`, `table_header_unknown`, checksum collection. Dùng để đo SC-001, SC-002.
+`chunk_below_min`, `chunk_above_max`, `table_header_unknown`, `image_not_read`, `appendix_preface`, `appendix_blocked`, `accepted_issue_unused` (mục của
+`accepted_issues` không còn khớp lỗi nào, thường do đổi `parser_version`), checksum collection. Dùng để đo SC-001, SC-002.
 
 ## 10. Án lệ và bản án (User Story 5, FR-019 đến FR-022, FR-024)
 

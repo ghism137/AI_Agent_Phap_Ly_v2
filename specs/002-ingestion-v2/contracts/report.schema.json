@@ -66,6 +66,7 @@
               "status_unconfirmed",
               "partial_repeal_without_relation",
               "amendment_without_relation",
+              "structure_error",
               "unknown_target",
               "duplicate_document",
               "checklist",
