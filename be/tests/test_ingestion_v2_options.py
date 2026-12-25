@@ -58,7 +58,7 @@ class FromEnvTests(unittest.TestCase):
 
     def test_wrong_values_name_the_variable_and_the_value(self):
         for name in _NAMES:
-            for raw in ("abc", "1.5", " ", "0", "-5"):
+            for raw in ("abc", "1.5", " ", "0", "-5", "+500", "1_000"):
                 with self.subTest(name=name, raw=raw):
                     with self.assertRaises(ValueError) as caught:
                         Options.from_env({name: raw})

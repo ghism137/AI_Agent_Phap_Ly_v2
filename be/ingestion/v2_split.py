@@ -17,7 +17,8 @@ from dataclasses import dataclass, replace
 
 from intake.structure import quoted_units
 
-from .v2_blocks import EXAMPLE_RE, Piece, cut_text, formulas, glue_short, length, merge_small, numbered_marks, outside, pack, solids, trim
+from .v2_blocks import (EXAMPLE_RE, Piece, bare, cut_text, formulas, glue_short, length, merge_small, numbered_marks,
+                        outside, pack, solids, trim)
 from .v2_semantic import semantic_groups
 
 Embed = Callable[[list[str]], list[list[float]]]
@@ -87,7 +88,7 @@ def split_article(text: str, article: dict, opts: Options, boundaries: frozenset
     out: list[Piece] = []
     for a, b in _zones(article, boundaries):
         out += [Piece(a, b)] if length(text, a, b) <= opts.max_chars else _split_unit(text, article, a, b, opts)
-    return _trimmed(text, out)
+    return _join_leads(text, article, _trimmed(text, out), opts)
 
 
 def split_appendix(text: str, node: dict, opts: Options) -> list[Piece]:
@@ -100,10 +101,11 @@ def split_appendix(text: str, node: dict, opts: Options) -> list[Piece]:
     sections = glue_short(text, _merge(text, list(zip([a, *marks], [*marks, b])), opts), opts.max_chars, opts.floor)
     out: list[Piece] = []
     for s, e in sections:
-        items = pack(text, [s, *numbered_marks(text, s, e)], e, opts.max_chars, opts.floor)
+        blocks = solids(text, s, e, max(opts.max_chars, opts.solid), [])
+        items = pack(text, [s, *outside(numbered_marks(text, s, e), blocks)], e, opts.max_chars, opts.floor)
         for x, y in items if len(items) == 1 else glue_short(text, items, opts.max_chars, opts.floor):
             out += [Piece(x, y)] if length(text, x, y) <= opts.max_chars else _cut(text, x, y, opts)
-    return _trimmed(text, merge_small(out, opts.max_chars, opts.floor))
+    return _trimmed(text, merge_small(text, out, opts.max_chars, opts.floor))
 
 
 def _cut(text: str, a: int, b: int, opts: Options) -> list[Piece]:
@@ -185,8 +187,10 @@ def _cut_rule(text: str, a: int, b: int, units: list, opts: Options) -> list[Pie
         blocks = solids(text, s, e, max(opts.max_chars, opts.solid), points) + kept
         if not EXAMPLE_RE.match(text, s) and length(text, s, e) <= opts.solid and formulas(text, s, e, points):
             blocks.append((s, e))  # points before a formula define its terms: the rule stays whole
-        out += _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), *_QUOTED], blocks, opts)
-    return merge_small(out, opts.max_chars, opts.floor)
+        for p in _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), *_QUOTED], blocks, opts):
+            lead = p.warning == "solid_above_max" and any(x <= p.start and p.end <= y for x, y in kept)
+            out.append(replace(p, warning="chunk_above_max") if lead else p)  # a lead with its unit is no solid block
+    return merge_small(text, out, opts.max_chars, opts.floor)
 
 
 def _rule_and_examples(text: str, a: int, b: int, points: list[int], limit: int) -> list[Span]:
@@ -202,7 +206,7 @@ def _rule_and_examples(text: str, a: int, b: int, points: list[int], limit: int)
     while i < len(spans):
         s, e = spans[i]
         alone = (s not in examples and i + 1 < len(spans) and spans[i + 1][0] in examples
-                 and (i + 2 == len(spans) or spans[i + 2][0] not in examples))
+                 and len(examples) == 1)
         if alone and length(text, s, spans[i + 1][1]) <= limit:
             out.append((s, spans[i + 1][1]))
             i += 2
@@ -239,6 +243,35 @@ def _merge(text: str, spans: list[Span], opts: Options) -> list[Span]:
         else:
             out.append((a, b))
     return out
+
+
+def _join_leads(text: str, article: dict, pieces: list[Piece], opts: Options) -> list[Piece]:
+    """A title, or a short lead ending with ":", is no chunk of its own (FR-005): it goes with what it introduces. A
+    whole clause or point is never taken for a lead."""
+    units = [k for clause in article.get("children") or [] for k in (clause, *(clause.get("children") or []))]
+    units = [trim(text, u["char_start"], u["char_end"]) for u in units]
+    out: list[Piece] = []
+    start = None
+    for i, p in enumerate(pieces):
+        if start is not None:
+            p, start = _with_lead(text, start, p, opts), None
+        raw = bare(text[p.start:p.end])
+        title = p.start == article["char_start"] and "\n" not in raw
+        lead = raw.endswith(":") and p.end - p.start < opts.floor and not any(p.start <= a and b <= p.end for a, b in units)
+        if (title or lead) and i + 1 < len(pieces):
+            start = p.start
+        else:
+            out.append(p)
+    return out
+
+
+def _with_lead(text: str, start: int, piece: Piece, opts: Options) -> Piece:
+    joined = replace(piece, start=start)
+    if length(text, start, piece.end) <= opts.max_chars:
+        return joined
+    solid = length(text, start, piece.end) <= opts.solid and any(
+        a <= piece.start and piece.end <= b for a, b in solids(text, start, piece.end, opts.solid, []))
+    return replace(joined, warning="solid_above_max" if solid else "chunk_above_max")
 
 
 def _trimmed(text: str, pieces: list[Piece]) -> list[Piece]:
