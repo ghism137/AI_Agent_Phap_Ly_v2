@@ -251,6 +251,18 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   Chênh lệch 1–3 câu, chưa đủ để kết luận bằng thống kê; 16 câu của hai văn bản cuối do agent soạn, chủ dự án duyệt 2026-12-25. Lý do chọn còn là ranh
   giới sạch hơn, chunk ngắn hơn và không cần model khi chia. Ngưỡng 1000 tách nhiều điểm khỏi câu dẫn (60 chunk so với 10). Ghép
   thêm câu dẫn của Khoản vào chữ đem embed không giúp (chênh tối đa 1 câu) nên không làm. Còn phải đo lại trên cả kho theo SC-007.
+
+  Đo thêm 16 câu hỏi ngắn, thiếu thông tin, cùng đáp án với 16 câu của hai văn bản cuối (agent soạn, chưa được duyệt), ngưỡng 2000:
+
+  | Top-5 đủ bằng chứng, trên 16 câu | Gom Khoản | Ngữ nghĩa | Theo cấu trúc |
+  |---|---|---|---|
+  | Câu đủ ý, dense | 11 | 11 | 14 |
+  | Câu ngắn, dense | 11 | 10 | 11 |
+  | Câu đủ ý, dense + sparse | 12 | 11 | 14 |
+  | Câu ngắn, dense + sparse | 11 | 13 | 10 |
+
+  Với câu ngắn, cách theo cấu trúc không còn hơn. Vì vậy không dùng khả năng tìm kiếm làm lý do chọn; lý do là ranh giới sạch hơn, chunk ngắn
+  hơn và không cần model khi chia. Khi đo SC-007 nên có cả câu đủ ý và câu ngắn.
 - **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
 - **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
   cách trình bày riêng của văn bản luật Việt Nam).
