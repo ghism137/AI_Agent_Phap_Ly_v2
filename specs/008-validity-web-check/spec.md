@@ -54,7 +54,7 @@ Văn bản mới hoặc bị thay phát hiện qua tra cứu được ghi vào h
 ### Functional Requirements
 
 - **FR-001**: Quy tắc kích hoạt MUST nằm trong code: điểm truy xuất cao nhất dưới ngưỡng, hoặc `status_checked_at` cũ hơn thời hạn, hoặc câu hỏi có từ chỉ thời điểm.
-- **FR-002**: Skill kiểm tra hiệu lực MUST tạo truy vấn theo mẫu, chỉ đọc domain bậc 1–2 (danh sách dùng chung với spec 001), trả bản ghi schema: doc_id, status, replaced_by, amended_by, source_url, source_tier.
+- **FR-002**: Skill kiểm tra hiệu lực MUST tạo truy vấn theo mẫu, chỉ đọc domain bậc 1–2 (danh sách dùng chung với spec 001 FR-003, đọc qua `be/intake/legal_sources.py`, không giữ bản riêng), trả bản ghi schema: doc_id, status, replaced_by, amended_by, source_url, source_tier.
 - **FR-003**: Xử lý mâu thuẫn RAG–web MUST bằng code theo thứ tự ưu tiên nguồn; model không chọn.
 - **FR-004**: Kết quả MUST được cache theo doc_id với TTL cấu hình (7–30 ngày).
 - **FR-005**: Mọi lời gọi web và model MUST qua trace và giới hạn chi phí (spec 003).
