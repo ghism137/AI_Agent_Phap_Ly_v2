@@ -1,0 +1,20 @@
+{
+  "domains": ["gov.vn", "chinhphu.vn", "vbpl.vn", "quochoi.vn"],
+  "approved_domains": {
+    "tapchitoaan.vn": "Tạp chí Tòa án nhân dân; chủ dự án duyệt 2026-12-23",
+    "kiemsatcaobang.vn": "Viện kiểm sát nhân dân tỉnh Cao Bằng; chủ dự án duyệt 2026-12-23"
+  },
+  "source_sites": {
+    "vbpl": {"tier": 1},
+    "phapluat": {"tier": 1},
+    "vanban_chinhphu": {"tier": 1},
+    "congbao": {"tier": 1},
+    "anle_toaan": {"tier": 1},
+    "congbobanan": {"tier": 1},
+    "quochoi": {"tier": 2},
+    "bo_nganh": {"tier": 2},
+    "gov_khac": {"tier": 2},
+    "co_quan_nn": {"tier": 2},
+    "toaan": {"tier": 2, "tier_by_doc_type": {"giai_dap": 1}}
+  }
+}

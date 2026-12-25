@@ -1,6 +1,6 @@
 import unittest
 
-from intake.check_catalog import check_rows, compare, is_official, same_title
+from intake.check_catalog import check_rows, compare, same_title
 
 GOV = "https://congbao.chinhphu.vn/van-ban/"
 
@@ -64,9 +64,12 @@ class Layer1Tests(unittest.TestCase):
         self.assertEqual(check_rows([done], ["LD-01.docx"]), [])
         self.assertIn(("download_status", "chua_xac_minh"), found(check_rows([done], ["LD-011.docx"])))
 
-    def test_official_domains(self):
-        self.assertTrue(is_official("https://hue.gov.vn/a"))
-        self.assertFalse(is_official("https://chinhphu.vn.example.com/a"))
+    def test_number_forms_met_in_the_catalog(self):
+        for number in ("7/VBHN-BNV", "05/2024/TT-BGTVT", "12/2023/TT-BTTTT", "03/VBHN-BNNPTNT"):
+            with self.subTest(number):
+                title = f"Văn bản {number} (01/02/2024)"
+                results = check_rows([row(official_number=number, title=title, source_url=GOV + "a.htm")])
+                self.assertNotIn(("official_number", "lech"), found(results))
 
 
 class Layer2Tests(unittest.TestCase):
@@ -76,6 +79,22 @@ class Layer2Tests(unittest.TestCase):
     def test_private_source_is_never_dung(self):
         private = [dict(url="https://luat.example.vn/a", mien="luat.example.vn", chinh_thong=True)]
         self.assertEqual(found(compare([row()], [lookup(nguon=private)] * 2)), {("official_number", "chua_xac_minh")})
+
+    def test_important_row_needs_an_official_source_in_each_lookup(self):
+        private = lookup(nguon=[dict(url="https://luat.example.vn/a", mien="luat.example.vn", chinh_thong=True)])
+        self.assertEqual(found(compare([row()], [lookup(), private])),
+                         {("official_number", "chua_xac_minh"), ("title", "chua_xac_minh")})
+        self.assertIn(("official_number", "dung"), found(compare([row(priority="P2")], [lookup(), private])))
+
+    def test_redirect_link_counts_only_after_it_is_resolved(self):
+        link = dict(url="https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc", mien="vbpl.vn", chinh_thong=True)
+        results = compare([row()], [lookup(nguon=[link])] * 2)
+        self.assertEqual(found(results), {("official_number", "chua_xac_minh")})
+        self.assertIn("chuyển hướng", results[0]["ly_do"])
+        resolved = lookup(nguon=[link | dict(url_that="https://vbpl.vn/x")])
+        self.assertIn(("official_number", "dung"), found(compare([row()], [resolved] * 2)))
+        elsewhere = lookup(nguon=[link | dict(url_that="https://luat.example.vn/a")])
+        self.assertEqual(found(compare([row()], [elsewhere] * 2)), {("official_number", "chua_xac_minh")})
 
     def test_one_lookup_is_enough_only_for_low_priority(self):
         self.assertIn(("official_number", "chua_xac_minh"), found(compare([row()], [lookup()])))
@@ -112,6 +131,8 @@ class Layer2Tests(unittest.TestCase):
         self.assertIn("giữ thêm bản đang có", newer[0]["ly_do"])
         both = [r, row(id="LD-01b", official_number="40/2026/VBHN-LQ-VPQH", title="VBHN 40/2026/VBHN-LQ-VPQH")]
         self.assertIn(("official_number", "dung"), found(compare(both, [vbhn("40/2026/VBHN-LQ-VPQH", "2026-12-23")] * 2)))
+        outside = vbhn("22/VBHN-VPQH", "2025-02-01", url="https://luat.example.vn/a")
+        cases.append(([vbhn("22/VBHN-VPQH", "2025-02-01"), outside], ("official_number", "chua_xac_minh")))
         for lookups, expected in cases:
             with self.subTest(expected):
                 self.assertEqual(found(compare([r], lookups)), {expected})
