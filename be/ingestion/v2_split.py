@@ -11,8 +11,9 @@ All three keep the same promises: only an article longer than `max_chars` is cut
 from __future__ import annotations
 
 import math
+import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
 from intake.structure import quoted_units
@@ -23,6 +24,7 @@ Embed = Callable[[list[str]], list[list[float]]]
 Span = tuple[int, int]
 _QUOTED = ("dieu", "khoan", "diem")  # units quoted by an amending document, largest first
 _FLOOR = {"A": 250, "B": 400, "C": 250}
+_ENV = {"max_chars": "CHUNK_MAX_CHARS", "min_chars": "CHUNK_MIN_CHARS", "solid_max": "CHUNK_SOLID_MAX_CHARS"}
 _SECTION_RE = re.compile(r"^[ \t]*(?:[IVX]+\s*[.:]\s*\S|(?:Mẫu|MẪU)(?:\s+(?:số|SỐ))?\s*[.:]?\s*\d+[A-Za-z]?\b[^,;]{0,80}$)", re.M)
 
 
@@ -41,6 +43,25 @@ class Options:
             raise ValueError(f"unknown strategy: {self.strategy}")
         if self.strategy == "B" and self.embed is None:
             raise ValueError("strategy B needs embed")
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None, **overrides) -> Options:
+        """Thresholds from the CHUNK_* variables, read at call time; unset or empty keeps the default and `overrides`
+        win. ValueError on a value that is not a positive integer, or on limits that contradict each other."""
+        env = os.environ if env is None else env
+        for key, name in _ENV.items():
+            if key not in overrides and (raw := env.get(name)):  # text that is no integer is rejected below
+                overrides[key] = int(raw) if re.fullmatch(r"\s*-?[0-9]+\s*", raw) else raw
+        opts = cls(**overrides)
+        for key, name in _ENV.items():
+            value = opts.floor if key == "min_chars" else getattr(opts, key)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer, got {value!r}")
+        if opts.floor > opts.max_chars:
+            raise ValueError(f"CHUNK_MIN_CHARS={opts.floor} is larger than CHUNK_MAX_CHARS={opts.max_chars}")
+        if opts.strategy == "C" and opts.solid_max < opts.max_chars:
+            raise ValueError(f"CHUNK_SOLID_MAX_CHARS={opts.solid_max} is smaller than CHUNK_MAX_CHARS={opts.max_chars}")
+        return opts
 
     @property
     def floor(self) -> int:

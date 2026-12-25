@@ -4,7 +4,7 @@ import re
 import unittest
 
 from ingestion.v2_chunker import build_chunks
-from ingestion.v2_split import Options
+from ingestion.v2_split import Options, semantic_groups
 from intake.structure import parse_document
 from tests.test_ingestion_v2 import (DOC_ID, Matrix, article, build, clause, fake_embed, locs,
                                      matrix, point, sen, squash)
@@ -75,6 +75,20 @@ class ClauseTests(Matrix):
         for c in chunks[:-1]:
             self.assertTrue(c["content"].endswith(";"), c["content"][-30:])
         self.assertEqual(squash("".join(c["content"] for c in chunks)), squash(article(1, body)))
+
+    @matrix()
+    def test_point_chunks_name_their_clause_as_parent(self, strategy, size):
+        points = [point(x, size * 4 // 10) for x in "abc"]
+        chunks = build(article(36, "1. Gồm:", *points, clause(2, 300)), strategy, size).chunks
+        parents = {c["parent_chunk_id"] for loc, c in zip(locs(chunks), chunks) if loc.startswith("d36k1p")}
+        self.assertEqual(parents, {f"{DOC_ID}#d36k1"})
+
+    def test_semantic_groups_cut_where_the_meaning_changes(self):
+        parts = [sen(500, word) for word in ("Gỗ", "Gỗ", "Sơn", "Sơn")]
+        text = "".join(parts)
+        units = [(i * 500, (i + 1) * 500) for i in range(4)]
+        opts = Options(strategy="B", embed=lambda xs: [[1, 0] if x.startswith("Gỗ") else [0, 1] for x in xs])
+        self.assertEqual(semantic_groups(text, units, opts), [(0, 1000), (1000, 2000)])
 
     def test_range_locator_stays_valid_when_points_precede_numbered_clauses(self):
         lines = [point("a", 600), point("b", 300), clause(1, 300), clause(2, 600)]
@@ -173,6 +187,23 @@ class TableAndAppendixTests(Matrix):
         for item in items:
             whole_in_one(self, chunks, item)
         self.assert_nothing_lost(text, build(text, strategy, size).chunks)
+
+
+    @matrix()
+    def test_long_appendix_is_cut_at_headings_then_paragraphs_and_rows(self, strategy, size):
+        paragraphs = [sen(size * 4 // 10, f"Đoạn {i}") for i in range(4)]
+        rows = table(max(size, 3100) // 20)
+        text = "\n".join([article(1, "Một."), "Nơi nhận:", "- x", "PHỤ LỤC I", "DANH MỤC MẪU", "I. PHẦN CHỮ",
+                          *paragraphs, "II. PHẦN BẢNG", rows])
+        result = build(text, strategy, size)
+        chunks = [c for c in result.chunks if "#pl01" in c["chunk_id"]]
+        for part in [*paragraphs, *rows.split("\n")[2:]]:
+            whole_in_one(self, chunks, part)
+        self.assertTrue(any(c["content"].startswith("II. PHẦN BẢNG") for c in chunks), locs(chunks))
+        self.assertGreater(sum(c["has_table"] for c in chunks), 1)
+        for c in [c for c in chunks if c["has_table"]][1:]:
+            self.assertTrue(c["content"].startswith("| STT | Nội dung |"), c["chunk_id"])
+        self.assert_nothing_lost(text, result.chunks)
 
 
 class BoundaryTests(Matrix):
