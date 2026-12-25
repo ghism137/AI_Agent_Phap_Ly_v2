@@ -3,23 +3,39 @@
 > Phần đầu (tới hết "Số liệu kỹ thuật") đọc trong một màn hình là đủ biết tình hình. Chi tiết: theo link ở "Đi sâu".
 > Ghi đè cuối mỗi phiên bằng skill `handoff`; khối số liệu do `python .Agent/scripts/status.py --write` sinh, không sửa tay.
 
-**Cập nhật:** 2026-12-25 · **Handoff mới nhất:** [2026-12-25-01-parser-chunk-trial](docs/handoffs/2026-12-25-01-parser-chunk-trial.md)
+**Cập nhật:** 2026-12-25 · **Handoff mới nhất:** [2026-12-25-02-embedding-compare](docs/handoffs/2026-12-25-02-embedding-compare.md)
+
+> Trên nhánh này chỉ khối `parser` và các dòng của phiên `parser` là mới nhất. Phần của phiên khác xem ở nhánh `ide/chore-state-phien` (khi
+> nhánh đó vào `main` thì xem ở `main`).
 
 ## Tóm tắt
 
 - **Pha:** viết bộ xử lý văn bản của spec 002 trên nhánh `ide/fix-spec-parser-ld`; spec 001, 002 còn Draft, chưa văn bản nào qua đủ B1–B5 (#1).
 - **Vừa xong:** bộ đọc docx, PDF, tách cấu trúc và chia chunk chạy đúng trên 8 văn bản lao động; chọn chia theo cấu trúc, ngưỡng 2000 (FR-006).
-- **Tiếp theo:** duyệt bộ câu hỏi thử và dàn ý hai văn bản, quyết mở PR, làm nốt T012, T033; kiểm chéo CH, án lệ, bản án, giải đáp còn 156 dòng, chờ hạn mức Gemini 28/12.
+- **Tiếp theo:** đổi `Status` spec 001, 002, quyết mở PR, làm nốt T012, T033; kiểm chéo CH, án lệ, bản án, giải đáp còn 156 dòng, chờ hạn mức Gemini 28/12.
 - **Rủi ro chính:** 23 trong 41 file lao động là scan, phải OCR (#22); cách chia chunk mới đo trên 9 văn bản, 51 câu; một số `status` phải đổi theo ngày từ 05/01/2027 mà chưa có gì tự nhắc (#8).
+
+<!-- phien:parser:begin -->
+### Phiên `parser`
+
+**Cập nhật:** 2026-12-25 · **Nhánh:** `ide/fix-spec-parser-ld`, chưa mở PR · **Handoff:** [2026-12-25-02](docs/handoffs/2026-12-25-02-embedding-compare.md)
+
+- **Đang dở:** T012, T033, T058, T059; đo SC-007 chờ có cả kho.
+- **Tiếp theo:** làm nốt T012, T033, rồi #96. Chờ chủ dự án đổi `Status` spec 001, 002 và quyết mở PR.
+
+Nhật ký:
+- 25/12: so BGE-M3 với Vietnamese_Embedding: model sau tìm tốt hơn ở câu đủ ý, câu ngắn chưa kết luận được; chưa đổi model, so lại khi đo SC-007.
+- 25/12: thử 16 câu hỏi ngắn: cách C không hơn A, B về tìm kiếm; giữ C vì ranh giới sạch và chunk ngắn hơn. Mở #95, #96.
+- 25/12: chọn chia chunk theo cấu trúc (cách C), ngưỡng 2000; sửa FR-006. Đo trên 51 câu hỏi.
+- 25/12: bộ đọc docx, PDF, tách cấu trúc và chia chunk chạy được trên 8 văn bản lao động; 293 test qua, bỏ qua 2.
+<!-- phien:parser:end -->
 
 ## Cần chủ dự án quyết
 
 | Issue | Câu hỏi |
 |---|---|
 | Nhánh `ide/fix-spec-parser-ld` | Mở PR vào `main` không? |
-| — | Duyệt dàn ý LD-06, LD-24b và câu hỏi Q37 đến Q52 (`Data/xu_ly/thu_nghiem/dot2/`) |
-| — | Cho tạo 2 issue mới (handoff 2026-12-25-01 mục 4)? |
-| Spec 001, 002 | Đọc và duyệt (bản mới nhất ở nhánh `ide/fix-spec-parser-ld`); có thêm luật "spec chưa Approved thì agent không viết code" không? |
+| Spec 001, 002 | Đã nói duyệt ngày 25/12, còn đổi dòng `Status` (chỉ chủ dự án làm); có thêm luật "spec chưa Approved thì agent không viết code" không? |
 | #16, #19, #20, #23 | Đã quyết 20/12: cho phép chép vào spec 007, 004, 005, 010 rồi đóng issue? |
 | #18 | Router lĩnh vực: lọc cứng hay lọc mềm? |
 | #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha thế nào? |
@@ -32,9 +48,9 @@
 | — | Vai trò thành viên (`docs/plan.md` mục 10, `Data/danh_muc/members.csv`, trường `Owner` trên Project #5) |
 
 <!-- status:begin -->
-## Số liệu kỹ thuật (tự sinh 2026-12-25 07:34, `python .Agent/scripts/status.py --write`)
+## Số liệu kỹ thuật (tự sinh 2026-12-25 12:03, `python .Agent/scripts/status.py --write`)
 
-**Sức khỏe:** CI main xanh · 39 issue mở · P0 mở 14 · chờ quyết 14 · quá hạn 0 · 0 PR mở · 5 worktree trên máy này
+**Sức khỏe:** CI main xanh · 34 issue mở · P0 mở 9 · chờ quyết 15 · quá hạn 0 · 0 PR mở · 7 worktree trên máy này
 
 ### Mục đang mở
 
@@ -42,9 +58,11 @@
 |---|---|---|---|---|---|---|---|
 | `ide/chore-handoff-1224` | chore-handoff-1224 | — | 0/0 | +0 / −8 | — | — | — |
 | `ide/chore-kiem-danh-muc` | chore-kiem-danh-muc | — | 0/0 | +0 / −9 | — | — | — |
+| `ide/chore-state-phien` | chore-state-phien | — | 0/0 | +0 / −0 | — | — | — |
 | `ide/chore-tra-so-hieu` | chore-tra-so-hieu | — | 0/0 | +0 / −11 | — | — | — |
 | `ide/fix-hieu-luc-sap-toi` | fix-hieu-luc-sap-toi | — | 0/0 | +0 / −8 | — | — | — |
-| `ide/fix-spec-parser-ld` | fix-spec-parser-ld | — | 1/60 | +33 / −0 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md) |
+| `ide/fix-nguon-kiem-cheo` | fix-nguon-kiem-cheo | — | 0/0 | +0 / −0 | — | — | — |
+| `ide/fix-spec-parser-ld` | fix-spec-parser-ld | — | 1/60 | +37 / −0 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md) |
 
 ### Agent đang giữ việc
 
@@ -71,7 +89,7 @@ Không có.
 
 | Muốn biết | Đọc |
 |---|---|
-| Đã làm gì, vì sao, theo thứ tự | Handoff: [12-25-01](docs/handoffs/2026-12-25-01-parser-chunk-trial.md) · [12-24-02](docs/handoffs/2026-12-24-02-status-rules-crawl-prep.md) · [12-24-01](docs/handoffs/2026-12-24-01-ld-source-links.md) · [12-23-01](docs/handoffs/2026-12-23-01-official-sources-owner-merge.md) · [12-22-03](docs/handoffs/2026-12-22-03-catalog-crawl-handoff.md) · [12-22-02](docs/handoffs/2026-12-22-02-t045-catalog-review.md) · [12-22-01](docs/handoffs/2026-12-22-01-repo-guard-history.md) · [12-21-02](docs/handoffs/2026-12-21-02-agy-dispatch-data-audit.md) · [12-21-01](docs/handoffs/2026-12-21-01-manual-intake.md) · [06](docs/handoffs/2026-12-20-06-worktree-jobs.md) · [05](docs/handoffs/2026-12-20-05-system-decisions.md) · [04](docs/handoffs/2026-12-20-04-migrate-issues.md) · [03](docs/handoffs/2026-12-20-03-github-issues.md) · [02](docs/handoffs/2026-12-20-02-fresh-identity-data-audit.md) · [toàn bộ chuỗi](docs/handoffs/) |
+| Đã làm gì, vì sao, theo thứ tự | Handoff: [12-25-02](docs/handoffs/2026-12-25-02-embedding-compare.md) · [12-25-01](docs/handoffs/2026-12-25-01-parser-chunk-trial.md) · [12-24-02](docs/handoffs/2026-12-24-02-status-rules-crawl-prep.md) · [12-24-01](docs/handoffs/2026-12-24-01-ld-source-links.md) · [12-23-01](docs/handoffs/2026-12-23-01-official-sources-owner-merge.md) · [12-22-03](docs/handoffs/2026-12-22-03-catalog-crawl-handoff.md) · [12-22-02](docs/handoffs/2026-12-22-02-t045-catalog-review.md) · [12-22-01](docs/handoffs/2026-12-22-01-repo-guard-history.md) · [12-21-02](docs/handoffs/2026-12-21-02-agy-dispatch-data-audit.md) · [12-21-01](docs/handoffs/2026-12-21-01-manual-intake.md) · [06](docs/handoffs/2026-12-20-06-worktree-jobs.md) · [05](docs/handoffs/2026-12-20-05-system-decisions.md) · [04](docs/handoffs/2026-12-20-04-migrate-issues.md) · [03](docs/handoffs/2026-12-20-03-github-issues.md) · [02](docs/handoffs/2026-12-20-02-fresh-identity-data-audit.md) · [toàn bộ chuỗi](docs/handoffs/) |
 | Vấn đề, nợ kỹ thuật | [GitHub Issues](https://github.com/ghism137/tro-ly-luat-dan-su/issues), board [Project #5](https://github.com/users/ghism137/projects/5); mã ISS cũ: [docs/issues.md](docs/issues.md) |
 | Hướng đi, ngân sách, lộ trình | [docs/plan.md](docs/plan.md) |
 | Chuẩn dữ liệu, quy trình nhập | [spec 001](specs/001-data-contract/spec.md) + [contracts](specs/001-data-contract/contracts/) · [spec 002](specs/002-ingestion-v2/spec.md) · danh mục tải: `Data/danh_muc/catalog.csv` + nhật ký `Data/danh_muc/LOG.md` (ngoài repo; bản chia sẻ trên Drive dùng chung) · giao việc Antigravity: [dispatch-plan](specs/002-ingestion-v2/notes/dispatch-plan.md) |
