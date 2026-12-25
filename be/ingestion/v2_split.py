@@ -200,13 +200,16 @@ def _rule_and_examples(text: str, a: int, b: int, points: list[int], limit: int)
     for x in sorted(examples | set(points)):
         if x in examples or marks[-1] in examples:
             marks.append(x)
+    # A point that goes on in an example is split: its start is no part of the points before it.
+    marks = sorted({*marks, *(m for s, e in zip(marks, marks[1:]) if e in examples and not formulas(text, s, e, points)
+                              and (m := max((p for p in points if s < p < e), default=None)))})
     spans = list(zip(marks, [*marks[1:], b]))
     out: list[Span] = []
     i = 0
     while i < len(spans):
         s, e = spans[i]
         alone = (s not in examples and i + 1 < len(spans) and spans[i + 1][0] in examples
-                 and len(examples) == 1)
+                 and (i + 2 == len(spans) or spans[i + 2][0] not in examples))
         if alone and length(text, s, spans[i + 1][1]) <= limit:
             out.append((s, spans[i + 1][1]))
             i += 2
@@ -256,7 +259,9 @@ def _join_leads(text: str, article: dict, pieces: list[Piece], opts: Options) ->
         if start is not None:
             p, start = _with_lead(text, start, p, opts), None
         raw = bare(text[p.start:p.end])
-        title = p.start == article["char_start"] and "\n" not in raw
+        # A first line is a title only if the article has one, or it is the bare number; else it is content.
+        title = (p.start == article["char_start"] and "\n" not in raw
+                 and bool(article.get("title") or len(raw) <= len(article["label"]) + 1))
         lead = raw.endswith(":") and p.end - p.start < opts.floor and not any(p.start <= a and b <= p.end for a, b in units)
         if (title or lead) and i + 1 < len(pieces):
             start = p.start

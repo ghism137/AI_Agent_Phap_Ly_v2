@@ -111,10 +111,33 @@ class LeadTests(Cut):
         self.assertLessEqual(max(len(c["content"]) for c in result.chunks), 2000)
         self.assertEqual(self.codes(result, "chunk_below_min"), locs(result.chunks)[:1])
 
-    def test_two_examples_apart_by_a_point_are_pieces_of_their_own(self):
-        result = cut(TITLE, "1. Gồm:", "a) " + sen(600), example(500), "b) " + sen(600), example(500, 2), "2. " + sen(900))
+    def test_each_point_goes_with_its_only_example(self):
+        first, second = "a) " + one(700), "b) " + one(700)
+        result = cut(TITLE, "1. Gồm:", first, example(600), second, example(600, 2))
+        self.assertEqual(locs(result.chunks), ["d1k1pa", "d1k1pb"])
+        self.whole(result, first + "\n" + example(600))
+        self.whole(result, second + "\n" + example(600, 2))
+
+    def test_two_examples_in_a_row_are_pieces_of_their_own(self):
+        result = cut(TITLE, "1. " + one(1000), example(600), example(600, 2), "2. " + one(300))
         starts = [c["content"][:7] for c in result.chunks if "Ví dụ" in c["content"]]
         self.assertEqual(starts, ["Ví dụ 1", "Ví dụ 2"])
+
+
+class UntitledArticleTests(Cut):
+    def test_first_paragraph_of_an_untitled_article_is_no_title(self):
+        result = cut("Điều 1. " + one(1500), one(1500, "Sau"))
+        self.assertEqual(len(result.chunks), 2)
+        self.assertLessEqual(max(len(c["content"]) for c in result.chunks), 2000)
+
+    def test_long_lead_of_an_untitled_article_is_a_piece_of_its_own(self):
+        result = cut("Điều 1. " + one(900)[:-1] + ":", clause(1, 1200), clause(2, 1200))
+        self.assertEqual(locs(result.chunks), ["d1~1", "d1k1", "d1k2"])
+
+    def test_long_title_or_bare_number_still_goes_with_what_follows(self):
+        for head, body in (("Điều 1. " + "Tên rất dài " * 25, one(1980)), ("Điều 1.", example(1996))):
+            with self.subTest(head[:12]):
+                self.assertEqual(locs(cut(head.strip(), body).chunks), ["d1"])
 
 
 class PointTests(Cut):
@@ -124,6 +147,10 @@ class PointTests(Cut):
                 result = cut(TITLE, "1. Gồm:", "a) " + one(100), "b) " + first, "2. " + sen(100))
                 self.assertFalse([c for c in result.chunks if "a) " in c["content"] and "b) " in c["content"]])
                 self.assertTrue(result.chunks[0]["content"].startswith(TITLE + "\n1. Gồm:\na) "))
+
+    def test_point_that_goes_on_in_an_example_is_not_joined_to_the_point_before(self):
+        result = cut(TITLE, "1. Gồm:", "a) " + one(1500), "b) " + one(300), example(600), "2. " + sen(100))
+        self.assertEqual(locs(result.chunks), ["d1k1pa", "d1k1pb", "d1k2"])
 
     def test_small_whole_point_still_joins_a_whole_neighbour(self):
         points = ["a) " + one(1700), "b) " + one(100), "c) " + one(1900)]
