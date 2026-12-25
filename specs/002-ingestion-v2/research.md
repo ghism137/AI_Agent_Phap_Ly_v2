@@ -132,31 +132,41 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Hiệu lực riêng trong chính văn bản** (FR-031, chủ dự án chốt 2026-12-25): trước khi áp quan hệ, chunk thuộc một vị trí trong
   `effective_exceptions` (hoặc vị trí con) lấy `valid_from` của mục đó, thay cho ngày chung, dù sớm hơn hay muộn hơn. Vị trí cụ thể
   hơn thắng (`d5k3` thắng `d5`). `status` của văn bản (R19) vẫn xét theo ngày chung.
-- **Quyết định**: chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt nhắm vào đúng `locator` (và
-  các locator con):
-  - `repeals`, `replaces` nhắm vào chunk của văn bản đích: `valid_to = effective_from − 1 ngày`.
-  - `amends`, `supplements` nhắm vào chunk của văn bản gốc: `valid_to = effective_from − 1 ngày`; chunk cùng locator
-    trong VBHN hợp nhất quan hệ đó: `valid_from = effective_from`.
-  - Nhiều quan hệ cùng locator: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
+- **Quyết định** (sửa 2026-12-25, chủ dự án chốt): chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt:
+  - **Đơn vị áp** là Khoản chứa `target_locator`; quan hệ nhắm vào cả Điều, hoặc Điều không có Khoản, thì là cả Điều; `target_locator` rỗng
+    thì là cả văn bản. Khoản đó là ranh giới bắt buộc (data-model §6), không nằm chung chunk với Khoản không bị sửa. Quan hệ nhắm vào một
+    điểm thì cả Khoản nhận ngày, không cắt Khoản ra theo điểm; Khoản dài bị chia thì mọi mảnh nhận cùng ngày.
+  - **VBHN đã gộp quan hệ** (`consolidates` là văn bản đích, `consolidated_through` có văn bản nguồn): `valid_from = effective_from`.
+  - **Văn bản đích, và VBHN chưa gộp quan hệ**:
+    - kho có VBHN đã gộp: `valid_to = effective_from − 1 ngày`, vì chữ mới đã có đủ trong VBHN đó;
+    - kho chưa có, quan hệ `repeals`, `replaces`, `amends` nhắm trọn Khoản, Điều hoặc văn bản: `valid_to = effective_from − 1 ngày`;
+    - kho chưa có, quan hệ `supplements`, hoặc quan hệ chỉ nhắm vào một điểm: không đặt `valid_to`, vì phần còn lại của Khoản vẫn áp dụng.
+      Truy xuất trả kèm chunk của quy định sửa đổi (FR-004). Khi nhập VBHN đã gộp thì tính lại theo dòng đầu.
+  - Vị trí được bổ sung mới (ví dụ Khoản 2a) không có trong văn bản đích: không đổi chunk nào của văn bản đích.
+  - Nhiều quan hệ cùng Khoản: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
     thì chặn văn bản và báo.
-  - Ghi `amended_by_ref` = các `relation_id` đã áp.
+  - Ghi `amended_by_ref` = các `relation_id` đã áp, kể cả khi không đặt `valid_to`.
+- **Căn cứ sửa**: quy tắc cũ chỉ áp cho chunk trùng `target_locator` hoặc là con của nó. Đo trên VBHN LD-24b (154 chunk): 48 chunk có phần sửa đổi
+  áp dụng từ 2027-03-01, quy tắc cũ bỏ sót 35 vì chunk gồm nhiều Khoản hoặc chỉ một điểm bị sửa; các chunk đó sẽ bị trả như đang áp dụng. Đứng riêng từng
+  Khoản bị sửa: 202 chunk, số chunk dưới 250 ký tự từ 1 lên 36. Ảnh hưởng tới truy xuất chưa đo.
 - **Lý do**: spec 002 edge case 1; constitution III. Văn bản gốc giữ nguyên văn (constitution IV), chỉ đổi khoảng hiệu lực.
 
 ## R13. Lọc `as_of` trong Qdrant
 
 - **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
   `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
-  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ UPCOMING_UNTIL]`, lấy tối đa
-  `UPCOMING_K` chunk, nhãn `sap_hieu_luc`. Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
+  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ ngày hỏi + UPCOMING_MONTHS tháng]`
+  (mặc định 12), lấy tối đa `UPCOMING_K` chunk, nhãn `sap_hieu_luc`; chỉ chạy khi `as_of` không trước ngày hỏi (chủ dự án chốt 2026-12-25, #93). Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
   Nhãn tính lúc truy xuất theo `as_of`, không lưu trong kho. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
   sẵn có (`legal_chunks_v2`).
-- **Đã xét**: lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
+- **Đã xét**: mốc cố định 2027-12-31 cho nhóm sắp hiệu lực (hỏi về năm 2020 thì mọi luật từ 2021 đều thành "sắp áp dụng", hỏi sau 2027 thì nhóm
+  luôn rỗng); lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
   null (giá trị giả trong kho, trái constitution V).
 
 ## R14. VBHN và văn bản gốc không cùng chiếm top-k
 
 - **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12).
+  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12). Chọn theo `valid_from` cấp chunk, không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93).
 - **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
 - **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
@@ -219,6 +229,8 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - Trang nguồn đã lưu trái với quan hệ đã kiểm: không kết luận, cờ `status_conflict` mức `block`.
 - VBHN: quan hệ sửa đổi đã gộp (`consolidated_through`) không làm VBHN hết hiệu lực một phần; chỉ xét văn bản sửa đổi sau đó.
+- VBHN: `valid_from` là ngày của văn bản gốc ghi ở phần mở đầu (spec 001 FR-031), nên VBHN đã gộp phần sửa đổi chưa có hiệu lực không vì thế mà thành
+  `chua_co_hieu_luc`; chỉ các Khoản bị sửa mang ngày muộn hơn (R12).
 - **`provenance.status`**: `method = file_text`, câu trích và `evidence_file` là văn bản chứa điều khoản, có thể là văn bản khác với văn
   bản đang xét.
 - **Lý do**: danh mục ghi tay từ kết quả tìm kiếm nên dễ cũ; điều khoản thi hành là căn cứ gốc và kiểm được bằng máy. Constitution II:

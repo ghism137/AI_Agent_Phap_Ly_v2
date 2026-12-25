@@ -101,6 +101,7 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
 | `status_conflict` | Bộ đọc kết luận `status` khác danh mục (FR-027): lấy kết luận của bộ đọc, ghi cả hai giá trị và câu trích. Căn cứ của bộ đọc trái nhau: không kết luận, giữ danh mục | warn; căn cứ trái nhau: block |
 | `status_unconfirmed` | `status` lấy từ danh mục, bộ đọc không kết luận được, giá trị khác `chua_xac_dinh`; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
 | `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | warn |
+| `amendment_without_relation` | VBHN có chú thích ghi một vị trí hoặc cụm từ "được sửa đổi", "được bổ sung", "được thay thế", "được bãi bỏ", "được bỏ" mà chưa có quan hệ nhắm vào vị trí đó (`target_doc_id` là `consolidates` của VBHN; vị trí là đơn vị nhỏ nhất chứa dấu `[^n]`, hoặc đơn vị cha của nó). Chú thích chỉ chép lại căn cứ hoặc điều khoản thi hành thì không tính (FR-016) | block |
 | `unknown_target` | Quan hệ nhắm vào `doc_id` không có trong danh mục | warn |
 | `duplicate_document` | Có nhiều file cho cùng một `doc_id` mà máy không tự chọn chắc chắn, hoặc văn bản đã duyệt (§12) | warn |
 | `signer_missing` | Không đọc được người ký (spec 001 FR-030) | warn |
@@ -162,7 +163,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
   của mảnh như của đơn vị nguyên. Khi ingest lại một văn bản, xóa mọi chunk cũ của `doc_id` trước khi ghi, để không sót
   mảnh của lần chia trước.
 - Vị trí trong `effective_exceptions` là **ranh giới bắt buộc** (FR-031), kể cả khi Điều ngắn hơn `CHUNK_MAX_CHARS`: Điều 5 có 4 Khoản,
-  riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`.
+  riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`. Khoản bị quan hệ đã duyệt nhắm tới (cả Khoản hoặc một điểm của nó)
+  cũng là ranh giới bắt buộc, trong văn bản đích và trong VBHN (research R12).
 - Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` trỏ về Điều.
 - Đổi một ngưỡng hoặc `parser_version` thì chia lại cả văn bản. Ranh giới và các ngưỡng lưu trong IngestReport để so giữa các lần chạy.
 - **Theo ngữ nghĩa** (chỉ dùng cho Nhận định của án lệ, §10; research R17): embed từng đoạn (BGE-M3), tính độ giống nghĩa giữa hai đoạn kề
@@ -194,7 +196,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
 `contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`,
-`provision_roles`, `appendix_title`, `cross_refs`.
+`provision_roles`, `appendix_title`, `cross_refs`, `amended_by_ref` (để câu trả lời nêu được văn bản sửa đổi, tra `relations.jsonl` theo `relation_id`).
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 
 ## 8. ContractRequirement
@@ -271,7 +273,7 @@ không dùng được ghi trong `intake.json` (`received[].role = ignored`, kèm
 | Cùng một file | Cùng `file_sha256` | Giữ file nhận trước; file sau ghi `duplicate_of`, không xử lý (R9) |
 | Cùng văn bản, khác file | Cùng `doc_id` (cùng số hiệu) | Văn bản đã `da_duyet`: giữ bản đã duyệt, file mới vào hàng đợi mã `duplicate_document` (`warn`), người duyệt quyết có thay không. Chưa duyệt: chọn theo dạng file (FR-025): docx `chu` → pdf `chu` → `lan_lon` → `scan`, `scan_co_chu`; `loi_font`, `hong` không được chọn. Ngang nhau thì dùng file đầu theo tên và gắn `duplicate_document` |
 | Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Khi truy xuất: lọc theo hiệu lực tại `as_of` trước, còn cả hai ở cùng `locator` thì lấy VBHN (R14) |
-| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả. Trong từng nhóm `dang_hieu_luc`, `sap_hieu_luc` (FR-004), ở cùng `locator` lấy VBHN có `issued_date` mới nhất. VBHN mới gộp phần sửa đổi chưa có hiệu lực thì chỉ các chunk bị sửa mang nhãn `sap_hieu_luc` (R12); chữ đang áp dụng lấy từ VBHN trước |
+| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả. Trong từng nhóm `dang_hieu_luc`, `sap_hieu_luc` (FR-004), ở cùng `locator` lấy VBHN có `issued_date` mới nhất. VBHN mới gộp phần sửa đổi chưa có hiệu lực thì chỉ các Khoản bị sửa mang nhãn `sap_hieu_luc` (R12); chữ đang áp dụng lấy từ VBHN trước hoặc văn bản gốc. Không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93) |
 | Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn). Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
 
 File nộp vào mã của văn bản khác (VBHN đặt tên bằng mã của văn bản gốc) có số hiệu lệch danh mục: B4 gắn `catalog_mismatch`,

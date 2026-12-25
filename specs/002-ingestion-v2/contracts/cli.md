@@ -29,4 +29,4 @@ cho mục `block`, `report_sha256` không khớp `report.json` hiện tại, ki�
 ## Truy xuất
 
 `Retriever.search(..., as_of: date | None)`: khi `AS_OF_FILTER=1` và `as_of` có giá trị, thêm bộ lọc hiệu lực
-(research R13) và trả thêm nhóm `sap_hieu_luc` đến `UPCOMING_UNTIL`; mỗi kết quả có `hieu_luc`, `valid_from`. `as_of = None` khi bật công tắc nghĩa là hôm nay. CLI `python -m retrieval.retriever --as-of YYYY-MM-DD`.
+(research R13) và, khi `as_of` không trước ngày hỏi, trả thêm nhóm `sap_hieu_luc` trong `UPCOMING_MONTHS` tháng kể từ ngày hỏi (mặc định 12); mỗi kết quả có `hieu_luc`, `valid_from`. `as_of = None` khi bật công tắc nghĩa là hôm nay. CLI `python -m retrieval.retriever --as-of YYYY-MM-DD`.
