@@ -83,7 +83,6 @@ Nhật ký:
 | Phiên | Issue | Câu hỏi |
 |---|---|---|
 | `crawl` | — | Quyết 42 mục trong `Data/xu_ly/danh_sach_xung_dot.html` |
-| `crawl` | — | Xem lại `status` của LD-30b, LD-73b (đang ghi `con_hieu_luc` theo văn bản gốc) |
 | `crawl` | #10, T044 | Kiểm mẫu rồi cho phép chép 167 file `dung` sang `nhap/quy_pham/` |
 | `parser` | — | Mở PR cho nhánh `ide/fix-spec-parser-ld` không? |
 | `parser` | — | Duyệt dàn ý LD-06, LD-24b và câu hỏi Q37 đến Q52 (`Data/xu_ly/thu_nghiem/dot2/`) |
