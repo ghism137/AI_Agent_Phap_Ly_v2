@@ -2,11 +2,32 @@
 
 from __future__ import annotations
 
-from ..ids import appendix_locator
-from .common import TABLE_ROW_RE, Line, Parsed, is_upper, marks_in, strip_marks
+import re
+from collections.abc import Collection
+
+from ..ids import appendix_locator, doc_id_from_number
+from .common import MARK, TABLE_ROW_RE, Line, Parsed, is_upper, marks_in, strip_marks
 from .tail import APPENDIX_RE, appendix_start
 
 _TITLE_LINES = 6
+_NUMBER = r"\d+\s*/\s*[\w/-]*[^\W\d_][\w/-]*"
+_DATE = r"ngày\s+\d{0,2}\s*tháng\s+\d{0,2}\s*năm\s+\d{4}"
+_ATTACHED = re.compile(
+    rf"\(\s*(?:Ban hành\s+)?kèm theo\b(?:số\s*:|\.(?!\s)|[^()|.;:]){{1,300}}\)|"
+    rf"(?:Ban hành\s+)?kèm theo\s[^\d\n|]{{1,40}}số\s*:?\s*{_NUMBER}(?:\s+{_DATE})?(?:\s+của\s[^\n|.;:\d]*)?", re.I)
+_LETTERHEAD = re.compile(
+    rf"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM|Độc lập\s*-\s*Tự do\s*-\s*Hạnh phúc|(?:Luật\s+)?số\s*:\s*(?:{_NUMBER}|/[\w/-]+)|"
+    rf"(?:(?:Hà Nội|(?:TP\.|Thành phố)\s*Hồ Chí Minh)\s*,\s*)?{_DATE}", re.I)
+_ISSUERS = frozenset(name.strip() for name in """
+    QUỐC HỘI; ỦY BAN THƯỜNG VỤ QUỐC HỘI; VĂN PHÒNG QUỐC HỘI; CHÍNH PHỦ; THỦ TƯỚNG CHÍNH PHỦ; VĂN PHÒNG CHÍNH PHỦ;
+    THANH TRA CHÍNH PHỦ; TÒA ÁN NHÂN DÂN TỐI CAO; HỘI ĐỒNG THẨM PHÁN; HỘI ĐỒNG THẨM PHÁN TÒA ÁN NHÂN DÂN TỐI CAO;
+    VIỆN KIỂM SÁT NHÂN DÂN TỐI CAO; NGÂN HÀNG NHÀ NƯỚC VIỆT NAM; BẢO HIỂM XÃ HỘI VIỆT NAM; TỔNG LIÊN ĐOÀN LAO ĐỘNG VIỆT NAM;
+    BỘ LAO ĐỘNG - THƯƠNG BINH VÀ XÃ HỘI; BỘ NỘI VỤ; BỘ TƯ PHÁP; BỘ TÀI CHÍNH; BỘ CÔNG AN; BỘ QUỐC PHÒNG; BỘ Y TẾ;
+    BỘ XÂY DỰNG; BỘ CÔNG THƯƠNG; BỘ NGOẠI GIAO; BỘ GIÁO DỤC VÀ ĐÀO TẠO; BỘ KHOA HỌC VÀ CÔNG NGHỆ; BỘ GIAO THÔNG VẬN TẢI;
+    BỘ NÔNG NGHIỆP VÀ MÔI TRƯỜNG; BỘ NÔNG NGHIỆP VÀ PHÁT TRIỂN NÔNG THÔN; BỘ TÀI NGUYÊN VÀ MÔI TRƯỜNG;
+    BỘ KẾ HOẠCH VÀ ĐẦU TƯ; BỘ THÔNG TIN VÀ TRUYỀN THÔNG; BỘ VĂN HÓA, THỂ THAO VÀ DU LỊCH; BỘ DÂN TỘC VÀ TÔN GIÁO
+""".replace("\n", " ").split(";"))
+_SPELLING = (("–", "-"), ("—", "-"), ("|", "\n"), ("OÀ", "ÒA"), ("Oà", "Òa"), ("oà", "òa"), ("OÁ", "ÓA"), ("oá", "óa"), ("UỶ", "ỦY"), ("uỷ", "ủy"))
 
 
 def parse_appendices(text: str, lines: list[Line], shown: list[bool], after_tail: bool, out: Parsed) -> None:
@@ -54,3 +75,29 @@ def _title(lines: list[Line], title: str) -> str:
             break
         parts.append(line.text)
     return strip_marks(" ".join(parts))
+
+
+def check_preface(text: str, parsed: Parsed, parents: Collection[str]) -> None:
+    """What stands before the heading of an appendix file (FR-034): only a letterhead and the "kèm theo" line may."""
+    before = next((n for n in parsed.nodes if n["level"] == "mo-dau"), None)
+    if not before or not any(n["level"] == "phu-luc" for n in parsed.nodes):
+        return
+    raw = re.sub(MARK, "", text[before["char_start"]:before["char_end"]])
+    for old, new in _SPELLING:
+        raw = raw.replace(old, new)
+    attached = [m[0] for m in _ATTACHED.finditer(raw)]
+    rest = _LETTERHEAD.sub("\n", _ATTACHED.sub("\n", raw))
+    lines = [" ".join(line.split()).strip(" -_*.:").upper() for line in rest.split("\n")]
+    strange = [line for line in lines if re.search(r"[^\W_]", line) and line not in _ISSUERS]
+    if strange:
+        parsed.errors.append({"code": "appendix_preface", "detail": f"{len(strange)} dòng chữ lạ trước tên phụ lục"})
+    else:
+        parsed.issues.append({"code": "appendix_preface", "detail": "phần đầu trang trước tên phụ lục không thành chunk"})
+    for number in [m[0] for line in attached if (m := re.search(_NUMBER, line))]:
+        number = "".join(number.split())
+        try:
+            named = doc_id_from_number(number)
+        except ValueError:
+            named = None
+        if named not in parents:
+            parsed.errors.append({"code": "appendix_parent_mismatch", "detail": f"dòng kèm theo ghi số {number}, khác văn bản mẹ"})

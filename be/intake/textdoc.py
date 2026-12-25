@@ -17,6 +17,8 @@ class TextDoc:
     """Text of one document plus what was taken out of it and what a reviewer should look at.
 
     `footnotes`: `{"marker": "[^1]", "text": ...}`; the same marker stands in `text` where the note was referenced.
+    `images`: for each picture, chart or diagram that could not be read, the offset in `text` of the last character
+    before it, or of the first character when nothing is before it (docx only, FR-033).
     `removed_lines`: `{"page": 1, "text": ..., "reason": "dau_trang" | "chan_trang" | "so_trang"}` (PDF only).
     """
 
@@ -24,6 +26,7 @@ class TextDoc:
     footnotes: list[dict[str, str]] = field(default_factory=list)
     removed_lines: list[dict] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    images: list[int] = field(default_factory=list)
 
 
 def normalize_text(text: str) -> str:

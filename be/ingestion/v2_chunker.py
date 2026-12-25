@@ -21,6 +21,7 @@ import re
 import sys
 import tempfile
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,10 +49,12 @@ def chunk_text(text: str, *, doc_id: str, max_chars: int = 2000, min_chars: int 
 
 
 def chunk_document(text: str, *, meta: dict, opts: Options, genre: str = "standard",
-                   explanation: str | None = None, footnotes: list[dict] | None = None) -> ChunkResult:
-    """`meta`: doc_id, valid_from, valid_to, groups, domain, text_source, effective_exceptions. `footnotes`:
-    `TextDoc.footnotes`. A document with blocking parse errors gives no chunk (FR-008)."""
-    parsed = parse_document(text, genre, explanation)
+                   footnotes: list[dict] | None = None, images: list[int] | None = None,
+                   appendix_of: Collection[str] | None = None) -> ChunkResult:
+    """`meta`: doc_id, valid_from, valid_to, groups, domain, text_source, effective_exceptions, accepted_issues.
+    `footnotes`, `images`: as in `TextDoc`. `appendix_of`: see `parse_document`. A document with blocking parse errors
+    that no person explained gives no chunk (FR-008)."""
+    parsed = parse_document(text, genre, images=images or (), appendix_of=appendix_of, accepted=meta.get("accepted_issues") or ())
     if parsed.errors:
         return ChunkResult([], [{"code": "blocked", "detail": e["detail"], "cause": e["code"]} for e in parsed.errors])
     forced = frozenset(loc for e in meta.get("effective_exceptions") or [] for loc in e["locators"])

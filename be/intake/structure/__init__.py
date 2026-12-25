@@ -8,9 +8,11 @@ Pure functions: same text, same result. Offsets refer to the text passed in.
 
 from __future__ import annotations
 
+from collections.abc import Collection, Iterable
+
 from .amending import quote_spans, quoted_units
-from .appendix import parse_appendices
-from .checks import duplicate_locators, flatten, overlaps, uncovered
+from .appendix import check_preface, parse_appendices
+from .checks import accept, add_images, duplicate_locators, flatten, overlaps, uncovered
 from .common import ARTICLE_RE, Parsed, heading, rtrim, split_lines
 from .standard import parse_body
 from .tail import appendix_start, find_tail, table_reason, tail_reason
@@ -27,8 +29,10 @@ def parse_text(text: str, genre: str = "standard") -> list[dict]:
     return parse_document(text, genre).nodes
 
 
-def parse_document(text: str, genre: str = "standard", explanation: str | None = None) -> Parsed:
-    """`explanation` is written by a person (catalog `notes` or review.json); it turns numbering errors into issues."""
+def parse_document(text: str, genre: str = "standard", *, images: Iterable[int] = (),
+                   appendix_of: Collection[str] | None = None, accepted: Iterable[dict] = ()) -> Parsed:
+    """`images`: `TextDoc.images`. `appendix_of`: given for an appendix file (FR-034), the `doc_id` its heading may name:
+    the parent document and the text it consolidates. `accepted`: `accepted_issues` of the meta, written by a person."""
     if genre not in GENRES:
         raise ValueError(f"unknown genre: {genre}")
     out = Parsed()
@@ -59,9 +63,10 @@ def parse_document(text: str, genre: str = "standard", explanation: str | None =
         _exclude_tail(text, lines[tail:appendix], out)
     if appendix is not None:
         parse_appendices(text, lines[appendix:], shown[appendix:], after_tail, out)
-    if explanation:
-        out.issues += [{**e, "detail": f"{e['detail']}; giải thích: {explanation}"} for e in out.errors]
-        out.errors = []
+    add_images(out, images)
+    if appendix_of is not None:
+        check_preface(text, out, appendix_of)
+    accept(out, accepted)
     return out
 
 

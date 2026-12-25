@@ -126,9 +126,18 @@ class NumberingTests(unittest.TestCase):
     def test_gap_blocks_unless_a_person_explains(self):
         text = "Điều 1. A\n1. Một.\n3. Ba.\na) Ý a;\nc) Ý c."
         self.assertEqual(codes(parse_document(text).errors), ["clause_order", "point_order"])
-        doc = parse_document(text, explanation="khoản 2 bị bãi bỏ")
-        self.assertEqual(doc.errors, [])
-        self.assertIn("khoản 2 bị bãi bỏ", doc.issues[0]["detail"])
+        clause, point = parse_document(text).errors
+        doc = parse_document(text, accepted=[{**clause, "reason": "khoản 2 bị bãi bỏ"}])
+        self.assertEqual(doc.errors, [point])  # an explanation covers one error
+        self.assertEqual(doc.issues, [{"code": "clause_order", "detail": clause["detail"] + "; giải thích: khoản 2 bị bãi bỏ"}])
+        self.assertEqual(parse_document(text, accepted=[{**e, "reason": "x"} for e in (clause, point)]).errors, [])
+
+    def test_explanation_that_matches_nothing_is_reported(self):
+        text = "Điều 1. A\n1. Một.\n3. Ba."
+        old = {"code": "clause_order", "detail": "lỗi của bản cũ", "reason": "x"}
+        for accepted in ([old], [{**parse_document(text).errors[0], "code": "point_order", "reason": "x"}]):
+            doc = parse_document(text, accepted=accepted)
+            self.assertEqual((codes(doc.errors), codes(doc.issues)), (["clause_order"], ["accepted_issue_unused"]))
 
     def test_repeated_clause_never_duplicates_a_locator(self):
         doc = parse_document("Điều 1. A\n1. Một.\n2. Hai.\n1. Lặp.\n3. Ba.")
@@ -246,6 +255,85 @@ class FootnoteTests(unittest.TestCase):
         nodes = {n["locator"]: n for n in flatten(parse_text(text, "consolidated"))}
         self.assertEqual(list(nodes), ["d1", "d1k1", "d1k2", "d1k2pa", "d1k2pb"])
         self.assertEqual((nodes["d1"]["title"], nodes["d1"]["footnotes"], nodes["d1k2"]["footnotes"]), ("Tên", ["1", "2", "3"], ["3"]))
+
+
+class ImagePlaceTests(unittest.TestCase):
+    TEXT = """NGHỊ ĐỊNH
+Chương I
+MẪU CHUNG
+Điều 1. A
+1. Một.
+2. Hai:
+a) Ý a.
+Nơi nhận:
+- Lưu: VT.
+TM. CHÍNH PHỦ
+Người Ký
+PHỤ LỤC I
+DANH MỤC
+Mục mẫu."""
+
+    def problems(self, *before):
+        """Pictures right after these pieces of text."""
+        doc = parse_document(self.TEXT, images=[self.TEXT.index(piece) + len(piece) - 1 for piece in before])
+        return [e["detail"].split(":")[0] for e in doc.errors], [e["detail"].split(":")[0] for e in doc.issues]
+
+    def test_picture_in_an_article_or_appendix_blocks(self):
+        for piece, place in (("Điều 1. A", "d1"), ("Một.", "d1k1"), ("Hai:", "d1k2"), ("Ý a.", "d1k2pa"), ("Mục mẫu.", "pl01")):
+            with self.subTest(piece=piece):
+                self.assertEqual(self.problems(piece), ([place], []))
+
+    def test_picture_elsewhere_is_only_reported(self):
+        for piece, place in (("NGHỊ ĐỊNH", "mo-dau"), ("MẪU CHUNG", "tieu_de"), ("Lưu: VT.", "noi_nhan"), ("Người Ký", "chu_ky")):
+            with self.subTest(piece=piece):
+                self.assertEqual(self.problems(piece), ([], [place]))
+
+    def test_picture_at_an_unknown_place_blocks(self):
+        self.assertEqual(self.problems("NGHỊ ĐỊNH\n"), (["không rõ vị trí"], []))  # a line end belongs to no part
+
+    def test_pictures_are_counted_by_place(self):
+        at = self.TEXT.index("Một.")
+        self.assertEqual(parse_document(self.TEXT, images=[at, at]).errors,
+                         [{"code": "image_not_read", "detail": "d1k1: 2 ảnh, biểu đồ hoặc sơ đồ"}])
+
+
+class PrefaceTests(unittest.TestCase):
+    """What may stand before the heading of an appendix file (FR-034)."""
+
+    def parse(self, *before, parents=("01_2099_ND-CP",)):
+        doc = parse_document("\n".join([*before, "PHỤ LỤC I", "DANH MỤC", "Mục mẫu."]), appendix_of=set(parents))
+        return codes(doc.errors), codes(doc.issues)
+
+    def test_letterhead_is_let_through(self):
+        for before in (
+            ["CHÍNH PHỦ", "-------", "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc", "______"],
+            ["| BỘ LAO ĐỘNG – THƯƠNG BINH VÀ XÃ HỘI ------- Số: 01/2099/TT-ABC | CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập – Tự do – Hạnh phúc |",
+             "| --- | --- |", "| | Hà Nội, ngày 01 tháng 02 năm 2099 |"],
+            ["(Kèm theo Nghị định số 01/2099/NĐ-CP ngày 01 tháng 02 năm 2099 của Chính phủ)"],
+            ["(Ban hành kèm theo Nghị định số: 01/2099/NĐ-CP", "ngày 01 tháng 02 năm 2099 của Chính phủ)"],
+            ["Ban hành kèm theo Nghị định số 01/2099/NĐ-CP ngày 01 tháng 02 năm 2099 của Chính phủ"],
+            ["Số:       /2099/TT-ABC"],
+        ):
+            with self.subTest(before=before):
+                self.assertEqual(self.parse(*before), ([], ["appendix_preface"]))
+
+    def test_other_words_block(self):
+        for before in (["BẢNG MỨC MẪU"], ["CHÍNH PHỦ", "Mức mẫu là năm."], ["BỘ MẪU HỢP ĐỒNG"], ["CHÍNH PHỦ DANH MỤC NGHỀ"], ["500.000"],
+                       ["Kèm theo Nghị định số 01/2099/NĐ-CP ngày 01 tháng 02 năm 2099. Mức mẫu là năm."],
+                       ["(Kèm theo Nghị định số 01/2099/NĐ-CP. Mức mẫu là năm)"], ["(Kèm theo hồ sơ; mức mẫu là năm)"],
+                       ["| BỘ NỘI VỤ | Mức mẫu |", "| --- | --- |"]):
+            with self.subTest(before=before):
+                self.assertEqual(self.parse(*before)[0], ["appendix_preface"])
+
+    def test_number_of_another_document_blocks(self):
+        line = "(Kèm theo Nghị định số 02/2099/NĐ-CP ngày 01 tháng 02 năm 2099 của Chính phủ)"
+        self.assertEqual(self.parse(line), (["appendix_parent_mismatch"], ["appendix_preface"]))
+        self.assertEqual(self.parse(line.replace("02/2099/", "01/2099//"))[0], ["appendix_parent_mismatch"])
+        self.assertEqual(self.parse(line, parents=("04_VBHN-ABC", "02_2099_ND-CP")), ([], ["appendix_preface"]))
+
+    def test_no_preface_or_not_an_appendix_file(self):
+        self.assertEqual(self.parse(), ([], []))
+        self.assertEqual(codes(parse_document("BẢNG MỨC MẪU\nPHỤ LỤC I\nMục mẫu.").errors), [])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
+import io
 import tempfile
 import unittest
 import unicodedata
+import zipfile
 from pathlib import Path
 
 from intake.docx_text import read_docx
@@ -110,12 +112,57 @@ class UnreadContentTests(unittest.TestCase):
         self.assertEqual(doc.warnings, ["formula_not_read:2"])
         self.assertEqual(doc.text, "Tỷ lệ:")
 
-    def test_objects_and_images_are_counted(self):
+    def test_objects_are_counted_and_images_placed(self):
         picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
         vml = '<w:r><w:pict><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:imagedata/></v:shape></w:pict></w:r>'
         embedded = '<w:r><w:object><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:imagedata/></v:shape></w:object></w:r>'
         doc = self.read(fx.paragraph("Mẫu", picture, vml), fx.table([["Ô", fx.cell(fx.paragraph(embedded))]]))
-        self.assertEqual(sorted(doc.warnings), ["image_not_read:2", "object_not_read:1"])
+        self.assertEqual(doc.warnings, ["object_not_read:1"])
+        self.assertEqual([doc.text[: at + 1] for at in doc.images], ["Mẫu", "Mẫu"])
+
+    def test_pictures_do_not_change_the_text(self):
+        picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
+
+        def parts(p):
+            cell = fx.cell(fx.paragraph("Ô"), fx.paragraph(p))
+            return [fx.paragraph(p), fx.paragraph(), fx.paragraph("Một "), fx.paragraph(p), fx.paragraph(), fx.paragraph("Hai", p, " ba"),
+                    fx.table([[cell, "Cuối"]])]
+
+        plain, doc = self.read(*parts("")), self.read(*parts(picture))
+        self.assertEqual((doc.text, doc.warnings, plain.images), (plain.text, plain.warnings, []))
+        self.assertEqual([doc.text[: at + 1].split()[-1] for at in doc.images[1:]], ["Một", "Hai", "Ô"])
+        self.assertEqual(doc.images[0], 0)  # nothing stands before it
+
+    def test_picture_in_a_word_footnote_is_at_its_mark(self):
+        picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
+        body = fx.paragraph("Một", fx.footnote_ref(2), ".") + fx.paragraph("Hai", fx.footnote_ref(3), ".")
+        doc = read_docx(fx.make_docx(body, footnotes={2: "Chú thích một.", 3: "Chú thích hai."}))
+        self.assertEqual(doc.images, [])
+        source = io.BytesIO(fx.make_docx(body, footnotes={2: "Chú thích một.", 3: "THAY"}))
+        changed = io.BytesIO()
+        with zipfile.ZipFile(source) as old, zipfile.ZipFile(changed, "w") as new:
+            for name in old.namelist():
+                data = old.read(name).decode("utf-8")
+                new.writestr(name, data.replace("THAY", f"Chú thích</w:t></w:r>{picture}<w:r><w:t>") if "footnotes" in name else data)
+        doc = read_docx(changed.getvalue())
+        self.assertEqual([doc.text[at:at + 4] for at in doc.images], ["[^2]"])
+
+    def test_picture_with_typed_footnotes(self):
+        picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
+        doc = self.read(fx.paragraph("Một[1] rồi[2] hết", picture, "."), fx.paragraph("[1] Chú thích", picture),
+                        fx.paragraph("[2] Chú thích", picture))
+        self.assertEqual(doc.text, "Một[^1] rồi[^2] hết.")
+        self.assertEqual([doc.text[at:] for at in doc.images], ["[^1] rồi[^2] hết.", "[^2] hết.", "t."])
+
+    def test_picture_alone_in_a_deleted_paragraph(self):
+        """The paragraph has no text, so it takes no number: the places after it must not shift."""
+        picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
+        numbered = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
+        body = f'<w:p><w:pPr>{numbered}<w:rPr><w:del w:id="1" w:author="x"/></w:rPr></w:pPr>{picture}</w:p>'
+        body += fx.paragraph("Một", num=(1, 0)) + fx.paragraph("Hai", picture, num=(1, 0))
+        doc = read(body, numbering=fx.numbering_xml({1: [(0, 1, "decimal", "%1.")]}, {1: (1, {})}))
+        self.assertEqual(doc.text.split(), ["1.", "Một", "2.", "Hai"])
+        self.assertEqual([doc.text[: at + 1].split()[-1] for at in doc.images], ["1", "Hai"])
 
     def test_lines_and_text_boxes_without_images_are_silent(self):
         line = '<w:r><w:pict><v:line xmlns:v="urn:schemas-microsoft-com:vml"/></w:pict></w:r>'

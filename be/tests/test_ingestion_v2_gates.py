@@ -80,9 +80,9 @@ class SourceGateTests(BuildCase):
         self.assertEqual(result.blocked, [])
         self.assertEqual(result.chunks[-1]["content"], "\n".join(short))
 
-    def test_unread_content_blocks_and_images_warn(self):
+    def test_unread_content_blocks(self):
         record = self.add(_SECOND)
-        for code in ("formula_not_read:1", "object_not_read:2", "endnotes_not_read", "image_not_read:1"):
+        for code in ("formula_not_read:1", "object_not_read:2", "endnotes_not_read"):
             real = v2_sources.read_docx
 
             def fake(data, code=code, real=real):
@@ -91,17 +91,17 @@ class SourceGateTests(BuildCase):
 
             with self.subTest(code=code), mock.patch.object(v2_sources, "read_docx", fake):
                 result = self.build(record)
-                if code.startswith("image"):
-                    self.assertEqual((result.blocked, result.warnings[0]["code"]), ([], "image_not_read"))
-                else:
-                    self.assertEqual(result.chunks, [])
-                    self.assertIn(code.split(":")[0], result.blocked[0].reason)
+                self.assertEqual(result.chunks, [])
+                self.assertIn(code.split(":")[0], result.blocked[0].reason)
 
-    def test_picture_in_a_real_docx_is_only_a_warning(self):
+    def test_picture_blocks_only_inside_content(self):
         picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
-        body = "".join(fx.paragraph(line) for line in _LINES) + fx.paragraph(picture)
-        result = self.build(self.add(data=fx.make_docx(body)))
-        self.assertEqual([(w["code"], w["detail"]) for w in result.warnings], [("image_not_read", "1")])
+        lines = [fx.paragraph(line) for line in _LINES]
+        result = self.build(self.add(), self.add(_SECOND, fx.make_docx("".join([*lines, fx.paragraph(picture)]))))
+        self.assert_blocked(result, "image_not_read: d2: 1 ảnh")
+        result = self.build(self.add(data=fx.make_docx("".join([lines[0], fx.paragraph(picture), *lines[1:]]))))
+        self.assertEqual([(w["code"], w["detail"][:7]) for w in result.warnings], [("image_not_read", "mo-dau:")])
+        self.assertEqual(len(result.chunks), 2)
 
 
 class StructureGateTests(BuildCase):
@@ -123,7 +123,7 @@ class StructureGateTests(BuildCase):
     def test_text_outside_the_appendix(self):
         lines = ("BẢNG MỨC MẪU", "Mức MATMAT là năm.", *_APPENDIX_LINES)
         result = self.build(self.add(), self.appendix(lines=lines))
-        self.assert_blocked(result, "25 ký tự nằm ngoài phụ lục", _APPENDIX)
+        self.assert_blocked(result, "appendix_preface: 2 dòng chữ lạ", _APPENDIX)
         self.assertNotIn("MATMAT", result.blocked[0].reason)
 
     def test_appendix_doc_id_is_the_parent_plus_number(self):
@@ -188,16 +188,16 @@ class RelationAndWarningTests(BuildCase):
 
         def doubled(text, *, meta, **options):
             result = real(text, meta=meta, **options)
-            if meta["doc_id"] == _MAIN and "Điều 1" in text:
-                result.chunks.append({**result.chunks[0], "chunk_id": f"{_MAIN}#pl01"})
+            if meta["doc_id"] == _MAIN:
+                result.chunks.append({**result.chunks[0], "chunk_id": f"{_SECOND}#d1"})
                 result.chunks.append(result.chunks[-1])
             return result
 
         with mock.patch.object(v2_build, "chunk_document", doubled):
-            result = self.build(self.add(), self.appendix())
+            result = self.build(self.add(), self.add(_SECOND))
         self.assertEqual([b.doc_id for b in result.blocked], [_MAIN])
         self.assertIn("chính văn bản này", result.blocked[0].reason)
-        self.assertEqual([c["chunk_id"] for c in result.chunks], [f"{_MAIN}#pl01"])
+        self.assertEqual([c["chunk_id"] for c in result.chunks], [f"{_SECOND}#d1", f"{_SECOND}#d2"])
 
 
 class ConsoleTests(BuildCase):

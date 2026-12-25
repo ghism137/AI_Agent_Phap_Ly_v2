@@ -1,16 +1,18 @@
-"""Chunk every document of `van_ban/` that the manifest lists (spec 002 T012; FR-001, FR-008, data-model §6).
+"""Chunk every document of `van_ban/` that the manifest lists (spec 002 T012; FR-001, FR-008, FR-033, FR-034, data-model §6).
 
     build(opts) -> BuildResult
 
 A document that cannot be trusted (source file, structure, schema, identifiers, a blocked relation line) gives no
 chunk and is listed in `blocked` with the reason; the others are still built (constitution V). Order of the output:
 documents in manifest order, then appendix files in manifest order, so that on a repeated `chunk_id` the appendix
-file is the one blocked, not its parent. The command line is in `v2_chunker`; source files are read by `v2_sources`.
+file is the one blocked, not its parent. An appendix file is blocked along with its parent. The command line is in
+`v2_chunker`; source files are read by `v2_sources`.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,12 +51,13 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
     manifest = load_manifest(folder)
     out = BuildResult(documents=len(manifest.documents), blocked_lines=manifest.blocked)
     out.warnings = [{"code": "manifest", "detail": text} for text in manifest.warnings]
-    known = {meta["doc_id"] for meta in manifest.documents}
+    known = {meta["doc_id"]: meta for meta in manifest.documents}
     amending = {r["source_doc_id"] for r in manifest.relations if r["type"] in ("amends", "supplements")}
     unsure: dict[str, list[str]] = {}  # doc_id -> blocked relation lines it is the source of
     for line in manifest.blocked:
         if line.source_doc_id:
             unsure.setdefault(line.source_doc_id, []).append(str(line.line))
+    built: set[str] = set()
     seen: dict[str, str] = {}  # chunk_id -> doc_id of the manifest line that produced it
     for meta in sorted(manifest.documents, key=lambda record: record["doc_type"] == "phu_luc"):
         doc_id = meta["doc_id"]
@@ -63,7 +66,10 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
             continue
         genre = "consolidated" if meta["is_consolidated"] else \
             "amending" if doc_id in amending or meta.get("amends") else "standard"
+        parent = known.get(meta["parent_doc_id"]) if meta["doc_type"] == "phu_luc" else None
         try:
+            if parent and any(b.doc_id == parent["doc_id"] for b in out.blocked):
+                raise Blocked(f"văn bản mẹ {parent['doc_id']} bị chặn")
             if doc_id in unsure:
                 raise Blocked(f"dòng quan hệ bị chặn (relations.jsonl dòng {', '.join(unsure[doc_id])}): "
                               "không biết chắc là văn bản sửa đổi hay văn bản thường")
@@ -74,20 +80,25 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
         except Exception as error:  # one unforeseen file must not stop the batch; the message may quote the text
             out.blocked.append(BlockedDocument(doc_id, f"lỗi khi xử lý: {type(error).__name__}"))
         else:
+            built.add(doc_id)
             seen.update((chunk["chunk_id"], doc_id) for chunk in chunks)
             out.chunks += chunks
             out.warnings += [{**warning, "doc_id": doc_id} for warning in warnings]
+    out.warnings += [{"code": "appendix_blocked", "detail": b.doc_id, "doc_id": known[b.doc_id]["parent_doc_id"]}
+                     for b in out.blocked if known[b.doc_id]["parent_doc_id"] in built]
     return out
 
 
-def _document(folder: Path, meta: dict, genre: str, known: set[str], opts: Options) -> tuple[list[dict], list[dict]]:
-    appendix = meta["doc_type"] == "phu_luc"
+def _document(folder: Path, meta: dict, genre: str, known: dict[str, dict], opts: Options) -> tuple[list[dict], list[dict]]:
+    appendix, parents = meta["doc_type"] == "phu_luc", None
     if appendix:
         _check_appendix_id(meta, known)
+        parents = {meta["parent_doc_id"], known[meta["parent_doc_id"]].get("consolidates")}
     text_source, doc = read_source(folder, meta)
     # Chunks of an appendix file belong to the parent document (data-model §6).
     used = {**meta, "text_source": text_source, "doc_id": meta["parent_doc_id"] if appendix else meta["doc_id"]}
-    result = chunk_document(doc.text, meta=used, opts=opts, genre=genre, footnotes=doc.footnotes)
+    result = chunk_document(doc.text, meta=used, opts=opts, genre=genre, footnotes=doc.footnotes, images=doc.images,
+                            appendix_of=parents)
     errors = [w for w in result.warnings if w["code"] == "blocked"]
     if errors:
         raise Blocked("lỗi cấu trúc: " + "; ".join(f"{w['cause']}: {w['detail']}" for w in errors))
@@ -110,7 +121,7 @@ def _document(folder: Path, meta: dict, genre: str, known: set[str], opts: Optio
     return result.chunks, warnings
 
 
-def _check_appendix_id(meta: dict, known: set[str]) -> None:
+def _check_appendix_id(meta: dict, known: Collection[str]) -> None:
     """`doc_id` of an appendix file is its parent plus `__plNN` (common.schema.json)."""
     parent = meta["parent_doc_id"]
     number = _APPENDIX_NUMBER.search(meta["doc_id"])
@@ -121,10 +132,10 @@ def _check_appendix_id(meta: dict, known: set[str]) -> None:
 
 
 def _check_appendix(doc_id: str, text: str, result) -> None:
-    """An appendix file holds nothing but the appendix its `__plNN` names."""
+    """An appendix file holds nothing but the appendix its `__plNN` names and what `check_preface` let through."""
     outside, end = [], 0
     for node in result.nodes:
-        if node["level"] == "phu-luc":
+        if node["level"] in ("mo-dau", "phu-luc"):
             outside.append(text[end:node["char_start"]])
             end = node["char_end"]
     size = len("".join("".join([*outside, text[end:]]).split()))
