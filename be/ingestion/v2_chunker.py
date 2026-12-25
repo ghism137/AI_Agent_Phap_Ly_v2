@@ -184,20 +184,15 @@ def _report(result) -> None:
 
     for line in result.blocked_lines:
         record = line.doc_id or line.relation_id or "không rõ mã"
-        say(f"CHẶN {line.file} dòng {line.line} ({record}): {_redact(line.reason)}")
+        say(f"CHẶN {line.file} dòng {line.line} ({record}): {line.reason}")
     for document in result.blocked:
-        say(f"CHẶN {document.doc_id}: {_redact(document.reason)}")
+        say(f"CHẶN {document.doc_id}: {document.reason}")
     for document in result.skipped:
         say(f"BỎ QUA {document['doc_id']}: loại {document['doc_type']} chưa chia ở bước này")
     for code, count in sorted(Counter(warning["code"] for warning in result.warnings).items()):
         say(f"CẢNH BÁO {code}: {count}")
     say(f"Tổng: {result.documents} văn bản, {len(result.chunks)} chunk, {len(result.blocked)} văn bản bị chặn, "
         f"{len(result.blocked_lines)} dòng bị chặn, {len(result.skipped)} bỏ qua")
-
-
-def _redact(reason: str) -> str:
-    """Schema messages repeat the wrong value, which can be a quote of the law: not for the console."""
-    return re.sub(r"'[^']{40,}'", "'…'", re.sub(r"\{.*\}", "{…}", reason))
 
 
 if __name__ == "__main__":

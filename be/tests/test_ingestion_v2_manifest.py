@@ -89,6 +89,51 @@ class ManifestTests(unittest.TestCase):
                           ("relations.jsonl", 4, None, None), ("relations.jsonl", 5, "a" * 16, None)])
         self.assertIn("effective_from", result.blocked[1].reason)
 
+    def test_dates_must_exist(self):
+        def quoted(**changes):
+            meta = fm.document_meta(**changes)
+            meta["provenance"]["valid_to"] = meta["provenance"]["valid_from"]
+            return meta
+
+        exception = {"locators": ["d2"], "valid_from": "2099-02-30", "provenance": fm.relation()["provenance"]}
+        cases = {
+            "valid_from": fm.document_meta(valid_from="2099-02-30"),
+            "issued_date": fm.document_meta(issued_date="0000-00-00"),
+            "status_checked_at": fm.document_meta(status_checked_at="2099-13-01"),
+            "retrieved_at": fm.document_meta(retrieved_at="2099-99-99T00:00:00Z"),
+            "valid_to": quoted(valid_to="2099-04-31"),
+            "effective_exceptions[0].valid_from": fm.document_meta(effective_exceptions=[exception]),
+        }
+        for path, meta in cases.items():
+            with self.subTest(path=path):
+                result = self.load([meta])
+                self.assertEqual(result.documents, [])
+                self.assertIn(f"{path}: ngày không tồn tại", result.blocked[0].reason)
+        result = self.load([], [fm.relation(effective_from="2099-02-30")])
+        self.assertIn("effective_from: ngày không tồn tại", result.blocked[0].reason)
+
+    def test_valid_to_is_not_before_valid_from(self):
+        for valid_to, blocked in (("2099-02-28", 1), ("2099-03-01", 0)):
+            meta = fm.document_meta(valid_to=valid_to)
+            meta["provenance"]["valid_to"] = meta["provenance"]["valid_from"]
+            with self.subTest(valid_to=valid_to):
+                self.assertEqual(len(self.load([meta]).blocked), blocked)
+
+    def test_repeated_json_key_blocks_the_line(self):
+        line = json.dumps(fm.document_meta())
+        top = line[:-1] + ', "valid_from": "2099-04-01"}'
+        nested = line.replace('"method": "file_text"', '"method": "human", "method": "file_text"', 1)
+        for bad in (top, nested):
+            result = self.load([bad])
+            self.assertEqual(result.documents, [])
+            self.assertEqual(result.blocked[0].doc_id, "01_2099_ND-CP")
+            self.assertIn("khóa JSON lặp", result.blocked[0].reason)
+
+    def test_blocked_relation_keeps_both_documents(self):
+        result = self.load([], [fm.relation(effective_from=None), fm.relation("a" * 16, source_doc_id=5)])
+        self.assertEqual([(b.source_doc_id, b.target_doc_id) for b in result.blocked],
+                         [("02_2099_ND-CP", "01_2099_ND-CP"), (None, "01_2099_ND-CP")])
+
     def test_missing_relations_is_a_warning(self):
         fm.write_jsonl(self.folder / "manifest.jsonl", [fm.document_meta()])
         result = load_manifest(self.folder)
