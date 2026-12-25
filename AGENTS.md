@@ -5,12 +5,13 @@ là **điểm vào**: nó nói đọc gì, theo luật nào, và giữ vài quy 
 
 ## 1. Đọc theo thứ tự
 
-1. **`STATE.md`**: tình hình hiện tại (phần đầu), mục/job đang chạy, cảnh báo, việc chờ quyết.
+1. **`STATE.md`**: tình hình chung, mục/job đang chạy, việc chờ quyết, và **khối của từng phiên**. Nhiều phiên chạy song
+   song, mỗi phiên một vai trò: chỉ nhận việc và chỉ ghi ở khối đúng vai trò của mình.
 2. **`.specify/memory/constitution.md`**: nguyên tắc dự án. Đứng trên mọi hướng dẫn khác.
 3. **Spec của việc được giao**: `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` (job của bạn là một dòng trong đó).
 4. **Luật làm việc** trong `.Agent/rules/`: `jobs.md` (mục, job, worktree, khóa), `branching.md` (nhánh, PR, CI),
    `model-routing.md` (ai làm gì), `catalog-check.md` (khi sửa hay kiểm danh mục).
-5. Khi cần: `docs/plan.md` (hướng đi, ngân sách, lộ trình), handoff mới nhất (link trong `STATE.md`).
+5. Khi cần: `docs/plan.md` (hướng đi, ngân sách, lộ trình), handoff mới nhất của phiên mình (link trong khối phiên ở `STATE.md`).
 
 **Khi mâu thuẫn:** constitution > `.Agent/rules/` > spec/plan của việc > `AGENTS.md` > hành vi của code cũ.
 

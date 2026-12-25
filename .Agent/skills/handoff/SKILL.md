@@ -1,6 +1,6 @@
 ---
 name: "handoff"
-description: "Write the end-of-session handoff for tro-ly-luat-dan-su: review every open issue (GitHub Issues, plus legacy rows in docs/issues.md) (close, schedule into a spec task, carry with reason, or accept), write a linked handoff in docs/handoffs/, and overwrite STATE.md. Use at the end of a work session, before switching agent/tool, or when asked to 'handoff', 'bàn giao', 'cập nhật state'. With argument 'check': only audit the chain and the issue register, change nothing."
+description: "Write the end-of-session handoff for tro-ly-luat-dan-su: review every open issue (GitHub Issues, plus legacy rows in docs/issues.md) (close, schedule into a spec task, carry with reason, or accept), write a linked handoff in docs/handoffs/, and update this session's own block in STATE.md. Use at the end of a work session, before switching agent/tool, or when asked to 'handoff', 'bàn giao', 'cập nhật state'. With argument 'check': only audit the chain and the issue register, change nothing."
 argument-hint: "[check] | [tiêu đề ngắn của phiên]"
 ---
 
@@ -13,7 +13,7 @@ Ba nơi, ba vai trò. Không trộn:
 | `docs/handoffs/YYYY-MM-DD-NN-slug.md` | Nhật ký: phiên này đã làm gì | Tạo mới mỗi phiên; **không sửa handoff cũ** |
 | **GitHub Issues** (`ghism137/tro-ly-luat-dan-su`) | Sổ vấn đề và nợ kỹ thuật (nơi chính) | `gh issue create/comment/close/edit` |
 | `docs/issues.md` | Bảng đổi mã `ISS-NNN → #N`; issue cũ **chưa** chuyển lên GitHub | Sửa tại chỗ cho dòng chưa chuyển; khi chuyển thì xóa dòng, thêm vào bảng đổi mã |
-| `STATE.md` | Ảnh chụp hiện tại: tóm tắt ở đầu, chi tiết bằng link | Ghi đè phần viết tay; khối số liệu do `status.py` sinh |
+| `STATE.md` | Ảnh chụp hiện tại: phần chung và một khối cho mỗi phiên, chi tiết bằng link | Chỉ sửa khối của phiên mình; khối số liệu do `status.py` sinh |
 
 Vấn đề và nợ **không bao giờ** chỉ nằm trong văn bản handoff: phải là một issue GitHub (`#N`) hoặc, nếu chưa chuyển,
 một dòng `ISS-NNN` trong `docs/issues.md`. Vấn đề **mới** luôn tạo trên GitHub, không thêm `ISS-NNN` mới.
@@ -24,8 +24,9 @@ ghi `carried` cho `#N` ở mục 4. Repo public: không ghi dữ liệu cá nhâ
 ## Chế độ `check` (chỉ đọc)
 
 Báo cáo, không sửa file:
-1. Chuỗi: mỗi handoff có `prev:` trỏ tới file đang tồn tại; chỉ có một gốc (`prev: (gốc chuỗi)`).
-2. `STATE.md` trỏ tới handoff mới nhất (tên file lớn nhất theo thứ tự chữ).
+1. Chuỗi: mỗi handoff có `prev:` trỏ tới file đang tồn tại; chỉ có một gốc (`prev: (gốc chuỗi)`). Hai phiên song song có thể
+   cùng trỏ về một handoff: chuỗi tách nhánh, không phải lỗi.
+2. Mỗi khối phiên trong `STATE.md` trỏ tới handoff mới nhất có `phien:` là mã của phiên đó.
 3. Issue `open` có `Giữ` ≥ 3 → **quá hạn**, phải xử lý ở phiên này. Issue GitHub quá hạn mà chưa có label `stale`;
    issue có `stale` nhưng đã có tiến triển.
 4. Issue `scheduled` trỏ tới task không còn trong `specs/NNN-*/tasks.md`, hoặc task đó đã `[X]` mà issue chưa đóng.
@@ -36,7 +37,8 @@ Báo cáo, không sửa file:
 ### Bước 1: thu thập (không đoán)
 - `git status`, `git log --oneline` từ commit ghi trong handoff trước; `python .Agent/scripts/status.py` (mục, worktree,
   job, agent, PR, CI, cảnh báo). Mọi dòng Cảnh báo phải được xử lý hoặc ghi thành issue ở bước 2.
-- Đọc `STATE.md`, handoff mới nhất, `docs/issues.md`.
+- Xác định mã phiên của mình (bảng "Các phiên" trong `STATE.md`; chưa rõ thì hỏi chủ dự án). Đọc khối của phiên mình, handoff
+  mới nhất của phiên mình, `docs/issues.md`.
 - `gh issue list --repo ghism137/tro-ly-luat-dan-su --state open --limit 200 --json number,title,labels`; issue đóng
   từ handoff trước: `gh issue list --state closed --search "closed:>=YYYY-MM-DD"`.
 - Nếu có nhánh `ais/*` mới: ghi vào STATE.md mục "Nhánh ais chờ xử lý" (xem `.Agent/rules/branching.md`).
@@ -64,19 +66,35 @@ Luật chống dồn nợ:
 
 ### Bước 3: viết handoff
 - Tên: `docs/handoffs/YYYY-MM-DD-NN-slug.md`; `NN` tăng dần trong ngày, bắt đầu `01`. Ngày là ngày hôm nay.
-- Dùng mẫu `docs/handoffs/_TEMPLATE.md`; `prev:` là tên file handoff mới nhất trước đó.
+- Dùng mẫu `docs/handoffs/_TEMPLATE.md`; `phien:` là mã phiên; `prev:` là handoff mới nhất của chính phiên đó
+  (phiên mới: handoff mà phiên bắt đầu từ đó).
 - Ngắn: mục "Đã làm" ghi kết quả và commit/PR, không kể lại quá trình. Số đo ghi lệnh và file kết quả.
 - Mục "Việc tiếp theo": 1–3 việc, mỗi việc có điểm bắt đầu cụ thể (lệnh, file, task ID).
 
-### Bước 4: ghi đè `STATE.md`
-Giữ khung hiện có, theo thứ tự (người duyệt đọc phần đầu trong một màn hình; agent đọc cả file):
-1. Dòng cập nhật + link handoff mới nhất.
-2. **Tóm tắt**: tối đa 4 gạch đầu dòng (pha, vừa xong, tiếp theo, rủi ro chính), mỗi dòng một câu, có `#N`.
-3. **Cần chủ dự án quyết**: bảng `#N | câu hỏi`, chỉ issue thật sự chờ người quyết.
+### Bước 4: cập nhật khối của phiên mình trong `STATE.md`
+Nhiều phiên cùng ghi file này. **Không ghi đè cả file, không sửa hay xóa khối của phiên khác.** Các phần:
+1. **Khối phiên** `<!-- phien:<mã>:begin -->` … `<!-- phien:<mã>:end -->`: ghi đè dòng Cập nhật, Đang dở, Tiếp theo; thêm một dòng
+   nhật ký lên đầu, giữ tối đa 5 dòng. Dòng cũ hơn đã có trong handoff thì bỏ. Mẫu cho phiên mới (thêm cả dòng vai trò vào bảng "Các phiên"):
+
+   ```markdown
+   <!-- phien:<mã>:begin -->
+   ### Phiên `<mã>`
+
+   **Cập nhật:** YYYY-MM-DD · **Nhánh:** `ide/...` · **Handoff:** [YYYY-MM-DD-NN](docs/handoffs/...)
+
+   - **Đang dở:** <việc chưa xong, đang chờ gì>
+   - **Tiếp theo:** <1–2 việc>
+
+   Nhật ký:
+   - DD/MM: <kết quả, một câu, có #N>
+   <!-- phien:<mã>:end -->
+   ```
+2. **Cần chủ dự án quyết**: chỉ thêm, sửa, xóa dòng mang mã phiên mình. Dòng `chung`: phiên nào có kết quả thì sửa.
+3. **Tình hình chung**: tối đa 3 gạch đầu dòng; chỉ sửa khi pha hoặc rủi ro của cả dự án đổi. Việc của một phiên không ghi ở đây.
 4. Khối `<!-- status:begin -->…<!-- status:end -->`: chạy `python .Agent/scripts/status.py --write`, không sửa tay.
-5. **Đi sâu**: bảng link (handoff gần nhất, issue, plan, rules). Chi tiết, lý do, số đo nằm ở handoff hoặc file ghi chép;
-   STATE.md chỉ link tới, không chép lại.
-6. **Chi tiết cho agent**: môi trường, feature spec-kit đang chọn, nhánh `ais/*` chờ thu hoạch.
+5. **Đi sâu**, **Chi tiết cho agent**: chỉ sửa dòng đã đổi. Lý do, số đo nằm ở handoff; STATE.md chỉ link tới.
+
+Xung đột khi ghép nhánh: mỗi khối phiên lấy bản của chính phiên đó; khối số liệu thì chạy lại `status.py --write`.
 
 ### Bước 5: kiểm và báo
 - Chạy lại chế độ `check` trong đầu: chuỗi `prev` liền, STATE trỏ đúng handoff mới.
