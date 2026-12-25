@@ -222,6 +222,8 @@ class ThresholdTests(Cut):
             body = f"I. {sen(rest // 2 - 3)}\nII. {sen(rest - rest // 2 - 4)}"
             chunks = cut(article(1, "Một."), "Nơi nhận:", "- x", head + body).chunks
             self.assertEqual(sum("#pl01" in c["chunk_id"] for c in chunks), count, n)
+            if count == 1:
+                self.assertEqual(chunks[-1]["chunk_method"], "structure")
 
     def test_block_at_the_solid_limit_is_not_cut(self):
         for n, kept in ((3000, 1), (3001, 0)):
@@ -239,6 +241,27 @@ class ThresholdTests(Cut):
         pieces = [Piece(0, 15), Piece(15, 45)]
         self.assertEqual(len(merge_small(text, pieces, 45, 11)), 1)
         self.assertEqual(len(merge_small(text, pieces, 45, 10)), 2)
+
+    def test_lead_of_exactly_the_floor_is_a_piece_of_its_own(self):
+        lead = one(250 - len(TITLE) - 1)[:-1] + ":"
+        result = cut(TITLE, lead, clause(1, 1800), clause(2, 500))
+        self.assertEqual(locs(result.chunks), ["d1~1", "d1k1", "d1k2"])
+
+    def test_clause_of_exactly_the_limit_is_one_structural_piece(self):
+        result = cut(TITLE, clause(1, 500), clause(2, 2000))
+        self.assertEqual([c["chunk_method"] for c in result.chunks], ["structure", "structure"])
+
+    def test_strategy_a_warns_when_a_lead_and_its_point_pass_the_limit(self):
+        result = cut(TITLE + " " + "x" * 30, "a) " + sen(1990), strategy="A")
+        self.assertEqual(self.codes(result, "chunk_above_max"), locs(result.chunks))
+
+    def test_formula_two_lines_above_its_where_list_is_kept(self):
+        block = "Tiền = A x B\n(đơn vị tính: đồng)\n" + formula(1100, 1100).split("\n", 1)[1]
+        self.whole(cut(TITLE, "1. " + sen(1500), block, "2. " + sen(300)), block)
+
+    def test_table_under_the_solid_limit_stays_whole_among_text(self):
+        block = "\n".join(table(*[sen(100)] * 22))
+        self.whole(cut(TITLE, "1. " + sen(500), block, sen(900, "Sau"), "2. " + sen(300)), block)
 
     def test_strategy_a_uses_the_same_limit(self):
         self.assertEqual(Options(strategy="A").solid, 2000)
