@@ -12,7 +12,9 @@ trống; bộ kiểm báo `chua_xac_minh` để người duyệt xem lại.
 ## Các lớp
 
 1. **Máy** (`be/intake/check_catalog.py`): ô trống, sai mẫu, trùng dòng, các cột mâu thuẫn nhau.
-2. **Tra mù**: hai lượt độc lập, **không dùng model đã làm ra danh mục** (danh mục hiện tại do Claude làm, nên một mình Claude không đủ; chủ dự án cho phép cặp Claude Sonnet và Gemini Carbon từ 24/12/2026), không được thấy giá trị đang kiểm. Văn bản thường chỉ đưa số hiệu; văn bản hợp
+2. **Tra mù**: hai lượt độc lập, **khác họ model**, không được thấy giá trị đang kiểm. Danh mục hiện tại do Claude làm, nên Claude chỉ
+   được là một trong hai lượt, không bao giờ là lượt duy nhất; lượt kia dùng Gemini Hydrogen hoặc Helium (chủ dự án chốt 24/12/2026). File kết quả
+   không ghi họ model nên bộ kiểm không tự chặn được: người chạy đặt tên file theo model và truyền đúng hai file. Văn bản thường chỉ đưa số hiệu; văn bản hợp
    nhất (VBHN) chỉ đưa tên và số văn bản gốc, giấu số VBHN đang ghi.
 3. **Phán xử** (chỉ Claude Opus 5.5): trong phạm vi hẹp ở dưới, và chỉ đề xuất. Danh mục do Claude làm thì bỏ lớp này: ô lệch đi
    thẳng tới người duyệt.
@@ -22,11 +24,11 @@ trống; bộ kiểm báo `chua_xac_minh` để người duyệt xem lại.
 
 | Nhãn | Nghĩa |
 |---|---|
-| `dung` | Mọi lượt tra khớp nhau, khớp danh mục, có ít nhất một nguồn chính thống; dòng P0, P1 cần đủ hai lượt |
+| `dung` | Mọi lượt tra khớp nhau, khớp danh mục, có ít nhất một nguồn chính thống; dòng P0, P1 cần đủ hai lượt, **mỗi lượt có nguồn chính thống riêng** |
 | `lech` | Có hai giá trị khác nhau ở bất kỳ đâu: danh mục với nguồn, model với model, cột với cột |
 | `cu` | Số hiệu có thật nhưng đã có VBHN mới hơn; bản mới gộp cả phần sắp áp dụng thì giữ cả hai bản, mỗi bản một dòng (`LD-23`, `LD-23b`) |
 | `thieu` | Ô trống, hoặc title đòi VBHN mà chưa ghi số |
-| `chua_xac_minh` | Không tìm thấy, hoặc chỉ có nguồn ngoài. Không bao giờ tính là đúng |
+| `chua_xac_minh` | Không tìm thấy, chỉ có nguồn ngoài, link `http`, hoặc link chuyển hướng chưa giải. Không bao giờ tính là đúng |
 
 Mọi nhãn khác `dung` đều vào bảng duyệt, kể cả khi Opus đã có đề xuất.
 
@@ -50,7 +52,8 @@ trí nhớ thay cho nguồn.
 
 ## Đúng văn bản nhưng nguồn không chính thống
 
-Chính thống: `*.gov.vn`, `chinhphu.vn`, `vbpl.vn`, `quochoi.vn`. Mọi trang khác chỉ dùng để phát hiện.
+Chính thống: `*.gov.vn`, `chinhphu.vn`, `vbpl.vn`, `quochoi.vn` và các tên miền chủ dự án duyệt riêng, chỉ nhận `https`. Danh sách nằm ở
+`be/config/legal_sources.json`, đọc qua `be/intake/legal_sources.py`; không chép ra chỗ khác. Mọi trang khác chỉ dùng để phát hiện.
 
 1. Lấy số hiệu, tên, ngày từ trang ngoài làm từ khóa, tìm lại trên các tên miền chính thống: lần một theo số hiệu, lần hai theo
    tên và ngày ký.
@@ -63,10 +66,17 @@ Chính thống: `*.gov.vn`, `chinhphu.vn`, `vbpl.vn`, `quochoi.vn`. Mọi trang 
 
 Người duyệt có thể tự tìm trang chính thống, hoặc duyệt ngoại lệ cho riêng dòng đó và ghi lý do trong `notes`.
 
+## Link chuyển hướng của Gemini
+
+Gemini trả link `grounding-api-redirect`, không cho thấy trang thật. Tên miền model tự khai (`mien`) không phải bằng chứng. Chạy
+`resolve_links` ngay sau lượt tra: script chỉ hỏi Google, không mở trang đích, và ghi địa chỉ thật vào `url_that`. Link hết hạn hoặc lỗi mạng
+thì giữ nguyên và chưa được tính; chạy lại lệnh để thử tiếp.
+
 ## Chạy
 
 ```bash
 cd be
+python -m intake.resolve_links <luot1>.json                               # chỉ khi lượt đó do Gemini tra
 python -m intake.check_catalog --mang HN                                  # lớp 1
 python -m intake.check_catalog --mang HN --tra <luot1>.json <luot2>.json  # thêm lớp 2
 ```

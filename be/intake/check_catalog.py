@@ -19,16 +19,20 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import urlparse
 
+from intake.legal_sources import is_official
+from intake.resolve_links import is_redirect
+
 FIELDS = ["id", "cot", "gia_tri", "nhan", "ly_do", "nguon", "opus_duoc_xu", "opus_de_xuat", "quyet_dinh"]
 DOMAINS = {"LD": "lao_dong", "HN": "hon_nhan_gia_dinh", "DD": "dat_dai", "CH": "chung"}
 STATUS = {"", "con_hieu_luc", "het_hieu_luc_mot_phan", "het_hieu_luc_toan_bo", "chua_co_hieu_luc", "chua_xac_dinh"}
 DOWNLOAD = {"chua_tim", "da_tim_link", "da_tai", "da_duyet", "bo_qua"}
 ROLES = {"Gốc", "Hợp nhất", "Sửa đổi", "Hướng dẫn", "Biểu mẫu", "Xử phạt", "Liên quan", "Hết hiệu lực (tra theo thời điểm)"}
-AGENCY = r"(?:BLĐTBXH|BNV|BTP|BTC|BYT|BXD|BCT|BCA|BNNMT|BTNMT|TANDTC|VKSNDTC|BNG|BHXH|BQP|BGDĐT|BKHĐT|BKHCN)"
+AGENCY = (r"(?:BLĐTBXH|BNV|BTP|BTC|BYT|BXD|BCT|BCA|BNNMT|BTNMT|TANDTC|VKSNDTC|BNG|BHXH|BQP|BGDĐT|BKHĐT|BKHCN|"
+          r"BGTVT|BTTTT|BNNPTNT|BVHTTDL|BDTTG|UBDT|NHNN|TTCP)")
 NUMBER_FORMS = [
     r"\d{1,3}/\d{4}/U?B?T?V?QH\d{1,2}", r"\d{2,3}/\d{4}/NĐ-CP", r"\d{1,4}/(?:\d{4}/)?QĐ-(?:TTg|" + AGENCY + ")",
     r"\d{2}/\d{4}/NQ-HĐTP", rf"\d{{2,3}}/\d{{4}}/TT-{AGENCY}", rf"\d{{2,3}}/\d{{4}}/TTLT(?:-{AGENCY}){{2,}}",
-    rf"\d{{2,4}}/VBHN-(?:VPQH|{AGENCY})", rf"\d{{1,3}}/\d{{4}}/VBHN-(?:LQ|NQ|PL|NĐ|TT|QĐ)-(?:VPQH|{AGENCY})",
+    rf"\d{{1,4}}/VBHN-(?:VPQH|{AGENCY})", rf"\d{{1,3}}/\d{{4}}/VBHN-(?:LQ|NQ|PL|NĐ|TT|QĐ)-(?:VPQH|{AGENCY})",
 ]
 NUMBER = re.compile(r"\d+/(?:\d{4}/)?(?:VBHN(?:-[A-ZĐ]+)+|(?:UBTV)?QH\d+|NĐ-CP|QĐ-(?:TTg|[A-ZĐ]+)|NQ-HĐTP|TT(?:LT)?(?:-[A-ZĐ]+)+)")
 TERMS = {11: (2002, 2007), 12: (2007, 2011), 13: (2011, 2016), 14: (2016, 2021), 15: (2021, 2026), 16: (2026, 2031)}
@@ -44,11 +48,6 @@ def clean(text: str) -> str:
 def slug(text: str) -> str:
     text = unicodedata.normalize("NFD", (text or "").replace("Đ", "D").replace("đ", "d"))
     return re.sub(r"[^a-z0-9]+", "-", text.encode("ascii", "ignore").decode().lower()).strip("-")
-
-
-def is_official(url: str) -> bool:
-    host = (urlparse(url or "").hostname or "").lower()
-    return any(host == d or host.endswith("." + d) for d in ("gov.vn", "chinhphu.vn", "vbpl.vn", "quochoi.vn"))
 
 
 def finding(row: dict, column: str, label: str, reason: str, source: str = "", opus: bool = False) -> dict:
@@ -144,14 +143,15 @@ def check_rows(rows: list[dict], file_names: list[str] | None = None) -> list[di
 
 
 def _official(sources: list[dict]) -> list[str]:
-    """URLs that count as evidence. The domain decides, not the model's own `chinh_thong` flag alone."""
-    urls = []
-    for s in sources:
-        redirect = "grounding-api-redirect" in (s.get("url") or "")  # Gemini search hides the real host in `mien`
-        where = "https://" + (s.get("mien") or "") if redirect else s.get("url")
-        if s.get("chinh_thong") and is_official(where):
-            urls.append(s["url"])
-    return urls
+    """URLs that count as evidence. The link itself decides, never the model's `chinh_thong` flag or `mien` alone."""
+    urls = [s.get("url_that") or s.get("url") for s in sources if s.get("chinh_thong")]
+    return [u for u in urls if is_official(u)]
+
+
+def _no_proof(sources: list[dict]) -> str:
+    if any(is_redirect(s.get("url")) and not s.get("url_that") for s in sources):
+        return "link chuyển hướng chưa giải ra địa chỉ thật (intake.resolve_links)"
+    return "chỉ có nguồn ngoài hoặc link http, chưa có trang chính thống"
 
 
 ABBREVIATIONS = {"BHXH": "bảo hiểm xã hội", "BHYT": "bảo hiểm y tế", "BHTN": "bảo hiểm thất nghiệp", "BLLĐ": "Bộ luật Lao động",
@@ -173,16 +173,23 @@ def same_title(ours: str, source: str) -> bool:
     return not small or len(small & large) / len(small) >= SAME_TITLE
 
 
-def passed(row: dict, reason: str, lookups: list[dict], source: str) -> dict:
-    if len(lookups) < 2 and row["priority"] in TWO_LOOKUPS:
-        return finding(row, "official_number", "chua_xac_minh", "khớp nhưng mới một lượt tra", source)
-    return finding(row, "official_number", "dung", f"{reason}{len(lookups)} lượt tra", source)
+def passed(row: dict, column: str, reason: str, sources: list[list[dict]]) -> dict:
+    """`dung` when enough lookups bring an official source of their own. `sources` = what each lookup cites."""
+    proofs = [p for p in map(_official, sources) if p]
+    source, needed = proofs[0][0] if proofs else "", 2 if row["priority"] in TWO_LOOKUPS else 1
+    if len(sources) < needed:
+        return finding(row, column, "chua_xac_minh", "khớp nhưng mới một lượt tra", source)
+    if len(proofs) < needed:
+        why = f"khớp nhưng chỉ {len(proofs)}/{len(sources)} lượt có trang chính thống"
+        return finding(row, column, "chua_xac_minh", why, source)
+    return finding(row, column, "dung", f"{reason}{len(sources)} lượt tra", source)
 
 
 def compare_number(row: dict, lookups: list[dict]) -> list[dict]:
     """Layer 2 for ordinary documents. One finding per column, `dung` included."""
     found = [x for x in lookups if x.get("tim_thay")]
-    proof = [u for x in found for u in _official(x.get("nguon") or [])]
+    cited = [x.get("nguon") or [] for x in found]
+    proof = [u for sources in cited for u in _official(sources)]
     numbers = {clean(x.get("so_hieu_nguon")) for x in found}
     dates = {x.get("ngay_ky") for x in found if x.get("ngay_ky")}
     source = proof[0] if proof else ""
@@ -191,20 +198,21 @@ def compare_number(row: dict, lookups: list[dict]) -> list[dict]:
     if numbers != {clean(row["official_number"])}:
         return [finding(row, "official_number", "lech", "nguồn ghi " + " | ".join(sorted(numbers)), source)]
     if not proof:
-        other = next((s.get("url", "") for x in found for s in x.get("nguon") or []), "")
-        return [finding(row, "official_number", "chua_xac_minh", "chỉ có nguồn ngoài, chưa có trang chính thống", other)]
+        every = [s for sources in cited for s in sources]
+        other = next((s.get("url_that") or s.get("url", "") for s in every), "")
+        return [finding(row, "official_number", "chua_xac_minh", _no_proof(every), other)]
     out = []
     if len(found) < len(lookups):
         out.append(finding(row, "official_number", "lech", "có model tìm thấy, có model không", source))
     elif len(dates) > 1:
         out.append(finding(row, "official_number", "lech", "ngày ký khác nhau: " + " | ".join(sorted(dates)), source, True))
     else:
-        out.append(passed(row, "", found, source))
+        out.append(passed(row, "official_number", "", cited))
     names = [x["ten"] for x in found if x.get("ten")]
     if not names:
         out.append(finding(row, "title", "chua_xac_minh", "không lấy được tên trên nguồn", source))
     elif all(same_title(row["title"], n) for n in names):
-        out.append(finding(row, "title", "dung", "", source))
+        out.append(passed(row, "title", "", cited))
     else:
         wrong = next(n for n in names if not same_title(row["title"], n))
         twins = [t for x in found for t in x.get("van_ban_trung_so") or []]
@@ -221,11 +229,12 @@ def compare_vbhn(row: dict, lookups: list[dict], held: dict[str, str] | None = N
     if len(newest) > 1:
         return [finding(row, "official_number", "lech", "các lượt tra khác nhau: " + " | ".join(sorted(newest)))]
     number = newest.pop()
-    hits = [v for x in lookups for v in x.get("vbhn") or [] if clean(v.get("so_hieu")) == number]
+    cited = [[v for v in x.get("vbhn") or [] if clean(v.get("so_hieu")) == number] for x in lookups]
+    hits = [v for sources in cited for v in sources]
     proof, day = _official(hits), max((v.get("ngay_ky") or "" for v in hits), default="")
     source = proof[0] if proof else ""
     if clean(row["official_number"]) != number and number in (held or {}):
-        return [passed(row, f"bản mới nhất {number} đã có ở {held[number]}, ", lookups, source)]
+        return [passed(row, "official_number", f"bản mới nhất {number} đã có ở {held[number]}, ", cited)]
     if clean(row["official_number"]) != number:
         label = "cu" if "VBHN" in row["official_number"] else "thieu"
         note = "" if proof else "; chưa có trang chính thống"
@@ -235,7 +244,7 @@ def compare_vbhn(row: dict, lookups: list[dict], held: dict[str, str] | None = N
             note += "; giữ thêm bản đang có, vì bản mới gộp cả phần sắp áp dụng: " + ", ".join(later)
         return [finding(row, "official_number", label, f"bản mới nhất {number} ({day or 'chưa rõ ngày'}){note}", source)]
     if not proof:
-        return [finding(row, "official_number", "chua_xac_minh", "chỉ có nguồn ngoài, chưa có trang chính thống")]
+        return [finding(row, "official_number", "chua_xac_minh", _no_proof(hits))]
     shown = re.search(r"(\d\d)/(\d\d)/(\d{4})", row["title"])
     if day and shown and "-".join(reversed(shown.groups())) != day:
         return [finding(row, "title", "lech", f"ngày ký trên nguồn {day}", source)]
@@ -243,7 +252,7 @@ def compare_vbhn(row: dict, lookups: list[dict], held: dict[str, str] | None = N
     missing = any(x.get("con_sua_doi_chua_gop") != "khong" for x in lookups)
     if missing and not (recent and all((a.get("ngay_hieu_luc") or "") > MILESTONE for a in recent)):
         return [finding(row, "official_number", "lech", "có thể còn văn bản sửa đổi chưa gộp", source)]
-    return [passed(row, "mới nhất, ", lookups, source)]
+    return [passed(row, "official_number", "mới nhất, ", cited)]
 
 
 def compare(rows: list[dict], lookups: list[dict]) -> list[dict]:
