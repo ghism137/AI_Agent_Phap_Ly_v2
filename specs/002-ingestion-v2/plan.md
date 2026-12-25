@@ -48,7 +48,7 @@ collection `legal_chunks` (FR-009); mỗi file code dưới 300 dòng (AGENTS.md
 |---|---|---|
 | I. Mọi khẳng định có căn cứ | Đạt | Mọi giá trị metadata và quan hệ có câu trích được máy kiểm (R7); chunk mang `official_number`, `article_title`, `source_url` để code dựng trích dẫn |
 | II. LLM trích, code tính | Đạt | Ngày, `doc_id`, `relation_id`, hiệu lực cấp chunk, khử trùng đều bằng code; agent B3 chỉ đề xuất kèm câu trích |
-| III. Đúng thời điểm | Đạt | `valid_from`/`valid_to` cấp chunk (R12), lọc `as_of` trong Qdrant (R13); văn bản cũ giữ lại, gắn `valid_to` |
+| III. Đúng thời điểm | Đạt | `valid_from`/`valid_to` cấp chunk, tới từng Khoản bị sửa (R12); lọc `as_of` trong Qdrant, quy định sắp hiệu lực là nhóm riêng có nhãn (R13); văn bản cũ giữ lại, gắn `valid_to` |
 | IV. Không sửa nguyên văn | Đạt | `content` nguyên văn; chú thích tách ra `footnotes`; tiêu đề Điều chỉ thêm khi dựng văn bản cho embedding/LLM |
 | V. Hợp đồng dữ liệu, fail-closed | Đạt | Thiếu file/`source_url`, cần OCR, không rõ `doc_type`, cấu trúc lỗi → dừng; B5 chỉ ghi khi không còn mục `block`; không ghi giá trị giả (`valid_to` để null, không `9999-12-31`) |
 | VI. Riêng tư | Đạt | Chỉ văn bản luật công khai; B3 chạy trong IDE (Gemini), không gửi tài liệu người dùng; tên người tải/duyệt chỉ nằm trong `Data/`, repo chỉ dùng mã |

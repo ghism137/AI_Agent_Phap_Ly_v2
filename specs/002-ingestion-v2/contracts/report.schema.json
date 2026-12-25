@@ -65,6 +65,7 @@
               "status_conflict",
               "status_unconfirmed",
               "partial_repeal_without_relation",
+              "amendment_without_relation",
               "unknown_target",
               "duplicate_document",
               "checklist",
