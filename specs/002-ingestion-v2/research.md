@@ -248,7 +248,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   | Hai văn bản không dùng để rút quy tắc, dense (16 câu) | 11 | 11 | 14 |
   | Độ dài trung bình của 5 chunk (ký tự, dense) | 6.476 | 6.302 | 5.624 |
 
-  Chênh lệch 1–3 câu, chưa đủ để kết luận bằng thống kê; 16 câu của hai văn bản cuối do agent soạn, chưa được duyệt. Lý do chọn còn là ranh
+  Chênh lệch 1–3 câu, chưa đủ để kết luận bằng thống kê; 16 câu của hai văn bản cuối do agent soạn, chủ dự án duyệt 2026-12-25. Lý do chọn còn là ranh
   giới sạch hơn, chunk ngắn hơn và không cần model khi chia. Ngưỡng 1000 tách nhiều điểm khỏi câu dẫn (60 chunk so với 10). Ghép
   thêm câu dẫn của Khoản vào chữ đem embed không giúp (chênh tối đa 1 câu) nên không làm. Còn phải đo lại trên cả kho theo SC-007.
 - **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
