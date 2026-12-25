@@ -263,6 +263,26 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
   Với câu ngắn, cách theo cấu trúc không còn hơn. Vì vậy không dùng khả năng tìm kiếm làm lý do chọn; lý do là ranh giới sạch hơn, chunk ngắn
   hơn và không cần model khi chia. Khi đo SC-007 nên có cả câu đủ ý và câu ngắn.
+
+  So hai model embedding trên cùng chunk, cùng câu hỏi (2026-12-25): BGE-M3 và `AITeamVN/Vietnamese_Embedding` (BGE-M3 huấn luyện thêm cho tiếng
+  Việt, bản v1). Ngưỡng 2000. Phần sparse luôn của BGE-M3 vì Vietnamese_Embedding không có. Trong ngoặc: đủ bằng chứng ngay ở chunk đầu.
+
+  | Top-5 đủ bằng chứng | Gom Khoản, BGE-M3 | Gom Khoản, Vietnamese | Theo cấu trúc, BGE-M3 | Theo cấu trúc, Vietnamese |
+  |---|---|---|---|---|
+  | 51 câu đủ ý, dense | 43 (27) | 50 (40) | 46 (32) | 50 (41) |
+  | 51 câu đủ ý, dense + sparse | 46 (33) | 47 (40) | 47 (35) | 48 (43) |
+  | 16 câu ngắn, dense | 11 (5) | 12 (9) | 11 (6) | 13 (10) |
+  | 16 câu ngắn, dense + sparse | 11 (6) | 12 (7) | 10 (7) | 11 (8) |
+
+  - Vietnamese_Embedding hơn ở câu đủ ý khi tìm bằng dense. Với câu ngắn chưa kết luận được: chênh 1–2 câu, có câu tụt từ hạng 1 xuống 30.
+  - Trộn thêm sparse của BGE-M3 bằng RRF làm giảm top-5 của Vietnamese_Embedding. Nếu đổi model thì phải xem lại cách trộn.
+  - Cách chia theo cấu trúc vẫn hợp với Vietnamese_Embedding: khi các chunk lấy về dài tổng cộng tối đa 1.000 ký tự, đủ bằng chứng ở 18/51 câu đủ ý và 8/16 câu ngắn, so với
+    7/51 và 1/16 của cách gom Khoản. Một phần do chunk vốn ngắn hơn. Đổi model embedding không phải chia lại chunk.
+  - Nguồn ngoài: trên ZaloLegalQA, bản v2 hơn BGE-M3 (P@1 86,2 so với 82,3), trên ALQAC thì bằng nhau (90,4)
+    ([EACL 2026 Findings, bài 110, Bảng 14](https://aclanthology.org/2026.findings-eacl.110v2.pdf)); trên 15 bộ truy xuất dịch từ tiếng Anh, bản v1
+    kém BGE-M3 (34,2 so với 39,8) ([VN-MTEB, Bảng 3](https://aclanthology.org/2026.findings-eacl.86)).
+
+  Chưa đổi model: mới đo trên 9 bản chữ, chưa có reranker. Khuyến nghị so lại hai model khi đo SC-007 trên cả kho.
 - **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
 - **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
   cách trình bày riêng của văn bản luật Việt Nam).
