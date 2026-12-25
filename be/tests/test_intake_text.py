@@ -80,6 +80,51 @@ class DocxTests(unittest.TestCase):
         self.assertEqual(read(body).text, "Giữ thêm\ndòng hai\nTrong khung")
 
 
+_MATH = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+_DRAWINGML = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+
+def omath(inner: str, para: bool = False) -> str:
+    ns = f'xmlns:m="{_MATH}"'
+    return f"<m:oMathPara {ns}><m:oMath>{inner}</m:oMath></m:oMathPara>" if para else f"<m:oMath {ns}>{inner}</m:oMath>"
+
+
+def mrun(text: str) -> str:
+    return f"<m:r><m:rPr/><m:t>{text}</m:t></m:r>"
+
+
+class UnreadContentTests(unittest.TestCase):
+    def read(self, *parts: str):
+        return read_docx(fx.make_docx("".join(parts)))
+
+    def test_flat_formula_is_read(self):
+        doc = self.read(fx.paragraph("Công thức mẫu: ", omath(mrun("T = A × ") + mrun("150%"))),
+                        fx.paragraph(omath(mrun("B = C"), para=True)), omath(mrun("D = E"), para=True))
+        self.assertEqual(doc.text, "Công thức mẫu: T = A × 150%\nB = C\nD = E")
+        self.assertEqual(doc.warnings, [])
+
+    def test_structured_formula_is_not_guessed(self):
+        fraction = f"<m:f><m:num>{mrun('A')}</m:num><m:den>{mrun('B')}</m:den></m:f>"
+        power = f"<m:sSup><m:e>{mrun('x')}</m:e><m:sup>{mrun('2')}</m:sup></m:sSup>"
+        doc = self.read(fx.paragraph("Tỷ lệ: ", omath(mrun("T = ") + fraction)), fx.paragraph(omath(power)))
+        self.assertEqual(doc.warnings, ["formula_not_read:2"])
+        self.assertEqual(doc.text, "Tỷ lệ:")
+
+    def test_objects_and_images_are_counted(self):
+        picture = f'<w:r><w:drawing><a:blip xmlns:a="{_DRAWINGML}"/></w:drawing></w:r>'
+        vml = '<w:r><w:pict><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:imagedata/></v:shape></w:pict></w:r>'
+        embedded = '<w:r><w:object><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:imagedata/></v:shape></w:object></w:r>'
+        doc = self.read(fx.paragraph("Mẫu", picture, vml), fx.table([["Ô", fx.cell(fx.paragraph(embedded))]]))
+        self.assertEqual(sorted(doc.warnings), ["image_not_read:2", "object_not_read:1"])
+
+    def test_lines_and_text_boxes_without_images_are_silent(self):
+        line = '<w:r><w:pict><v:line xmlns:v="urn:schemas-microsoft-com:vml"/></w:pict></w:r>'
+        box = f"<w:r><w:drawing><w:txbxContent>{fx.paragraph('Chữ trong hộp')}</w:txbxContent></w:drawing></w:r>"
+        doc = self.read(fx.paragraph("Mẫu", line, box))
+        self.assertEqual(doc.warnings, [])
+        self.assertIn("Chữ trong hộp", doc.text)
+
+
 class NumberingTests(unittest.TestCase):
     NUMBERING = fx.numbering_xml(
         {

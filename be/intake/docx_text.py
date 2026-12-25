@@ -2,7 +2,10 @@
 
 One line per paragraph, in body order; tables become Markdown tables; automatic numbering is written out.
 Footnotes are marked `[^n]` in the text and returned apart, both real Word footnotes (numbered in order of first
-reference) and typed ones: a `[n] ...` block closing the document, each `n` referenced inside an earlier line.
+reference) and typed ones: a `[n] ...` block closing the document, each `n` reference inside an earlier line.
+
+Content that text cannot carry is counted, never guessed: `formula_not_read:n` (a formula with fractions, indices,
+roots...; a formula of plain runs is read), `object_not_read:n` (embedded equation or sheet), `image_not_read:n`.
 """
 
 from __future__ import annotations
@@ -11,12 +14,17 @@ import io
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 from intake.docx_numbering import W, Numbering, val
 from intake.textdoc import TextDoc, normalize_text
 
 _MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+_M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+# What a formula of plain text may hold besides property elements (`...Pr`).
+_FLAT_MATH = {_M + "oMath", _M + "r", _M + "t", W + "t", W + "ins", W + "bookmarkStart", W + "bookmarkEnd", W + "proofErr"}
+_PICTURES = {"blip", "imagedata", "chart", "relIds"}  # picture, VML picture, chart, SmartArt
 _SKIP = {W + "pPr", W + "rPr", W + "del", W + "moveFrom", _MC + "Fallback"}
 _CHARS = {W + "tab": "\t", W + "br": "\n", W + "cr": "\n", W + "noBreakHyphen": "-"}
 
@@ -26,6 +34,7 @@ class _Reader:
         self.numbering = numbering
         self.note_ids: list[str] = []  # Word footnote ids in order of first reference
         self.warnings: list[str] = []
+        self.unread: Counter[str] = Counter()
 
     def inline(self, element: ET.Element) -> str:
         out = []
@@ -33,7 +42,7 @@ class _Reader:
             tag = child.tag
             if tag in _SKIP:
                 continue
-            if tag == W + "t":
+            if tag in (W + "t", _M + "t"):
                 out.append(child.text or "")
             elif tag in _CHARS:
                 out.append(_CHARS[tag])
@@ -42,9 +51,15 @@ class _Reader:
                 if note_id not in self.note_ids:
                     self.note_ids.append(note_id)
                 out.append(f"[^{self.note_ids.index(note_id) + 1}]")
+            elif tag == _M + "oMath" and not _is_flat(child):
+                self.unread["formula_not_read"] += 1
+            elif tag == W + "object":  # its preview picture is not counted as an image
+                self.unread["object_not_read"] += 1
             elif tag == W + "p":  # a paragraph inside a text box
                 out.append("\n" + self.paragraph(child) + "\n")
             else:
+                if tag.rsplit("}", 1)[-1] in _PICTURES:
+                    self.unread["image_not_read"] += 1
                 if tag == W + "sym":
                     self.warnings.append("docx_symbol_skipped")
                 elif tag == W + "endnoteReference":
@@ -64,6 +79,8 @@ class _Reader:
                 lines.append(self.paragraph(child))
             elif child.tag == W + "tbl":
                 lines.extend(["", *self.table(child), ""])
+            elif child.tag in (_M + "oMathPara", _M + "oMath"):  # a formula standing outside any paragraph
+                lines.append(self.inline([child]))
             elif child.tag not in _SKIP:
                 lines.extend(self.blocks(child))
         return lines
@@ -85,6 +102,12 @@ class _Reader:
         lines = ["| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows]
         lines.insert(1, "|" + " --- |" * width)
         return lines
+
+
+def _is_flat(element: ET.Element) -> bool:
+    """A formula made of plain runs only, so that its text read in order is what the reader sees."""
+    return element.tag in _FLAT_MATH and all(
+        _is_flat(child) for child in element if child.tag not in _SKIP and not child.tag.endswith("Pr"))
 
 
 def _children(element: ET.Element, name: str):
@@ -163,4 +186,5 @@ def read_docx(path_or_bytes: str | Path | bytes) -> TextDoc:
     if not reader.note_ids:
         text, footnotes = _typed_footnotes(text, reader.warnings)
     warnings = reader.warnings + reader.numbering.warnings + note_reader.warnings
+    warnings += [f"{code}:{count}" for code, count in sorted((reader.unread + note_reader.unread).items())]
     return TextDoc(text=text, footnotes=footnotes, warnings=list(dict.fromkeys(warnings)))
