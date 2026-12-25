@@ -12,6 +12,7 @@ script không làm được.
 | Job trong mục: loại, agent, trạng thái | `specs/NNN-*/tasks.md` trên nhánh mục | **Chỉ điều phối viên** |
 | Ai đang ghi vào worktree | `.worktrees/<mục>/.lease` (không commit) | `wt.py claim/release` |
 | Commit thuộc job nào, agent nào | Trailer `Job:` / `Agent:` ở đoạn cuối message | Hook `commit-msg` chặn nếu thiếu |
+| Phiên nào giữ vai trò gì, đang dở gì | Khối `phien:<mã>` trong `STATE.md` | Chỉ phiên đó |
 | Tổng hợp tất cả | Khối số liệu trong `STATE.md` | `status.py --write` |
 
 Dòng job trong `tasks.md`: `- [ ] T012 [P] [US1] [code@sonnet] [chạy] Mô tả`. Loại: plan, search, think, code, test,

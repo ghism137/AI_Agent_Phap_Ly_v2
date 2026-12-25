@@ -9,5 +9,5 @@ riêng của Claude Code.
   dẫn tuyệt đối vào lời giao việc. Xem tình hình: `python .Agent/scripts/status.py`.
 - Cấu hình agent chỉ nằm trong `.Agent/`. `.claude` và `.agents` là junction trỏ tới `.Agent`; sau khi clone chạy
   `.Agent\setup-links.ps1` (junction + hook commit).
-- Cuối phiên: skill `handoff` (ghi handoff, rà soát issue, ghi đè `STATE.md`).
+- Cuối phiên: skill `handoff` (ghi handoff, rà soát issue, cập nhật khối của phiên mình trong `STATE.md`).
 - Tài liệu nguồn của spec nằm ngoài repo, ở `../Doc_for_v2/`.
