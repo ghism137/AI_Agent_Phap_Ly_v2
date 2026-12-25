@@ -302,6 +302,36 @@
     "notes": {
       "type": "string"
     },
+    "accepted_issues": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Lỗi cấu trúc đã có người giải thích, chỉ B5 ghi (spec 002 FR-008). Không có lỗi thì bỏ trường",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "detail",
+          "reason"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Như trong structure.json, để lời giải thích chỉ áp dụng cho đúng lỗi này"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nguyên văn lời giải thích của người"
+          }
+        }
+      }
+    },
     "provenance": {
       "type": "object",
       "description": "Nguồn gốc của từng trường quan trọng (FR-014)",

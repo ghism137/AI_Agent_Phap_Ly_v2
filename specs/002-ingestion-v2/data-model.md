@@ -112,7 +112,8 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
 `approve` ghép meta = giá trị B1 + B2 + B3 đã qua B4 + sửa của người trong `review.json`, rồi:
 1. chạy lại B4 trên kết quả ghép; còn mục `block` thì dừng, không ghi gì;
 2. chép file văn bản (và trang nguồn, nếu có) đã đặt tên từ `xu_ly/{id}/` vào `van_ban/{domain}/{doc_type}/`, ghi
-   `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`;
+   `{file_name}.meta.json` cạnh đó (đạt `document-meta.schema.json`), `verified_by = --by`; lỗi cấu trúc được qua nhờ lời giải thích của người (FR-008) thì
+   ghi vào `accepted_issues`, mỗi lỗi một mục: `code`, `detail` như trong `structure.json`, `reason` là nguyên văn lời giải thích;
 3. thay dòng của `doc_id` trong `manifest.jsonl`; thay các dòng quan hệ có `source_doc_id = doc_id` trong
    `relations.jsonl` (quan hệ có `relation_id` = 16 ký tự đầu sha256 của `type|source_doc_id#source_locator|target_doc_id#target_locator`);
 4. sinh lại `amends`, `amended_by`, `replaces`, `replaced_by`, `guides` của mọi văn bản bị ảnh hưởng từ `relations.jsonl`
@@ -147,8 +148,8 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 - Đơn vị mặc định là Điều (`chunk_method = structure`). Điều không dài hơn `CHUNK_MAX_CHARS` (mặc định 2000) giữ một chunk.
 - Điều dài hơn: **mỗi Khoản một chunk** (`chunk_method = structure`). Khoản ngắn hơn `CHUNK_MIN_CHARS` (mặc định 250) gộp với
   Khoản đứng trước, không được thì Khoản đứng sau. Khoản không dài hơn `CHUNK_MAX_CHARS` không bị cắt.
-- Khoản dài hơn `CHUNK_MAX_CHARS`, và Điều dài không có Khoản: mỗi ví dụ ("Ví dụ N:") thành một mảnh, trừ khi Khoản chỉ có một ví dụ và
-  cả hai vừa max; phần quy định cắt ở đầu điểm, rồi đoạn, rồi câu; một câu vẫn dài hơn max thì cắt sau dấu `;`
+- Khoản dài hơn `CHUNK_MAX_CHARS`, và Điều dài không có Khoản: mỗi ví dụ ("Ví dụ N:") thành một mảnh, trừ khi Khoản hoặc điểm chỉ có một
+  ví dụ và cả hai vừa max (chủ dự án chốt 2026-12-25); phần quy định cắt ở đầu điểm, rồi đoạn, rồi câu; một câu vẫn dài hơn max thì cắt sau dấu `;`
   (`chunk_method = recursive` khi phải cắt tới đoạn, câu). Mảnh ngắn hơn min gộp với mảnh kề khi tổng không quá max.
 - **Khối liền** không bị cắt khi không dài hơn `CHUNK_SOLID_MAX_CHARS` (mặc định 3000), dù dài hơn max: một ví dụ; công thức kèm danh sách
   "Trong đó"; bảng kèm dòng tên. Ghi cảnh báo `solid_above_max`.
