@@ -27,18 +27,18 @@
 <!-- phien:crawl:begin -->
 ### Phiên `crawl`
 
-**Cập nhật:** 2026-12-25 · **Nhánh:** `ide/chore-state-phien`, `ide/fix-nguon-kiem-cheo` · **Handoff:** [2026-12-24-03](docs/handoffs/2026-12-24-03-parser-trial-prep.md)
+**Cập nhật:** 2026-12-25 · **Nhánh:** `ide/chore-handoff-1225` · **Handoff:** [2026-12-25-03](docs/handoffs/2026-12-25-03-crawl-issues-official-sources.md)
 
 - **Đang dở:** kiểm chéo CH, án lệ, bản án, giải đáp. Sonnet xong; Gemini còn 156 dòng, chờ hạn mức làm mới 28/12 và lệnh của chủ dự án.
-- **Tiếp theo:** ghi quyết định của chủ dự án về 42 mục xung đột vào danh mục; 7 dòng LD còn phải tải tay (LD-02, 27, 33, 36, 38, 44, 118).
+- **Tiếp theo:** #101 trước lượt Gemini; ghi quyết định của chủ dự án về 42 mục xung đột; chủ dự án tải tay LD-02, 27, 33, 36, 38, 44, 118 và GD-01-2018.
 - **Chờ người khác:** người phụ trách HN, DD kiểm danh mục mảng mình rồi tải theo file 4; số hiệu HN, DD chưa kiểm xong.
 
 Nhật ký:
+- 25/12: ngoại lệ link `http` cho GD-01-2018 (spec 001 FR-003); PR #99, #100 đã vào `main`, đóng #94.
 - 25/12: làm #92, #94 (PR #99): danh sách nguồn dùng chung, siết nhãn `dung`, đổi link chuyển hướng ra địa chỉ thật.
 - 25/12: thêm LD-30b, LD-73b (#85); đóng #3, #4, #6, #7, #8, #18, #30, #85, #86; mở #97 (xử lý thời gian), #98 (sửa spec truy xuất).
 - 25/12: chia `STATE.md` theo phiên.
 - 24/12: tải 39 trong 46 văn bản lao động vào `Data/nhap/`; file 4 lên bản 2.5; PR #89, #90, #91 đã vào `main`.
-- 24/12: kiểm số hiệu 129 dòng lao động, không thấy số sai; chốt quy tắc máy kết luận hiệu lực (spec 001, 002).
 <!-- phien:crawl:end -->
 
 <!-- phien:parser:begin -->
@@ -83,6 +83,7 @@ Nhật ký:
 | Phiên | Issue | Câu hỏi |
 |---|---|---|
 | `crawl` | — | Quyết 42 mục trong `Data/xu_ly/danh_sach_xung_dot.html` |
+| `crawl` | #92, #94 | Dùng kết quả tra cũ của Claude làm lượt thứ hai cho 39 dòng lao động P0, P1 (hiện hai lượt đều là Gemini) không? |
 | `crawl` | #10, T044 | Kiểm mẫu rồi cho phép chép 167 file `dung` sang `nhap/quy_pham/` |
 | `parser` | — | Mở PR cho nhánh `ide/fix-spec-parser-ld` không? |
 | `parser` | — | Duyệt dàn ý LD-06, LD-24b và câu hỏi Q37 đến Q52 (`Data/xu_ly/thu_nghiem/dot2/`) |
@@ -99,21 +100,22 @@ Nhật ký:
 | chung | — | Vai trò thành viên (`docs/plan.md` mục 10, `Data/danh_muc/members.csv`, trường `Owner` trên Project #5) |
 
 <!-- status:begin -->
-## Số liệu kỹ thuật (tự sinh 2026-12-25 12:11, `python .Agent/scripts/status.py --write`)
+## Số liệu kỹ thuật (tự sinh 2026-12-25 14:44, `python .Agent/scripts/status.py --write`)
 
-**Sức khỏe:** CI main xanh · 34 issue mở · P0 mở 9 · chờ quyết 15 · quá hạn 0 · 1 PR mở · 7 worktree trên máy này
+**Sức khỏe:** CI main xanh · 36 issue mở · P0 mở 9 · chờ quyết 16 · quá hạn 0 · 0 PR mở · 9 worktree trên máy này
 
 ### Mục đang mở
 
 | Nhánh | Worktree | Đang giữ | Job xong | So với main | PR | CI | tasks.md |
 |---|---|---|---|---|---|---|---|
-| `ide/chore-handoff-1224` | chore-handoff-1224 | — | 0/0 | +0 / −8 | — | — | — |
-| `ide/chore-kiem-danh-muc` | chore-kiem-danh-muc | — | 0/0 | +0 / −9 | — | — | — |
-| `ide/chore-state-phien` | chore-state-phien | — | 0/0 | +0 / −0 | — | — | — |
-| `ide/chore-tra-so-hieu` | chore-tra-so-hieu | — | 0/0 | +0 / −11 | — | — | — |
-| `ide/fix-hieu-luc-sap-toi` | fix-hieu-luc-sap-toi | — | 0/0 | +0 / −8 | — | — | — |
-| `ide/fix-nguon-kiem-cheo` | fix-nguon-kiem-cheo | — | 0/0 | +2 / −0 | [#99](https://github.com/ghism137/tro-ly-luat-dan-su/pull/99) | — | — |
-| `ide/fix-spec-parser-ld` | fix-spec-parser-ld | — | 1/60 | +38 / −0 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md) |
+| `ide/chore-handoff-1224` | chore-handoff-1224 | — | 0/0 | +0 / −15 | — | — | — |
+| `ide/chore-handoff-1225` | chore-handoff-1225 | — | 0/0 | +0 / −0 | — | — | — |
+| `ide/chore-kiem-danh-muc` | chore-kiem-danh-muc | — | 0/0 | +0 / −16 | — | — | — |
+| `ide/chore-state-phien` | chore-state-phien | — | 0/0 | +0 / −5 | — | — | — |
+| `ide/chore-tra-so-hieu` | chore-tra-so-hieu | — | 0/0 | +0 / −18 | — | — | — |
+| `ide/fix-hieu-luc-sap-toi` | fix-hieu-luc-sap-toi | — | 0/0 | +0 / −15 | — | — | — |
+| `ide/fix-nguon-kiem-cheo` | fix-nguon-kiem-cheo | — | 0/0 | +0 / −4 | — | — | — |
+| `ide/fix-spec-parser-ld` | fix-spec-parser-ld<br>con T033: +0 | sonnet (T012) | 1/60 | +44 / −7 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md) |
 
 ### Agent đang giữ việc
 
@@ -121,15 +123,17 @@ Nhật ký:
 |---|---|---|---|---|
 | gemini | search | T044 | review | `ide/fix-spec-parser-ld` |
 | opus | code | T010 | review | `ide/fix-spec-parser-ld` |
-| opus | code | T012 | chạy | `ide/fix-spec-parser-ld` |
-| opus | code | T033 | chạy | `ide/fix-spec-parser-ld` |
 | opus | test | T059 | chạy | `ide/fix-spec-parser-ld` |
 | opus | think | T058 | chạy | `ide/fix-spec-parser-ld` |
 | sonnet | code | T001 | review | `ide/fix-spec-parser-ld` |
 | sonnet | code | T004 | review | `ide/fix-spec-parser-ld` |
 | sonnet | code | T006 | review | `ide/fix-spec-parser-ld` |
+| sonnet | code | T007 | chạy | `ide/fix-spec-parser-ld` |
 | sonnet | code | T009 | review | `ide/fix-spec-parser-ld` |
+| sonnet | code | T011 | giao | `ide/fix-spec-parser-ld` |
+| sonnet | code | T012 | giao | `ide/fix-spec-parser-ld` |
 | sonnet | code | T013 | review | `ide/fix-spec-parser-ld` |
+| sonnet | code | T033 | chạy | `ide/fix-spec-parser-ld` |
 
 ### Cảnh báo
 
