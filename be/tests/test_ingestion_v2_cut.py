@@ -117,6 +117,20 @@ class LeadTests(Cut):
         self.assertEqual(starts, ["Ví dụ 1", "Ví dụ 2"])
 
 
+class PointTests(Cut):
+    def test_a_part_of_a_split_point_is_not_joined_to_another_point(self):
+        for first in (one(150) + " " + one(1900, "Sau"), one(600) + " " + one(1900, "Sau")):
+            with self.subTest(len(first)):
+                result = cut(TITLE, "1. Gồm:", "a) " + one(100), "b) " + first, "2. " + sen(100))
+                self.assertFalse([c for c in result.chunks if "a) " in c["content"] and "b) " in c["content"]])
+                self.assertTrue(result.chunks[0]["content"].startswith(TITLE + "\n1. Gồm:\na) "))
+
+    def test_small_whole_point_still_joins_a_whole_neighbour(self):
+        points = ["a) " + one(1700), "b) " + one(100), "c) " + one(1900)]
+        result = cut(TITLE, "1. Gồm:", *points)
+        self.assertEqual(locs(result.chunks), ["d1k1pa-pb", "d1k1pc"])
+
+
 class BoundaryMarkTests(Cut):
     def assert_cut_after_marker(self, result, text):
         self.assertEqual(len(result.chunks), 2, locs(result.chunks))

@@ -190,7 +190,7 @@ def _cut_rule(text: str, a: int, b: int, units: list, opts: Options) -> list[Pie
         for p in _descend(text, s, e, [outside([p for p in points if s < p < e], blocks), *_QUOTED], blocks, opts):
             lead = p.warning == "solid_above_max" and any(x <= p.start and p.end <= y for x, y in kept)
             out.append(replace(p, warning="chunk_above_max") if lead else p)  # a lead with its unit is no solid block
-    return merge_small(text, out, opts.max_chars, opts.floor)
+    return merge_small(text, out, opts.max_chars, opts.floor, [a, *points, b])
 
 
 def _rule_and_examples(text: str, a: int, b: int, points: list[int], limit: int) -> list[Span]:

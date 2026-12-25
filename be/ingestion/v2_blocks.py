@@ -6,7 +6,7 @@ Every function works on offsets of the full text and returns places where a piec
 from __future__ import annotations
 
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
 
 EXAMPLE_RE = re.compile(r"^[ \t]*Ví dụ(?:\s+\d+)?\s*:", re.M)
@@ -222,13 +222,22 @@ def table_pieces(text: str, start: int, end: int, limit: int) -> list[Piece]:
     return out
 
 
-def merge_small(text: str, pieces: list[Piece], limit: int, floor: int) -> list[Piece]:
-    """Join a piece under `floor` to its neighbour when both fit in `limit`."""
+def _mixes(text: str, last: Piece, piece: Piece, bounds: list[int]) -> bool:
+    """Would joining them put a part of one unit with another unit? `bounds`: start, later unit starts, end."""
+    if not any(last.start < m < piece.end for m in bounds[1:-1]):
+        return False
+    return any(text[bounds[bisect_right(bounds, p.start) - 1]:p.start].strip()
+               or text[p.end:bounds[bisect_left(bounds, p.end)]].strip() for p in (last, piece))
+
+
+def merge_small(text: str, pieces: list[Piece], limit: int, floor: int, bounds: list[int] | None = None) -> list[Piece]:
+    """Join a piece under `floor` to its neighbour when both fit in `limit`, never a part of a unit to another unit."""
     out: list[Piece] = []
     for p in pieces:
         last = out[-1] if out else None
         small = last and min(length(text, p.start, p.end), length(text, last.start, last.end)) < floor
-        if small and not p.header and not last.header and length(text, last.start, p.end) <= limit:
+        if (small and not p.header and not last.header and length(text, last.start, p.end) <= limit
+                and not _mixes(text, last, p, bounds or [])):
             method = p.method if p.method != "structure" else last.method
             out[-1] = replace(last, end=p.end, method=method, warning=last.warning or p.warning)
         else:
