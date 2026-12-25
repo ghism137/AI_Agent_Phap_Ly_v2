@@ -2,7 +2,7 @@
 
 One line per paragraph, in body order; tables become Markdown tables; automatic numbering is written out.
 Footnotes are marked `[^n]` in the text and returned apart, both real Word footnotes (numbered in order of first
-reference) and typed ones: a `[n] ...` block closing the document, each `n` reference inside an earlier line.
+reference) and typed ones: a `[n] ...` block closing the document, each `n` referenced inside an earlier line.
 
 Content that text cannot carry is counted, never guessed: `formula_not_read:n` (a formula with fractions, indices,
 roots...; a formula of plain runs is read), `object_not_read:n` (embedded equation or sheet), `image_not_read:n`.

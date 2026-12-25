@@ -19,12 +19,12 @@ from tests.test_ingestion_v2_build import _APPENDIX, _APPENDIX_LINES, _LINES, _M
 _DRAWINGML = "http://schemas.openxmlformats.org/drawingml/2006/main"
 
 
-def scanned_pdf() -> bytes:
-    """One page that is only a large image, written by hand."""
+def scanned_pdf(width: int = 1200, height: int = 1600) -> bytes:
+    """One page that is only an image, written by hand."""
     objects = [
         "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I 4 0 R >> >> >>",
-        "<< /Type /XObject /Subtype /Image /Width 1200 /Height 1600 /Length 1 >>\nstream\nx\nendstream",
+        f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /Length 1 >>\nstream\nx\nendstream",
     ]
     out, offsets = "%PDF-1.4\n", []
     for number, body in enumerate(objects, 1):
@@ -66,6 +66,19 @@ class SourceGateTests(BuildCase):
                 self.assert_blocked(result, f"loại {kind}")
                 if pages:
                     self.assertIn(f"{len(pages.split())} trang cần OCR: {pages}", result.blocked[0].reason)
+
+    def test_page_that_is_a_small_image(self):
+        """Under the size `file_kind` calls a scan, the page still has something to read and no text."""
+        record = self.add(_SECOND, scanned_pdf(600, 800), file_format="pdf", file_name="mau.pdf")
+        real = v2_sources.inspect
+        with mock.patch.object(v2_sources, "inspect", lambda p: {"ket_qua": "chu"} if p.suffix == ".pdf" else real(p)):
+            self.assert_blocked(self.build(self.add(), record), "trang 1 không có chữ nhưng có ảnh")
+
+    def test_short_docx_is_read(self):
+        short = ("PHỤ LỤC I", "DANH MỤC MẪU", "Mục thử.")
+        result = self.build(self.add(), self.appendix(lines=short))
+        self.assertEqual(result.blocked, [])
+        self.assertEqual(result.chunks[-1]["content"], "\n".join(short))
 
     def test_unread_content_blocks_and_images_warn(self):
         record = self.add(_SECOND)

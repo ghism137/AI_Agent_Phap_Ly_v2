@@ -148,7 +148,7 @@ class SourceFileTests(BuildCase):
         self.assert_blocked(self.build(self.add(), record), "ra ngoài thư mục")
 
     def test_damaged_docx(self):
-        self.assert_blocked(self.build(self.add(), self.add(_SECOND, b"not a zip")), "loại hong")
+        self.assert_blocked(self.build(self.add(), self.add(_SECOND, b"not a zip")), "không đọc được docx")
 
     def test_pdf_without_enough_text(self):
         record = self.add(_SECOND, make_pdf(["Sample page."]), file_format="pdf", file_name="ngan.pdf")
@@ -159,7 +159,7 @@ class SourceFileTests(BuildCase):
         self.assert_blocked(self.build(self.add(), record), "loại hong")
 
     def test_pdf_with_text_layer(self):
-        record = self.add(data=make_pdf(["Sample page."]), file_format="pdf", file_name="chu.pdf")
+        record = self.add(data=make_pdf(["Sample page."], ["Sample page."], []), file_format="pdf", file_name="chu.pdf")
         doc = TextDoc("\n".join(_LINES), warnings=["pdf_table_raw", "page_without_text:3"])
         with mock.patch.object(v2_sources, "inspect", return_value={"ket_qua": "chu"}), \
                 mock.patch.object(v2_sources, "read_pdf", return_value=doc):
