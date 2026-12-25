@@ -2,26 +2,25 @@
 
     build(opts) -> BuildResult
 
-A document that cannot be trusted (source file, structure, schema, identifiers) gives no chunk and is listed in
-`blocked` with the reason; the others are still built (constitution V). The command line is in `v2_chunker`.
+A document that cannot be trusted (source file, structure, schema, identifiers, a blocked relation line) gives no
+chunk and is listed in `blocked` with the reason; the others are still built (constitution V). Order of the output:
+documents in manifest order, then appendix files in manifest order, so that on a repeated `chunk_id` the appendix
+file is the one blocked, not its parent. The command line is in `v2_chunker`; source files are read by `v2_sources`.
 """
 
 from __future__ import annotations
 
-import hashlib
-import io
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from data_paths import docs_dir
-from intake.docx_text import read_docx
-from intake.pdf_text import has_text_layer, read_pdf
 from intake.schemas import validate
-from intake.textdoc import TextDoc
+from intake.structure.common import ARTICLE_RE, split_lines
 
 from .v2_chunker import chunk_document
 from .v2_manifest import BlockedLine, load_manifest
+from .v2_sources import Blocked, read_source
 from .v2_split import Options
 
 _OTHER_TASKS = ("an_le", "ban_an", "giai_dap", "bieu_mau")  # judicial documents and forms have their own chunkers
@@ -44,10 +43,6 @@ class BuildResult:
     warnings: list[dict] = field(default_factory=list)  # {"code", ...}
 
 
-class _Blocked(Exception):
-    """The reason why one document gives no chunk."""
-
-
 def build(opts: Options, folder: Path | None = None) -> BuildResult:
     """Chunks of `folder` (default `docs_dir()`) in manifest order. Raises `FileNotFoundError` without a manifest."""
     folder = Path(folder) if folder is not None else docs_dir()
@@ -56,8 +51,12 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
     out.warnings = [{"code": "manifest", "detail": text} for text in manifest.warnings]
     known = {meta["doc_id"] for meta in manifest.documents}
     amending = {r["source_doc_id"] for r in manifest.relations if r["type"] in ("amends", "supplements")}
+    unsure: dict[str, list[str]] = {}  # doc_id -> blocked relation lines it is the source of
+    for line in manifest.blocked:
+        if line.source_doc_id:
+            unsure.setdefault(line.source_doc_id, []).append(str(line.line))
     seen: dict[str, str] = {}  # chunk_id -> doc_id of the manifest line that produced it
-    for meta in manifest.documents:
+    for meta in sorted(manifest.documents, key=lambda record: record["doc_type"] == "phu_luc"):
         doc_id = meta["doc_id"]
         if meta["doc_type"] in _OTHER_TASKS:
             out.skipped.append({"doc_id": doc_id, "doc_type": meta["doc_type"]})
@@ -65,9 +64,12 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
         genre = "consolidated" if meta["is_consolidated"] else \
             "amending" if doc_id in amending or meta.get("amends") else "standard"
         try:
+            if doc_id in unsure:
+                raise Blocked(f"dòng quan hệ bị chặn (relations.jsonl dòng {', '.join(unsure[doc_id])}): "
+                              "không biết chắc là văn bản sửa đổi hay văn bản thường")
             chunks, warnings = _document(folder, meta, genre, known, opts)
             _check_ids(chunks, seen)
-        except _Blocked as reason:
+        except Blocked as reason:
             out.blocked.append(BlockedDocument(doc_id, str(reason)))
         except Exception as error:  # one unforeseen file must not stop the batch; the message may quote the text
             out.blocked.append(BlockedDocument(doc_id, f"lỗi khi xử lý: {type(error).__name__}"))
@@ -80,63 +82,74 @@ def build(opts: Options, folder: Path | None = None) -> BuildResult:
 
 def _document(folder: Path, meta: dict, genre: str, known: set[str], opts: Options) -> tuple[list[dict], list[dict]]:
     appendix = meta["doc_type"] == "phu_luc"
-    if appendix and meta["parent_doc_id"] not in known:
-        raise _Blocked(f"văn bản mẹ {meta['parent_doc_id']} của phụ lục không có trong manifest")
-    text_source, doc = _read(folder, meta)
+    if appendix:
+        _check_appendix_id(meta, known)
+    text_source, doc = read_source(folder, meta)
     # Chunks of an appendix file belong to the parent document (data-model §6).
     used = {**meta, "text_source": text_source, "doc_id": meta["parent_doc_id"] if appendix else meta["doc_id"]}
     result = chunk_document(doc.text, meta=used, opts=opts, genre=genre, footnotes=doc.footnotes)
     errors = [w for w in result.warnings if w["code"] == "blocked"]
     if errors:
-        raise _Blocked("lỗi cấu trúc: " + "; ".join(f"{w['cause']}: {w['detail']}" for w in errors))
-    if not result.chunks:
-        raise _Blocked("không tách được chunk nào")
+        raise Blocked("lỗi cấu trúc: " + "; ".join(f"{w['cause']}: {w['detail']}" for w in errors))
     if appendix:
-        _check_appendix(meta["doc_id"], result.chunks)
+        _check_appendix(meta["doc_id"], doc.text, result)
+    else:
+        if not any(chunk["chunk_id"].split("#")[1].startswith("d") for chunk in result.chunks):
+            raise Blocked("không tìm thấy Điều nào")
+        _check_swallowed(doc.text, result.nodes)
     found = [(chunk["chunk_id"], error) for chunk in result.chunks for error in validate("chunk.schema.json", chunk)]
     if found:
-        raise _Blocked(f"sai chunk.schema.json, {len(found)} lỗi, đầu tiên ở {found[0][0]}: {found[0][1]}")
+        raise Blocked(f"sai chunk.schema.json, {len(found)} lỗi, đầu tiên ở {found[0][0]}: {found[0][1]}")
     warnings = [dict(zip(("code", "detail"), text.split(":", 1))) for text in doc.warnings] + result.warnings
     if meta.get("effective_exceptions"):
         warnings.append({"code": "effective_exceptions_not_applied",
                          "detail": "ngày hiệu lực riêng của từng chunk chưa áp dụng"})
+    if meta["is_consolidated"]:
+        warnings.append({"code": "consolidated_dates_not_applied",
+                         "detail": "phần đã sửa đổi mang ngày của cả văn bản, chưa lọc được theo hiệu lực (T025)"})
     return result.chunks, warnings
 
 
-def _read(folder: Path, meta: dict) -> tuple[str, TextDoc]:
-    """(text_source, text) of the source file, after checking that it is the file the manifest approved."""
-    home = (folder / meta["domain"] / meta["doc_type"]).resolve()
-    path = (home / meta["file_name"]).resolve()
-    if path.parent != home:  # the schema pattern of file_name still allows ".."
-        raise _Blocked(f"file_name trỏ ra ngoài thư mục văn bản: {meta['file_name']!r}")
-    try:
-        data = path.read_bytes()
-    except OSError as error:
-        raise _Blocked(f"không mở được file {meta['file_name']}: {type(error).__name__}") from error
-    if hashlib.sha256(data).hexdigest() != meta["file_sha256"]:
-        raise _Blocked(f"file_sha256 của {meta['file_name']} lệch manifest")
-    try:
-        if meta["file_format"] == "docx":
-            return "docx", read_docx(data)
-        from pypdf import PdfReader
-
-        if not has_text_layer([page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages]):
-            raise _Blocked("pdf không đủ lớp chữ (bản scan), cần OCR")
-        return "pdf_text", read_pdf(data)
-    except _Blocked:
-        raise
-    except Exception as error:  # readers raise more than ValueError on a damaged download
-        raise _Blocked(f"không đọc được {meta['file_format']}: {type(error).__name__}") from error
+def _check_appendix_id(meta: dict, known: set[str]) -> None:
+    """`doc_id` of an appendix file is its parent plus `__plNN` (common.schema.json)."""
+    parent = meta["parent_doc_id"]
+    number = _APPENDIX_NUMBER.search(meta["doc_id"])
+    if not number or meta["doc_id"] != parent + number[0]:
+        raise Blocked(f"doc_id của phụ lục phải là parent_doc_id + __plNN, parent_doc_id đang là {parent}")
+    if parent not in known:
+        raise Blocked(f"văn bản mẹ {parent} của phụ lục không có trong manifest")
 
 
-def _check_appendix(doc_id: str, chunks: list[dict]) -> None:
-    """An appendix file holds appendices only, and the one its `__plNN` names."""
-    found = sorted({chunk["chunk_id"].split("#")[1].split("~")[0] for chunk in chunks})
-    if not all(locator.startswith("pl") for locator in found):
-        raise _Blocked(f"file phụ lục có đơn vị không phải phụ lục: {', '.join(found)}")
-    number = _APPENDIX_NUMBER.search(doc_id)
-    if number and found != [f"pl{number[1]}"]:
-        raise _Blocked(f"số phụ lục lệch: doc_id ghi pl{number[1]}, đọc được {', '.join(found)}")
+def _check_appendix(doc_id: str, text: str, result) -> None:
+    """An appendix file holds nothing but the appendix its `__plNN` names."""
+    outside, end = [], 0
+    for node in result.nodes:
+        if node["level"] == "phu-luc":
+            outside.append(text[end:node["char_start"]])
+            end = node["char_end"]
+    size = len("".join("".join([*outside, text[end:]]).split()))
+    if size:
+        raise Blocked(f"file phụ lục có {size} ký tự nằm ngoài phụ lục")
+    found = sorted({chunk["chunk_id"].split("#")[1].split("~")[0] for chunk in result.chunks})
+    number = _APPENDIX_NUMBER.search(doc_id)[1]
+    if found != [f"pl{number}"]:
+        raise Blocked(f"số phụ lục lệch: doc_id ghi pl{number}, đọc được {', '.join(found) or 'không có'}")
+
+
+def _check_swallowed(text: str, nodes: list[dict]) -> None:
+    """A cited "Phụ lục …" alone on its line opens an appendix there: the next article of the body ends up in it."""
+    articles = [node for node in nodes if node["level"] == "dieu"]
+    if not articles:
+        return
+    following = int(re.match(r"d([0-9]+)", articles[-1]["locator"])[1]) + 1
+    for node in nodes:
+        if node["level"] != "phu-luc":
+            continue
+        lines = split_lines(text[node["char_start"]:node["char_end"]])
+        first = next((match for line in lines if (match := ARTICLE_RE.match(line.text))), None)
+        if first and int(first[1]) == following and not first[2]:
+            raise Blocked(f"nghi dòng mở {node['locator']} là viện dẫn phụ lục: Điều {following} của thân văn bản "
+                          "nằm trong phụ lục")
 
 
 def _check_ids(chunks: list[dict], seen: dict[str, str]) -> None:
@@ -144,5 +157,5 @@ def _check_ids(chunks: list[dict], seen: dict[str, str]) -> None:
     for chunk in chunks:
         chunk_id = chunk["chunk_id"]
         if chunk_id in seen or chunk_id in own:
-            raise _Blocked(f"chunk_id trùng: {chunk_id}, đã có ở {seen.get(chunk_id, 'chính văn bản này')}")
+            raise Blocked(f"chunk_id trùng: {chunk_id}, đã có ở {seen.get(chunk_id, 'chính văn bản này')}")
         own.add(chunk_id)

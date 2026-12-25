@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from ingestion import v2_build, v2_chunker
+from ingestion import v2_build, v2_chunker, v2_sources
 from ingestion.v2_split import Options
 from intake.schemas import validate
 from intake.textdoc import TextDoc
@@ -23,9 +23,10 @@ from tests.test_intake_pdf import make_pdf
 _MAIN = "01_2099_ND-CP"
 _SECOND = "02_2099_ND-CP"
 _APPENDIX = "01_2099_ND-CP__pl01"
-_LINES = ("QUY ĐỊNH GIẢ LẬP", "Điều 1. Phạm vi mẫu", "Quy tắc mẫu dùng cho kiểm thử.",
-          "Điều 2. Đối tượng mẫu", "Đối tượng mẫu do nhóm tự đặt.")
-_APPENDIX_LINES = ("PHỤ LỤC I", "DANH MỤC MẪU", "Mục thử thứ nhất do nhóm tự đặt.")
+_LINES = ("QUY ĐỊNH GIẢ LẬP", "Điều 1. Phạm vi mẫu", "Quy tắc mẫu dùng cho kiểm thử, do nhóm tự đặt ra để thử việc đọc.",
+          "Điều 2. Đối tượng mẫu", "Đối tượng mẫu do nhóm tự đặt ra, không lấy từ văn bản thật nào.")
+_APPENDIX_LINES = ("PHỤ LỤC I", "DANH MỤC MẪU", "Mục thử thứ nhất do nhóm tự đặt ra, không lấy từ văn bản thật nào.",
+                   "Mục thử thứ hai cũng do nhóm tự đặt ra để đủ chữ cho việc kiểm dạng file.")
 
 
 def docx(*lines):
@@ -89,7 +90,8 @@ class ChunkTests(BuildCase):
             self.assertEqual((chunk["text_source"], chunk["valid_from"]), ("docx", "2099-03-01"))
 
     def test_footnotes_reach_the_chunk(self):
-        body = fx.paragraph("Điều 1. Phạm vi mẫu") + fx.paragraph("Quy tắc mẫu", fx.footnote_ref(2), ".")
+        body = fx.paragraph("Điều 1. Phạm vi mẫu") + fx.paragraph("Quy tắc mẫu", fx.footnote_ref(2), ".") + fx.paragraph(
+            "Câu bổ sung do nhóm tự đặt ra để đủ chữ cho việc kiểm dạng file, không lấy từ văn bản nào cả, chỉ dùng cho kiểm thử.")
         data = fx.make_docx(body, footnotes={2: "Chú thích giả lập."})
         chunk = self.build(self.add(data=data)).chunks[0]
         self.assertEqual(chunk["footnotes"], [{"marker": "[^1]", "text": "Chú thích giả lập."}])
@@ -146,21 +148,21 @@ class SourceFileTests(BuildCase):
         self.assert_blocked(self.build(self.add(), record), "ra ngoài thư mục")
 
     def test_damaged_docx(self):
-        self.assert_blocked(self.build(self.add(), self.add(_SECOND, b"not a zip")), "không đọc được docx")
+        self.assert_blocked(self.build(self.add(), self.add(_SECOND, b"not a zip")), "loại hong")
 
-    def test_scanned_pdf(self):
-        record = self.add(_SECOND, make_pdf(["Sample page."]), file_format="pdf", file_name="scan.pdf")
-        self.assert_blocked(self.build(self.add(), record), "cần OCR")
+    def test_pdf_without_enough_text(self):
+        record = self.add(_SECOND, make_pdf(["Sample page."]), file_format="pdf", file_name="ngan.pdf")
+        self.assert_blocked(self.build(self.add(), record), "loại hong")
 
     def test_damaged_pdf(self):
         record = self.add(_SECOND, b"not a pdf", file_format="pdf", file_name="hong.pdf")
-        self.assert_blocked(self.build(self.add(), record), "không đọc được pdf")
+        self.assert_blocked(self.build(self.add(), record), "loại hong")
 
     def test_pdf_with_text_layer(self):
         record = self.add(data=make_pdf(["Sample page."]), file_format="pdf", file_name="chu.pdf")
         doc = TextDoc("\n".join(_LINES), warnings=["pdf_table_raw", "page_without_text:3"])
-        with mock.patch.object(v2_build, "has_text_layer", return_value=True), \
-                mock.patch.object(v2_build, "read_pdf", return_value=doc):
+        with mock.patch.object(v2_sources, "inspect", return_value={"ket_qua": "chu"}), \
+                mock.patch.object(v2_sources, "read_pdf", return_value=doc):
             result = self.build(record)
         self.assertEqual({c["text_source"] for c in result.chunks}, {"pdf_text"})
         self.assertEqual([(w["code"], w.get("detail")) for w in result.warnings],
@@ -169,12 +171,13 @@ class SourceFileTests(BuildCase):
 
 class BlockedTests(BuildCase):
     def test_structure_error_is_not_explained_by_notes(self):
-        data = docx("Điều 1. Phạm vi mẫu", "Nội dung mẫu.", "Điều 3. Nhảy số mẫu", "Nội dung mẫu.")
+        long = "Nội dung mẫu do nhóm tự đặt ra để kiểm thử, không lấy từ văn bản nào."
+        data = docx("Điều 1. Phạm vi mẫu", long, "Điều 3. Nhảy số mẫu", long)
         result = self.build(self.add(), self.add(_SECOND, data, notes="giải thích giả"))
         self.assert_blocked(result, "article_order")
 
     def test_no_chunk(self):
-        self.assert_blocked(self.build(self.add(), self.add(_SECOND, docx("Chỉ có lời mở đầu."))), "chunk")
+        self.assert_blocked(self.build(self.add(), self.add(_SECOND, docx(*(["Chỉ có lời mở đầu giả lập."] * 8)))), "không tìm thấy Điều nào")
 
     def test_chunk_that_fails_the_schema(self):
         real = v2_build.chunk_document
@@ -215,8 +218,8 @@ class AppendixTests(BuildCase):
         self.assert_blocked(result, "số phụ lục lệch", "01_2099_ND-CP__pl02")
 
     def test_article_in_an_appendix_file(self):
-        result = self.build(self.add(), self.appendix(lines=("Điều 1. Phạm vi mẫu", "Nội dung mẫu.")))
-        self.assert_blocked(result, "không phải phụ lục", _APPENDIX)
+        result = self.build(self.add(), self.appendix(lines=_LINES))
+        self.assert_blocked(result, "nằm ngoài phụ lục", _APPENDIX)
 
     def test_parent_not_in_manifest(self):
         result = self.build(self.add(_SECOND), self.appendix())

@@ -6,7 +6,7 @@
                                         chunks of every document of the manifest (contracts/cli.md; see v2_build)
 
 Exit code: 0 all built, 1 some document or manifest/relations line is blocked (the others are written),
-2 wrong usage, missing data or bad CHUNK_* variable (the old output is left as it was).
+2 wrong usage, missing data, a manifest without any line or bad CHUNK_* variable (the old output is left as it was).
 
 Effective dates per chunk (FR-031, R12) and `cross_refs` are not here yet.
 """
@@ -38,6 +38,7 @@ _META = ("valid_from", "valid_to", "groups", "domain", "text_source")
 class ChunkResult:
     chunks: list[dict]
     warnings: list[dict] = field(default_factory=list)
+    nodes: list[dict] = field(default_factory=list)  # of the parsed document, set by chunk_document
 
 
 def chunk_text(text: str, *, doc_id: str, max_chars: int = 2000, min_chars: int | None = None, embed: Embed | None = None,
@@ -58,6 +59,7 @@ def chunk_document(text: str, *, meta: dict, opts: Options, genre: str = "standa
     for chunk in result.chunks:
         chunk.update({key: meta.get(key) for key in _META})
     result.warnings += parsed.issues
+    result.nodes = parsed.nodes
     return result
 
 
@@ -152,12 +154,14 @@ def main(argv: list[str] | None = None) -> int:
 
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # a broken id must not stop the report
     parser = argparse.ArgumentParser(prog="python -m ingestion.v2_chunker", description="Chia chunk các văn bản đã duyệt.")
     parser.add_argument("--out", type=Path, default=Path("ingestion_v2_output.json"), help="file JSON kết quả")
     args = parser.parse_args(argv)
     try:
         result = build(Options.from_env())
+        if not result.documents and not result.blocked_lines:
+            raise ValueError("manifest không có văn bản nào")
         _write(args.out, result.chunks)
     except (OSError, ValueError) as error:  # no manifest, bad CHUNK_* value, output not writable
         print(f"Không chạy được: {error}", file=sys.stderr)
@@ -184,11 +188,16 @@ def _report(result) -> None:
 
     for line in result.blocked_lines:
         record = line.doc_id or line.relation_id or "không rõ mã"
+        if len(record) > 60:  # not an identifier: possibly a quote pasted in the wrong place
+            record = "mã quá dài"
         say(f"CHẶN {line.file} dòng {line.line} ({record}): {line.reason}")
     for document in result.blocked:
         say(f"CHẶN {document.doc_id}: {document.reason}")
     for document in result.skipped:
         say(f"BỎ QUA {document['doc_id']}: loại {document['doc_type']} chưa chia ở bước này")
+    for warning in result.warnings:
+        if warning["code"] == "manifest":
+            say(f"CẢNH BÁO {warning['detail']}")
     for code, count in sorted(Counter(warning["code"] for warning in result.warnings).items()):
         say(f"CẢNH BÁO {code}: {count}")
     say(f"Tổng: {result.documents} văn bản, {len(result.chunks)} chunk, {len(result.blocked)} văn bản bị chặn, "
