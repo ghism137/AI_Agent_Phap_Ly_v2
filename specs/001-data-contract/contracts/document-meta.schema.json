@@ -190,7 +190,8 @@
     },
     "source_url": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https?://",
+      "description": "Mặc định https. http chỉ hợp lệ khi dòng danh mục có ngoại lệ đã duyệt (FR-003); B4 kiểm, không kiểm ở schema"
     },
     "source_site": {
       "enum": [
