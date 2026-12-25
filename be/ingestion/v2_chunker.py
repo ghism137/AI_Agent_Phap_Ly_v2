@@ -1,16 +1,28 @@
-"""Build v2 chunks from the text of one document (spec 002 T012, T033; data-model §6).
+"""Build v2 chunks of legal documents (spec 002 T012, T033; data-model §6).
 
-    chunk_text(text, doc_id=...)        chunks without metadata
-    chunk_document(text, meta=...)      chunks with every field of chunk.schema.json
+    chunk_text(text, doc_id=...)        chunks of one text, without metadata
+    chunk_document(text, meta=...)      chunks of one text with every field of chunk.schema.json
+    python -m ingestion.v2_chunker [--out ingestion_v2_output.json]
+                                        chunks of every document of the manifest (contracts/cli.md; see v2_build)
 
-Reading manifest.jsonl, effective dates per chunk (FR-031, R12) and `cross_refs` are not here yet.
+Exit code: 0 all built, 1 some document or manifest/relations line is blocked (the others are written),
+2 wrong usage, missing data or bad CHUNK_* variable (the old output is left as it was).
+
+Effective dates per chunk (FR-031, R12) and `cross_refs` are not here yet.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
+import json
+import os
 import re
+import sys
+import tempfile
+from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from intake.structure import PARSER_VERSION, Parsed, parse_document
 
@@ -45,6 +57,7 @@ def chunk_document(text: str, *, meta: dict, opts: Options, genre: str = "standa
     result = build_chunks(text, parsed, doc_id=meta["doc_id"], opts=opts, boundaries=forced, footnotes=footnotes)
     for chunk in result.chunks:
         chunk.update({key: meta.get(key) for key in _META})
+    result.warnings += parsed.issues
     return result
 
 
@@ -132,3 +145,60 @@ def _warn(out: ChunkResult, chunk_id: str, piece: Piece, siblings: int, opts: Op
         out.warnings.append({"code": piece.warning, "chunk_id": chunk_id, "size": size})
     if siblings > 1 and size < opts.floor:
         out.warnings.append({"code": "chunk_below_min", "chunk_id": chunk_id, "size": size})
+
+
+def main(argv: list[str] | None = None) -> int:
+    from .v2_build import build  # here: v2_build imports chunk_document from this module
+
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="python -m ingestion.v2_chunker", description="Chia chunk các văn bản đã duyệt.")
+    parser.add_argument("--out", type=Path, default=Path("ingestion_v2_output.json"), help="file JSON kết quả")
+    args = parser.parse_args(argv)
+    try:
+        result = build(Options.from_env())
+        _write(args.out, result.chunks)
+    except (OSError, ValueError) as error:  # no manifest, bad CHUNK_* value, output not writable
+        print(f"Không chạy được: {error}", file=sys.stderr)
+        return 2
+    _report(result)
+    return 1 if result.blocked or result.blocked_lines else 0
+
+
+def _write(path: Path, chunks: list[dict]) -> None:
+    """Same input, same bytes (R9); the old file stays until the new one is complete."""
+    data = (json.dumps(chunks, ensure_ascii=False, sort_keys=True, indent=1) + "\n").encode("utf-8")
+    handle, temp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+        os.replace(temp, path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def _report(result) -> None:
+    def say(line: str) -> None:
+        print(line, file=sys.stderr)
+
+    for line in result.blocked_lines:
+        record = line.doc_id or line.relation_id or "không rõ mã"
+        say(f"CHẶN {line.file} dòng {line.line} ({record}): {_redact(line.reason)}")
+    for document in result.blocked:
+        say(f"CHẶN {document.doc_id}: {_redact(document.reason)}")
+    for document in result.skipped:
+        say(f"BỎ QUA {document['doc_id']}: loại {document['doc_type']} chưa chia ở bước này")
+    for code, count in sorted(Counter(warning["code"] for warning in result.warnings).items()):
+        say(f"CẢNH BÁO {code}: {count}")
+    say(f"Tổng: {result.documents} văn bản, {len(result.chunks)} chunk, {len(result.blocked)} văn bản bị chặn, "
+        f"{len(result.blocked_lines)} dòng bị chặn, {len(result.skipped)} bỏ qua")
+
+
+def _redact(reason: str) -> str:
+    """Schema messages repeat the wrong value, which can be a quote of the law: not for the console."""
+    return re.sub(r"'[^']{40,}'", "'…'", re.sub(r"\{.*\}", "{…}", reason))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

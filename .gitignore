@@ -73,4 +73,7 @@ kientruc.md
 
 # Đầu ra sinh lại được (ingestion.chunker, ingestion.indexer): không commit
 be/ingestion_output.json
+# Kết quả chia chunk v2 và báo cáo ingest (chứa chữ văn bản, sinh lại được): không commit
+be/ingestion_v2_output.json
+be/ingestion_v2_report.json
 be/embeddings_output/metadata.json
