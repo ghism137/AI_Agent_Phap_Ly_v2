@@ -141,7 +141,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json`, rồi `effective_exceptions`, rồi `relations.jsonl` (research R12) |
 | `provision_roles` | Nút Điều trong cây cấu trúc (§3) |
 | `cross_refs` | `be/intake/cross_refs.py` trên đoạn chữ của chunk (research R21) |
-| `domain`, `groups`, `contract_types` | `.meta.json`; `contract_types` thêm từ `contract_requirements.json` theo locator |
+| `domain`, `groups`, `contract_types` | `.meta.json`; `contract_types` thêm từ `contract_requirements.json`: chunk của văn bản gốc hoặc của VBHN hợp nhất nó, ở vị trí giao nhau (research R15) |
 | `has_table` | Nội dung có bảng Markdown |
 | `content_hash` | sha256 của `content` đã chuẩn hóa (R7) |
 | `text_source`, `parser_version` | `intake.json`; hằng số phiên bản của `intake.structure` |
@@ -194,7 +194,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
   `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`. `content` đã mở đầu bằng dòng
   `Điều N. {article_title}` (chunk cả Điều, chunk đầu của Điều dài) thì không ghép dòng đó lần nữa.
-- Trùng `content_hash` trong cùng collection: chỉ bỏ một chunk khi thời gian hiệu lực của nó nằm trọn trong thời gian hiệu lực của chunk kia; khác thời gian thì giữ cả hai (§12). Ghi vào IngestReport (FR-007).
+- Trùng `content_hash` trong cùng collection: chỉ bỏ một chunk khi thời gian hiệu lực của nó nằm trọn trong thời gian hiệu lực của chunk kia; khác thời gian thì giữ cả hai (§12). Chunk được giữ nhận thêm `contract_types` của chunk bị bỏ. Ghi vào IngestReport (FR-007).
 
 ## 7. Payload Qdrant (`legal_chunks_v2`)
 
@@ -207,7 +207,7 @@ Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `group
 ## 8. ContractRequirement
 
 `Data/van_ban/contract_requirements.json`: mảng `{contract_type, doc_id, locator, note}`; `contract_type` theo danh sách
-trong file 4 mục 9 (`contract_types`). Schema: `contracts/contract-requirements.schema.json`. Chủ dự án duyệt nội dung.
+trong file 4 mục 9 (`contract_types`); `doc_id` là văn bản gốc, không ghi VBHN (research R15). Schema: `contracts/contract-requirements.schema.json`. Chủ dự án duyệt nội dung.
 
 ## 9. IngestReport
 
@@ -282,7 +282,7 @@ không dùng được ghi trong `intake.json` (`received[].role = ignored`, kèm
 | Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Khi truy xuất: lọc theo hiệu lực tại `as_of` trước, còn cả hai ở vị trí giao nhau thì lấy VBHN (R14) |
 | Văn bản sửa đổi và VBHN đã gộp nó | `consolidated_through` của VBHN có văn bản sửa đổi | Không phải trùng: giữ cả hai. Khi truy xuất, chunk VBHN đã có trong kết quả thì bỏ chunk của văn bản sửa đổi nói về cùng chỗ sửa (R14) |
 | Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả. Trong từng nhóm `dang_hieu_luc`, `sap_hieu_luc` (FR-004), ở vị trí giao nhau (R14) lấy VBHN có `issued_date` mới nhất. VBHN mới gộp phần sửa đổi chưa có hiệu lực thì chỉ các Khoản bị sửa mang nhãn `sap_hieu_luc` (R12); chữ đang áp dụng lấy từ VBHN trước hoặc văn bản gốc. Không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93) |
-| Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn). Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
+| Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn); chunk được giữ nhận thêm `contract_types` của chunk bị bỏ. Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
 
 File nộp vào mã của văn bản khác (VBHN đặt tên bằng mã của văn bản gốc) có số hiệu lệch danh mục: B4 gắn `catalog_mismatch`,
 người điều phối thêm dòng danh mục cho VBHN rồi đổi tên file.
