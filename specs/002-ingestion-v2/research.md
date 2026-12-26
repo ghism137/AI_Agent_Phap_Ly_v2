@@ -182,7 +182,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R15. Thẻ `contract_types` (User Story 4)
 
 - **Quyết định**: dữ liệu duyệt tay ở `Data/van_ban/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
-  kiểm bằng schema trong `contracts/`; `doc_id` là văn bản gốc. Ingestion gắn thẻ vào chunk có `doc_id` hoặc `consolidates` bằng `doc_id` đó và ở vị trí giao nhau
+  kiểm bằng schema trong `contracts/` (thêm `loai`, `muc_do`, `evidence`, `verified_by` ngày 2026-12-26, data-model §8); `doc_id` là văn bản gốc. Ingestion gắn thẻ vào chunk có `doc_id` hoặc `consolidates` bằng `doc_id` đó và ở vị trí giao nhau
   với `locator` (R14). Truy xuất theo loại hợp đồng là lọc payload, không qua embedding, rồi bỏ trùng theo R14.
 - **Căn cứ sửa** (2026-12-26, chủ dự án duyệt): truy xuất ưu tiên VBHN, mà bảng chỉ ghi văn bản gốc (Điều 21 của `45_2019_QH14`). Gắn thẻ theo `doc_id` trùng hệt thì chunk
   VBHN không có thẻ, và checklist rỗng khi văn bản gốc bị bỏ vì trùng hoặc đã có `valid_to`.
