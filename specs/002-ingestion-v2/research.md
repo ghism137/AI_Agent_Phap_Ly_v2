@@ -168,7 +168,14 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 ## R14. VBHN và văn bản gốc không cùng chiếm top-k
 
 - **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12). Chọn theo `valid_from` cấp chunk, không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93).
+  VBHN và chunk văn bản gốc ở **vị trí giao nhau** thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12). Chọn theo `valid_from` cấp chunk, không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93).
+- **Vị trí giao nhau** (sửa 2026-12-26, chủ dự án duyệt; trước đó so `locator` trùng hệt): bỏ hậu tố `~{n}`, rồi hai locator trùng nhau, hoặc cái này
+  chứa cái kia (`d36` và `d36k2`), hoặc hai khoảng có Khoản chung (`d36k2-k4` và `d36k3-k5`; `k2a` nằm giữa `k2` và `k3`). VBHN tách riêng
+  từng Khoản bị sửa (R12) còn văn bản gốc thì không, nên cùng một quy định thường có locator khác nhau ở hai bên. Một hàm dùng chung cho R14, R15 và FR-035. Phần
+  còn lại của chunk bị bỏ vẫn có, với câu chữ giống hệt, ở các chunk khác của VBHN.
+- **Văn bản sửa đổi và VBHN đã gộp nó**: chunk của văn bản sửa đổi bị bỏ khi mọi quan hệ có `source_locator` giao với nó đều nằm trong `amended_by_ref` của các chunk VBHN
+  trong kho, và ít nhất một chunk VBHN đó cùng nhóm nhãn đã có trong kết quả. VBHN có đủ chữ sau khi sửa, và `amended_by_ref` vẫn cho nêu tên văn bản sửa
+  đổi. Điều khoản thi hành, chuyển tiếp của văn bản sửa đổi không ứng với quan hệ nào nên không bị bỏ.
 - **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
 - **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
