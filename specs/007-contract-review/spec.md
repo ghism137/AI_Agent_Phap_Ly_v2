@@ -43,13 +43,14 @@ Hệ thống phát hiện hai điều khoản trong cùng hợp đồng quy đ�
 
 ### User Story 3 - Thiếu nội dung bắt buộc và căn cứ cũ (Priority: P2)
 
-Đối chiếu danh sách điều khoản với checklist nội dung bắt buộc theo loại hợp đồng (spec 002, `contract_types`); hợp đồng
+Đối chiếu danh sách điều khoản với checklist theo loại hợp đồng (spec 002 FR-010); chỉ mục `bat_buoc` bị thiếu mới thành giả thuyết "thiếu"; hợp đồng
 dẫn luật đã hết hiệu lực hoặc số hiệu sai sinh giả thuyết "căn cứ pháp lý" (S17), không sửa hợp đồng.
 
 **Acceptance Scenarios**:
 
 1. **Given** hợp đồng lao động không có nội dung về bảo hiểm xã hội, **When** rà soát, **Then** có giả thuyết "thiếu" kèm Điều 21 BLLĐ 2019.
 2. **Given** hợp đồng dẫn "Bộ luật Lao động 2012", **When** rà soát, **Then** có giả thuyết "căn cứ pháp lý" nêu BLLĐ 2019 thay thế từ 01/01/2021.
+3. **Given** hợp đồng không có mục giải quyết tranh chấp, và checklist ghi mục này là `nen_co`, **When** rà soát, **Then** không có giả thuyết "thiếu"; mục đó nằm trong danh sách gợi ý.
 
 ---
 
@@ -69,7 +70,7 @@ Người dùng đánh dấu giả thuyết đúng/sai; phản hồi được lư
 ### Functional Requirements
 
 - **FR-001**: Mỗi giả thuyết MUST có: nhãn (trái luật / xung đột / thiếu / mơ hồ / căn cứ pháp lý), điều khoản liên quan, căn cứ, mức tin cậy, câu "cần luật sư xem".
-- **FR-002**: Giả thuyết "trái luật", "thiếu" MUST có căn cứ là điều luật dựng theo spec 004; "xung đột", "mơ hồ" MUST có đoạn trích hợp đồng.
+- **FR-002**: Giả thuyết "trái luật", "thiếu" MUST có căn cứ là điều luật dựng theo spec 004; "xung đột", "mơ hồ" MUST có đoạn trích hợp đồng. "Thiếu" MUST chỉ dùng cho mục `muc_do = bat_buoc` (spec 002 FR-010) có hiệu lực tại `as_of`; mục `nen_co` bị thiếu thì đưa vào danh sách gợi ý riêng, không phải giả thuyết và không tính vào precision, recall (chủ dự án đồng ý 2026-12-26).
 - **FR-003**: Validator MUST chặn giả thuyết không có căn cứ hợp lệ.
 - **FR-004**: So cặp MUST chỉ trong cùng chủ đề; bước lọc dùng model rẻ, chỉ cặp bị nghi chuyển cho model mạnh (cascade).
 - **FR-005**: Truy xuất luật cho rà soát MUST dùng `as_of` = ngày ký hợp đồng (hỏi lại nếu không xác định được).
