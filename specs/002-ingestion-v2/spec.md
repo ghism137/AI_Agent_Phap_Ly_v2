@@ -81,6 +81,7 @@ nào của văn bản cũ trong top-k; với `as_of` trước ngày thay thì c�
 5. **Given** ba văn bản cùng khớp câu hỏi, `status` lần lượt là `con_hieu_luc`, `het_hieu_luc_mot_phan`, `chua_xac_dinh`, đều có `valid_from` trước `as_of`, **When** truy xuất, **Then** cả ba được xét như nhau, không văn bản nào bị loại hay hạ điểm vì `status`.
 6. **Given** ngày hỏi là 2027-01-15 và quy định có `valid_from = 2026-01-01`, **When** truy xuất với `as_of = 2025-06-01`, **Then** không trả đoạn đó, nhóm `sap_hieu_luc` rỗng.
 7. **Given** một Điều ngắn của VBHN có hai Khoản, quan hệ đã duyệt chỉ sửa Khoản 2 từ 2027-03-01, **When** chia chunk rồi truy xuất ngày 2027-01-01, **Then** hai Khoản là hai chunk; Khoản 1 nhãn `dang_hieu_luc`, Khoản 2 nhãn `sap_hieu_luc` kèm ngày.
+8. **Given** VBHN có Khoản 2 đã sửa, áp dụng từ 2027-03-01, và kho không có văn bản nào chứa chữ đang áp dụng của Khoản đó, **When** ingest rồi truy xuất ngày 2027-01-01, **Then** IngestReport có `current_text_missing`; chunk Khoản 2 được trả với nhãn `sap_hieu_luc` và cờ `thieu_ban_hien_hanh`.
 
 ---
 
@@ -160,7 +161,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - Dòng `bo_qua` có file trong `nhap/`: không xử lý, không xóa file, nêu tên file trong báo cáo (FR-028).
 - Các căn cứ của bộ đọc trái nhau: không kết luận, giữ giá trị danh mục, gắn cờ để người duyệt quyết.
 - Không thấy căn cứ nào về hiệu lực: không được suy ra "còn hiệu lực"; giữ giá trị danh mục.
-- Có quy định sắp hiệu lực mà không tìm được bản đang áp dụng của cùng vấn đề: vẫn trả, kèm cờ thiếu căn cứ hiện hành.
+- Có quy định sắp hiệu lực mà kho không có bản đang áp dụng của cùng vị trí: vẫn trả, kèm cờ `thieu_ban_hien_hanh` (FR-035).
 - Collection cũ `legal_chunks` phải giữ nguyên để so sánh (không ghi đè).
 - Re-ingest nhiều lần cho cùng kết quả (id xác định).
 
@@ -202,6 +203,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-032**: Chunk văn bản quy phạm MUST ghi `cross_refs`: mỗi viện dẫn tới một Điều, Khoản, điểm hoặc văn bản khác là một mục gồm câu chữ gốc, vị trí trong `text.md` và đích (`doc_id`, `locator`), trích bằng code theo research R21 (chủ dự án chốt 2026-12-25). Không xác định chắc được đích thì đích là `null`, MUST NOT đoán. Đợt này chỉ trích và lưu; truy xuất đi theo liên kết chưa làm.
 - **FR-033**: Ảnh, biểu đồ, sơ đồ trong file Word MUST được ghi theo vị trí, không bỏ qua im lặng (chủ dự án chốt 2026-12-25). Nằm trong một Điều hoặc phụ lục thì là lỗi chặn `image_not_read`, nêu locator của đơn vị nhỏ nhất chứa ảnh, xử lý như FR-008; ảnh trong chú thích tính theo chỗ đặt dấu chú thích. Nằm ở phần mở đầu, dòng tiêu đề, nơi nhận hoặc khối chữ ký thì chỉ cảnh báo. Người duyệt chỉ cho qua ảnh không chứa nội dung của văn bản; ảnh có công thức, bảng hoặc chữ thì phải dùng file khác có chữ, hoặc OCR (spec 009).
 - **FR-034**: File phụ lục riêng (`doc_type = phu_luc`) (chủ dự án chốt 2026-12-25): phần chữ đứng trước tên phụ lục không thành chunk. Phần đó chỉ gồm tên cơ quan, quốc hiệu, số hiệu, ngày ban hành và dòng "(Ban hành) kèm theo …" thì cho qua, kèm cảnh báo `appendix_preface`; có chữ khác thì là lỗi chặn `appendix_preface`. Số hiệu ở dòng "kèm theo" khác văn bản mẹ, và khác văn bản gốc mà văn bản mẹ hợp nhất, thì là lỗi chặn `appendix_parent_mismatch`. Hai lỗi này xử lý như FR-008. Văn bản mẹ bị chặn thì phụ lục MUST bị chặn theo, vì chunk phụ lục mang `doc_id` của văn bản mẹ; phụ lục bị chặn thì văn bản mẹ vẫn ra chunk, kèm cảnh báo `appendix_blocked`.
+- **FR-035**: Chỗ kho thiếu căn cứ MUST được nêu ra, không để im lặng (chủ dự án duyệt 2026-12-26). (a) Văn bản đã có chunk, mà một văn bản sửa đổi, bổ sung, thay thế hoặc bãi bỏ nó chưa có chunk (chưa tải, bị chặn, chờ OCR) và kho chưa có VBHN gộp văn bản đó: cảnh báo `amender_not_ingested` trong IngestReport, nêu hai số hiệu, lý do chưa nhập, ngày hiệu lực nếu biết. Nhận ra từ `relations.jsonl` và từ dòng danh mục có `role = Sửa đổi`, lấy các số hiệu sau "Liên quan:" ở cột `notes`; dòng `Sửa đổi` không ghi văn bản bị sửa thì liệt kê riêng, không đoán. (b) Quan hệ `amends` hoặc `replaces` đã duyệt có chữ mới chưa áp dụng tại ngày chạy, mà kho không có chunk nào mang chữ đang áp dụng ở vị trí giao nhau (research R14): cảnh báo `current_text_missing`; khi truy xuất, chunk `sap_hieu_luc` đó MUST mang cờ `thieu_ban_hien_hanh`. Nội dung bổ sung mới (`supplements`) không có bản trước nên không tính là thiếu. Hai cảnh báo không chặn văn bản nào.
 
 ### Key Entities
 
