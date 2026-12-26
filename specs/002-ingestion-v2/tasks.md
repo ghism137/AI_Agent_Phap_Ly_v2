@@ -117,7 +117,8 @@ mở đầu/phụ lục), `source_url` (SC-002).
 - [ ] T060 [US3] Viết `be/intake/cross_refs.py` theo FR-032 và research R21: hàm thuần nhận chữ, vị trí, `doc_id`, cây cấu trúc và danh sách `doc_id` trong kho, trả `Chunk v2.cross_refs`; gọi từ `be/ingestion/v2_chunker.py`; test trong `be/tests/test_intake_cross_refs.py`: mỗi dòng của bảng R21 một ca, `van_ban` đúng bằng đoạn chữ tại vị trí ghi, đích không chắc thì `null`. Cần T010, T012
 - [ ] T034 [US3] Khử trùng theo `Chunk v2.content_hash` (data-model.md §6 và §12, chỉ bỏ khi thời gian hiệu lực nằm trọn trong chunk kia; test cặp luật cũ và luật mới cùng câu chữ, hỏi `as_of` trước ngày thay thế vẫn ra bản cũ; chunk được giữ nhận `contract_types` của chunk bị bỏ) và theo `file_sha256` giữa các văn bản (FR-007); văn bản bị `structure.py` chặn (FR-008) không vào output, có lý do trong IngestReport (T032); sửa `be/ingestion/v2_chunker.py`, test trong `be/tests/test_ingestion_v2_dedupe.py`
 - [ ] T035 [US3] Sửa `be/retrieval/retriever.py`: ưu tiên VBHN theo research R14 (bỏ chunk văn bản gốc khi có chunk VBHN ở vị trí giao nhau, lấy dư `k + 5`; bỏ chunk của văn bản sửa đổi khi VBHN đã gộp nó có trong kết quả), đọc payload `consolidates`, `amended_by_ref`. Hàm so vị trí giao nhau để ở một module dùng chung cho T027, T038; test: trùng hệt, chứa nhau, hai khoảng có Khoản chung, `k2a` trong khoảng `k2-k4`, hậu tố `~{n}`, `d3` không giao với `d36`. Thêm ca vào `be/tests/test_retriever.py`: VBHN `d36k3` và văn bản gốc `d36k2-k4`; hai chunk khác nhóm nhãn thì giữ cả hai; điều khoản chuyển tiếp của văn bản sửa đổi vẫn còn
-- [ ] T036 [US3] Trên VM: đo SC-001 bằng IngestReport và SC-004 bằng `be/eval/run_retrieval.py --collection legal_chunks_v2` so baseline 43/45; xác nhận checksum `legal_chunks` không đổi (FR-009); ghi số đo vào `STATE.md`. Cần T029
+- [ ] T036 [US3] Trên VM: đo SC-001 bằng IngestReport và SC-004 bằng `be/eval/run_retrieval.py --collection legal_chunks_v2` so baseline 43/45; xác nhận checksum `legal_chunks` không đổi (FR-009); ghi số đo vào `STATE.md`. Cần T029. So dense với dense + sparse trên cùng các chunk đó (thêm vector sparse theo cách của `be/retrieval/hybrid.py`, vào collection riêng `legal_chunks_v2_hybrid`), cùng top-k và cùng cách rerank, báo riêng bộ câu đủ ý và bộ câu ngắn (spec 003 FR-009); bật cách nào làm mặc định do chủ dự án quyết theo số đo (#98)
+- [ ] T061 [US3] Lọc lĩnh vực mềm theo FR-011 và research R22: sửa `be/router/semantic_router.py` (tên lĩnh vực theo `domain` của spec 001), `be/rag/reflection.py` và `be/retrieval/retriever.py`; công tắc `DOMAIN_SOFT_FILTER` (mặc định tắt, tắt thì như cũ), `DOMAIN_BOOST` và `COMMON_K` đọc từ biến môi trường; test trong `be/tests/test_retriever.py` bằng client giả: chunk khác lĩnh vực vẫn có mặt, luôn có chunk `chung`, router không chắc thì điểm không đổi, lĩnh vực do người gọi chỉ định vẫn lọc. Chọn `DOMAIN_BOOST` khi kho có dữ liệu HN và DD. Cần T026, T027
 
 **Checkpoint**: US3 qua SC-001, SC-004 → PR.
 
@@ -218,7 +219,7 @@ T013 pdf_text.py | T014 html_text.py | T015 evidence.py
 
 1. Phase 1 + Phase 2.
 2. Phase 3 (US0) tới T023 (test đầu-cuối xanh) → PR.
-3. T024: lô thử 5 văn bản thật. Qua thì mở nhập 56 văn bản theo `Data/danh_muc/catalog.csv`.
+3. T024: lô thử 5 văn bản thật. Qua thì mở nhập các văn bản lao động và `chung` theo `Data/danh_muc/catalog.csv`.
 
 ### Tăng dần
 

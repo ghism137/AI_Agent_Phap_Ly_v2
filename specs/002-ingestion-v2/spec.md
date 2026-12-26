@@ -33,6 +33,13 @@ Sau B5, ingestion (các User Story dưới đây) đọc `manifest.jsonl`, `rela
 - Tên đương sự trong án lệ giữ như bản công bố (spec 001 FR-025).
 - Lỗi của parser v1 là test mặc định của v2: `be/tests/regressions/parser_v1_cases.json`.
 
+## Clarifications
+
+### Session 2026-12-25 (issue #98)
+
+- Q: Router lĩnh vực lọc cứng hay lọc mềm? → A: Lọc mềm: cộng điểm cho lĩnh vực dự đoán, không loại lĩnh vực khác, luôn tìm cả nhóm văn bản dùng chung (FR-011).
+- Q: Có bật tìm kiếm lai dense + sparse không? → A: Chưa. Đo trên kho mới ở T036, so dense với dense + sparse, trên cả câu đủ ý và câu ngắn; không đo kho cũ. ColBERT xem lại sau khi có số đo.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 0 - Xử lý một lô văn bản tải tay tới hàng đợi duyệt (Priority: P1)
@@ -179,7 +186,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **FR-008**: Ingestion MUST kiểm tra cấu trúc (số Điều/Khoản/Điểm tăng liên tục) và chặn văn bản vi phạm không có giải thích. B2 MUST ghi mọi lỗi chặn vào `errors` của `structure.json` rồi chạy tiếp; B4 đưa từng lỗi vào hàng đợi duyệt, mã `structure_error`, mức `block`. Giải thích MUST do người ghi trong `review.json` (`accept` kèm `note`). Cột `notes` của danh mục MUST NOT được coi là lời giải thích, vì cột này dùng cho nhiều việc khác. Agent và code MUST NOT tự ghi giải thích để văn bản qua kiểm tra (chủ dự án chốt 2026-12-25). B5 MUST ghi từng lỗi đã được giải thích kèm nguyên văn lời giải thích vào `accepted_issues` của meta (spec 001 `document-meta.schema.json`); bước chia chunk MUST chỉ bỏ qua lỗi trùng `code` và `detail` với một mục ở đó, lỗi khác vẫn chặn, và MUST NOT đọc `notes` của meta thay cho trường này (chủ dự án chốt 2026-12-25).
 - **FR-009**: Ingestion MUST ghi vào collection mới (ví dụ `legal_chunks_v2`) với checksum, không thay đổi collection cũ.
 - **FR-010**: Hệ thống MUST lưu danh sách điều luật gắn `contract_types` dạng dữ liệu được duyệt, truy xuất được theo loại hợp đồng. Mỗi dòng ghi `doc_id` của văn bản gốc; thẻ MUST được gắn cho chunk của văn bản đó và của mọi VBHN hợp nhất nó (`consolidates`), và MUST NOT mất khi khử trùng (FR-007). Checklist lấy ra theo `as_of` không lặp một quy định hai lần (chủ dự án duyệt 2026-12-26).
-- **FR-011**: Router miền MUST không cắt mất tài liệu của câu hỏi liên miền (lao động + dân sự chung) [NEEDS CLARIFICATION: bỏ lọc miền cứng, hay giữ lọc mềm bằng điểm cộng?]
+- **FR-011**: Lĩnh vực do router dự đoán MUST NOT là điều kiện loại chunk; nó chỉ cộng điểm cho chunk của lĩnh vực đó. Nhóm văn bản dùng chung (`domain = chung`) MUST luôn được tìm, dù router dự đoán lĩnh vực nào (chủ dự án chốt 2026-12-25, #98). Router không chắc thì không cộng điểm. Lĩnh vực do người gọi chỉ định vẫn là bộ lọc, như hiện nay. Mức cộng đo khi kho có dữ liệu hôn nhân gia đình và đất đai; tính năng sau công tắc mặc định tắt (research R22, T061).
 - **FR-012**: B1 MUST nhận file từ `Data/nhap/{nhom}/`, `nhom` là `quy_pham` (`catalog.csv`), `an_le`, `giai_dap` hoặc `ban_an`; không có thư mục riêng cho từng văn bản (chủ dự án chốt 2026-12-23). Riêng `quy_pham` chia theo mảng, là hai chữ đầu của mã: `LD/`, `HN/`, `DD/`, `CH/`; B1 tìm cả trong thư mục con. File khớp với dòng danh mục qua mã ở đầu tên: `{id}.pdf`, `{id}_2.html`, `{id}_pl01.docx`; file không khớp mã nào thì báo, không đoán. Không sửa file trong inbox. Thiếu docx (hoặc PDF khi không có bản chữ), hoặc dòng danh mục thiếu `source_url` thì dừng ở B1. Bản lưu trang nguồn không bắt buộc (spec 001 FR-013): thiếu thì chạy tiếp.
 - **FR-013**: B1 MUST chuyển `.doc` sang `.docx` (giữ file gốc), xử lý PDF theo kết quả FR-025 (`chu`: trích bằng code, `text_source = pdf_text`; `scan`, `scan_co_chu`, `loi_font`, `lan_lon`: `text_source = ocr`, chuyển spec 009; chưa có kết quả, hoặc code và model khác nhau mà người duyệt chưa quyết: dừng), sinh `doc_id` từ `official_number` theo quy tắc spec 001 và đặt tên, đặt thư mục theo spec 001.
 - **FR-014**: B2 MUST tách cấu trúc bằng code, không gọi LLM; trích sẵn bằng code các trường có quy luật (số hiệu, ngày ban hành, cơ quan ban hành, người ký) với `method = file_text` và câu trích.
@@ -221,7 +228,7 @@ lập luận, kết quả của vụ gốc: một vụ mới giống bề ngoài
 - **SC-001**: 0 chunk chỉ là tiêu đề; 0 chunk trùng nguyên văn cùng thời gian hiệu lực trong `legal_chunks_v2` (data-model §12).
 - **SC-002**: 100% chunk lao động có hiệu lực, định danh và `source_url`; 100% chunk có nhãn Điều có `article_title`.
 - **SC-003**: Trên bộ câu hỏi văn bản đã bị thay (E8), tỷ lệ trích văn bản hết hiệu lực (stale rate) với `as_of` hôm nay bằng 0.
-- **SC-004**: Độ phủ Điều top-5 trên bộ golden retrieval lao động không giảm so với baseline (43/45 trước v2).
+- **SC-004**: Độ phủ Điều top-5 trên bộ golden retrieval lao động (câu đủ ý) không giảm so với baseline (43/45 trước v2). Đo cả dense và dense + sparse, thêm bộ câu ngắn của spec 003 FR-009; bộ câu ngắn chưa có baseline nên lần đầu chỉ ghi số đo (#98).
 - **SC-005**: Lô thử 5 văn bản (User Story 0) đi hết B1–B4 không cần thao tác tay ngoài B3 và B5; báo cáo bắt đúng mọi ca cài sẵn.
 - **SC-006**: 0 giá trị `method = agent` vào `manifest.jsonl` mà không có câu trích đã kiểm và `verified_by`.
 - **SC-007**: Trên các Điều dài của kho lao động, cách chia của FR-006 không làm giảm độ phủ Điều top-5 so với gom các Khoản liền nhau tới `CHUNK_MAX_CHARS` (đo bằng `be/eval/run_retrieval.py`); 0 chunk cắt giữa Khoản khi Khoản không dài hơn `CHUNK_MAX_CHARS`; Khoản dài hơn chỉ được cắt ở ranh giới điểm hoặc câu (FR-006).

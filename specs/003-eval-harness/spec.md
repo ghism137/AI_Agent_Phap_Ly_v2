@@ -56,7 +56,7 @@ thiếu nội dung, căn cứ pháp lý cũ (S17). Có công cụ chấm precisi
 ### User Story 4 - Bộ PII, injection và văn bản đã bị thay (Priority: P2)
 
 Có bộ hợp đồng gán nhãn PII để đo recall che và leak rate; 10–20 ca prompt injection trong tài liệu; 20–30 câu hỏi rơi vào
-văn bản đã bị thay để đo stale rate (E4, E8).
+văn bản đã bị thay để đo stale rate (E4, E8); một bộ câu ngắn, thiếu thông tin để đo truy xuất trên cách hỏi thật của người dùng (FR-009).
 
 ### Edge Cases
 
@@ -76,6 +76,7 @@ văn bản đã bị thay để đo stale rate (E4, E8).
 - **FR-006**: Công cụ chấm MUST tính precision, recall theo loại lỗi, chi phí mỗi hợp đồng và chi phí mỗi lỗi bắt đúng.
 - **FR-007**: Hệ thống MUST có cache kết quả để chạy lại eval không gọi lại API khi đầu vào không đổi.
 - **FR-008**: Dữ liệu eval MUST chỉ là tài liệu tự soạn, mẫu công khai hoặc đã ẩn danh.
+- **FR-009**: Harness MUST có bộ câu hỏi ngắn, thiếu thông tin (ví dụ "nghỉ việc báo trước bao lâu"), chạy bằng cùng lệnh đo truy xuất và báo số riêng với bộ câu đủ ý (chủ dự án chốt 2026-12-25, #98). Mỗi câu ghi mọi Điều được coi là đúng, vì câu thiếu thông tin có thể ứng với nhiều Điều; đáp án do người duyệt. Bộ thử 16 câu trước đây quá nhỏ: đúng hay sai một câu đã lệch 6 điểm phần trăm.
 
 ### Key Entities
 

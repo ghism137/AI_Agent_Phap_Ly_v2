@@ -126,7 +126,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục
   (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019). Mục `structure_error` chỉ nhận `accept` kèm `note`, vì `note` là lời giải
   thích được chép vào meta (FR-008, chủ dự án chốt 2026-12-25).
-- **Lý do**: 56 văn bản, 2–3 người duyệt; constitution VIII (đơn giản trước).
+- **Lý do**: khoảng 190 văn bản cho lao động và `chung`, 2–3 người duyệt; constitution VIII (đơn giản trước).
 - **Đã xét**: trang duyệt trong `fe/` (tốn công, để sau nếu số văn bản tăng); sửa thẳng `.meta.json` (mất dấu ai sửa gì).
 
 ## R12. Hiệu lực cấp chunk từ quan hệ đã duyệt
@@ -195,9 +195,6 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## Không xử lý trong plan này
 
-- **FR-011 (router miền liên lĩnh vực)**: còn `NEEDS CLARIFICATION`, chờ chủ dự án quyết ở #18. Không phụ thuộc vào
-  B1–B5 hay chunk v2; tách thành việc riêng sau khi #18 có quyết định. Ingestion v2 vẫn ghi `domain`, `groups` vào
-  payload để cả hai cách (lọc cứng, lọc mềm) dùng được.
 - OCR PDF scan: spec 009.
 
 ## R17. Chia theo ngữ nghĩa cho phần Nhận định của án lệ
@@ -331,3 +328,14 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Dùng ở đâu**: spec 004 FR-004 lấy `cross_refs` làm đầu vào cho `citation_links`, không trích lại. Chỗ này chỉ ghi đích chắc chắn; phần đoán ứng viên thuộc spec 004.
 - **Đã xét**: GraphRAG đầy đủ, LLM tự rút thực thể và quan hệ (tốn, có thể tạo liên kết sai, trong khi luật đã ghi rõ viện dẫn); cơ sở dữ liệu đồ
   thị riêng (thêm một dịch vụ phải vận hành, chưa cần khi chỉ đi một bước).
+
+## R22. Lọc lĩnh vực mềm (FR-011)
+
+- **Quyết định** (#98, chủ dự án chốt 2026-12-25: cộng điểm, không loại lĩnh vực khác, luôn tìm nhóm dùng chung). Cách làm: trong mỗi nhóm nhãn
+  hiệu lực (R13), lấy ứng viên bằng hai truy vấn cùng câu hỏi: một không lọc lĩnh vực, một chỉ lấy `domain = chung` (tối đa `COMMON_K`);
+  gộp theo `chunk_id`, cộng `DOMAIN_BOOST` cho chunk thuộc lĩnh vực dự đoán, xếp lại rồi mới rerank. Điểm cộng chỉ ảnh hưởng việc chọn ứng viên,
+  không đổi điểm của reranker, vì reranker đã đọc cả câu hỏi và nội dung chunk.
+- **Tên lĩnh vực**: router v1 dùng `dan_su`, `hang_hai`, `hinh_su`, `lao_dong`, `to_tung_dan_su`, `to_tung_hinh_su`; kho v2 dùng `lao_dong`,
+  `hon_nhan_gia_dinh`, `dat_dai`, `chung` (spec 001). Chỉ `lao_dong` trùng nhau, nên router phải đổi bộ ví dụ theo tên của spec 001 trước khi dùng với kho v2.
+- **Đã xét**: giữ lọc cứng và chỉ bỏ lọc khi không có kết quả, như hiện nay (câu hỏi chạm hai lĩnh vực vẫn có kết quả ở một lĩnh vực nên không bao giờ
+  được mở rộng); bỏ hẳn router (mất tín hiệu có ích khi kho lớn lên).
