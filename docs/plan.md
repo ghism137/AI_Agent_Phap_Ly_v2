@@ -20,7 +20,7 @@ Mục tiêu theo thứ tự: hoàn thành đồ án với hệ thống chạy đ
 
 Giữ đủ bảy use case. Khi cần, hạ mức chất lượng hoặc bảo mật của từng phần, không cắt use case.
 
-## 2. Nguyên tắc (tóm tắt constitution v1.2.0)
+## 2. Nguyên tắc (tóm tắt constitution v1.3.0)
 
 - Mọi khẳng định có căn cứ; số hiệu văn bản và Điều/Khoản do code dựng từ `chunk_id`, không do model viết.
 - LLM trích xuất, code tính toán (số học `Decimal` trong rule engine).
