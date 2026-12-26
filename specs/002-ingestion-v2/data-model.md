@@ -99,7 +99,7 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
 | `doc_type_mismatch` | `doc_type` B3 khác B1 | warn |
 | `agent_value` | Mọi giá trị `method = agent` (spec 001 FR-016) | warn |
 | `agent_conflict` | Mục `conflicts` do B3 ghi | warn |
-| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 (gồm `valid_from` văn bản không ghi rõ; `status` trống trong danh mục thì coi là `chua_xac_dinh`, không chặn): người duyệt điền theo `source_url` | block |
+| `missing_required` | Trường bắt buộc vẫn trống sau B1–B3 (gồm `valid_from` văn bản không ghi rõ; `valid_to` khi `status = het_hieu_luc_toan_bo`, spec 001 FR-029; `status` trống trong danh mục thì coi là `chua_xac_dinh`, không chặn): người duyệt điền theo `source_url` | block |
 | `status_conflict` | Bộ đọc kết luận `status` khác danh mục (FR-027): lấy kết luận của bộ đọc, ghi cả hai giá trị và câu trích. Căn cứ của bộ đọc trái nhau: không kết luận, giữ danh mục | warn; căn cứ trái nhau: block |
 | `status_unconfirmed` | `status` lấy từ danh mục, bộ đọc không kết luận được, giá trị khác `chua_xac_dinh`; hết khi `review.json` có quyết định, B5 ghi `method = human`, `source_url`, `checked_at` và `status_checked_at` = ngày duyệt | block |
 | `partial_repeal_without_relation` | `het_hieu_luc_mot_phan` không có quan hệ nhắm vào vị trí cụ thể (spec 001 FR-018) | warn |
@@ -123,7 +123,7 @@ không được xét. Mẫu câu bổ sung chốt khi chạy trên văn bản th
    (spec 001 FR-017);
 5. đổi `download_status = da_duyet` trong `catalog.csv` (giữ BOM, thứ tự cột, thứ tự dòng);
 6. kết luận lại `status` (research R19) cho văn bản này và mọi văn bản bị quan hệ của nó tác động. Khác giá trị đang có thì
-   ghi giá trị mới vào meta, manifest, cột `status` của danh mục và thêm dòng vào `xu_ly/bao_cao_hieu_luc.csv` (FR-027). Văn bản bị
+   ghi giá trị mới vào meta, manifest (thành `het_hieu_luc_toan_bo` thì ghi cả `valid_to` và `provenance` của nó), cột `status` của danh mục và thêm dòng vào `xu_ly/bao_cao_hieu_luc.csv` (FR-027). Văn bản bị
    tác động chưa nhập kho thì chỉ đổi danh mục và ghi báo cáo.
 
 Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và chạy lại ra cùng nội dung.

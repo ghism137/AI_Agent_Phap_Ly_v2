@@ -394,6 +394,26 @@
       }
     },
     {
+      "$comment": "FR-029: truy xuất lọc theo ngày, nên hết hiệu lực toàn bộ phải có ngày hết",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "het_hieu_luc_toan_bo"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "valid_to": {
+            "$ref": "common.schema.json#/$defs/date"
+          }
+        }
+      }
+    },
+    {
       "if": {
         "properties": {
           "is_consolidated": {

@@ -225,7 +225,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   | `repeals`/`replaces` nhắm vào cả văn bản, `effective_from` ≤ mốc | `het_hieu_luc_toan_bo`, `valid_to = effective_from − 1 ngày` |
   | `valid_from` của chính văn bản > mốc | `chua_co_hieu_luc` |
   | `repeals`/`replaces`/`amends` nhắm vào Điều/Khoản cụ thể, `effective_from` ≤ mốc | `het_hieu_luc_mot_phan` |
-  | Trang nguồn đã lưu ghi tình trạng hiệu lực | Theo trang |
+  | Trang nguồn đã lưu ghi tình trạng hiệu lực | Theo trang; hết hiệu lực toàn bộ thì lấy cả ngày hết làm `valid_to`, trang không ghi ngày thì B4 báo `missing_required` |
   | Danh mục ghi `chua_co_hieu_luc` nhưng `valid_from` ≤ mốc | `con_hieu_luc` |
   | Không có căn cứ nào ở trên | Không kết luận, giữ danh mục |
 
