@@ -213,7 +213,7 @@ trong file 4 mục 9 (`contract_types`); `doc_id` là văn bản gốc, không g
 |---|---|
 | `loai` | `noi_dung`: hợp đồng ghi gì; `hinh_thuc`: văn bản, công chứng, chứng thực, đăng ký; `dieu_kien`: điều kiện của các bên hoặc của tài sản |
 | `muc_do` | `bat_buoc`: luật ghi phải có, phải làm; `nen_co`: luật ghi "có thể có" hoặc chỉ gợi ý; `cam`: luật cấm, hoặc đặt giới hạn không được vượt |
-| `evidence` | Câu trích nguyên văn cho thấy mức độ; phải có trong chunk ở vị trí `locator` |
+| `evidence` | Câu trích nguyên văn cho thấy mức độ; phải có trong văn bản ở `locator` hoặc ở đơn vị cha của nó, vì chữ "phải" thường nằm ở câu dẫn của Điều |
 | `verified_by` | Người duyệt; trống thì là bản nháp, không được nạp |
 
 Thẻ `contract_types` trên chunk chỉ dùng để tìm; `loai` và `muc_do` đọc từ file này, vì một Điều có thể có mức khác nhau ở hai loại hợp đồng.
