@@ -1,6 +1,7 @@
 ---
 id: YYYY-MM-DD-NN
 prev: YYYY-MM-DD-NN-slug.md
+phien: <mã phiên trong STATE.md: crawl | parser | kien-truc | kiem-pr>
 branch: ide/NNN-ten (worktree .worktrees/NNN-ten) | main
 spec: NNN-ten | —
 commits: <hash đầu>..<hash cuối> | PR #n
