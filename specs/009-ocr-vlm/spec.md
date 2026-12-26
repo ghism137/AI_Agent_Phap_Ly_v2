@@ -22,6 +22,10 @@ Nguồn: Doc_for_v2 file 1 (OCR + VLM, H4), file 3 (O1–O3, E5).
 - Q: Văn bản giải đáp vướng mắc của Tòa dạng scan xử lý thế nào? → A: OCR rồi người duyệt đối chiếu từng từ với bản scan trước khi nhập.
 - Q: Che PII nằm ở đâu? → A: Có thể xây thành hệ thống riêng: che trước khi gửi API ngoài và che trong câu trả lời trả cho người dùng. Thiết kế thuộc spec 005.
 
+### Session 2026-12-26
+
+- Q: Văn bản quy phạm dạng scan có thuộc spec này không? → A: Có (chủ dự án duyệt 2026-12-26). Mức đối chiếu của người duyệt còn mở, xem FR-009.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Tải ảnh hợp đồng và rà soát như file chữ (Priority: P1)
@@ -57,6 +61,7 @@ Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phư
 - Model tự host không sẵn sàng (VM tắt, lỗi): với ảnh người dùng, báo chưa đọc được và cho thử lại; không tự chuyển sang API ngoài.
 - Ảnh nghiêng, mờ, nhiều cột: báo chất lượng thấp.
 - PDF trộn trang có lớp chữ và trang scan.
+- PDF có lớp chữ nhưng là chữ do máy khác OCR: xử lý như scan (FR-004).
 
 ## Requirements *(mandatory)*
 
@@ -65,11 +70,12 @@ Có số CER, CER chữ số, chi phí và thời gian của ít nhất hai phư
 - **FR-001**: Hệ thống MUST chuyển ảnh/PDF scan thành văn bản có vị trí (trang, vùng) cho từng dòng.
 - **FR-002**: Văn bản thu được MUST đi vào cùng luồng tách điều khoản và che PII của spec 005.
 - **FR-003**: Mỗi con số trích từ tài liệu scan MUST giữ liên kết tới vùng ảnh gốc.
-- **FR-004**: Hệ thống MUST ưu tiên lớp chữ khi PDF có lớp chữ.
+- **FR-004**: Hệ thống MUST dùng lớp chữ khi PDF có lớp chữ dùng được, xét theo từng trang. Lớp chữ do máy khác OCR đè lên ảnh scan (`scan_co_chu`) hoặc vỡ font (`loi_font`) MUST NOT được dùng; trang đó phải OCR lại (spec 001 FR-012, spec 002 FR-025; chủ dự án duyệt 2026-12-26).
 - **FR-005**: Phương án đọc ảnh MUST chọn được qua cấu hình; mặc định là VLM/OCR open-weight tự host, dự phòng OpenAI vision trong giới hạn của FR-006. Model cụ thể chọn theo số đo của User Story 3.
 - **FR-006**: Ảnh tài liệu người dùng MUST NOT gửi tới API ngoài, kể cả khi model tự host lỗi. OpenAI vision chỉ nhận ảnh giả lập, mẫu công khai hoặc đã ẩn danh. Ảnh tài liệu người dùng MUST NOT gửi tới API có máy chủ tại Trung Quốc (constitution VI).
 - **FR-007**: PII MUST được che ngay sau khi có chữ, trước mọi lời gọi API ngoài, và được quét lại trong câu trả lời trả cho người dùng, bằng cùng cơ chế che của spec 005 (FR-005, FR-007).
 - **FR-008**: Văn bản giải đáp vướng mắc dạng scan (spec 001 FR-026, spec 002 FR-023) MUST được OCR giữ ngắt trang, rồi người duyệt đối chiếu từng từ với bản scan trước khi nhập. Đây là văn bản công khai nên FR-006 không áp dụng.
+- **FR-009**: Văn bản quy phạm dạng `scan`, `scan_co_chu`, `loi_font`, và các trang scan của file `lan_lon` (spec 002 FR-013, FR-025) MUST được OCR giữ ngắt trang, bảng ở dạng bảng Markdown, rồi đi tiếp từ B2 với `text_source = ocr` (chủ dự án duyệt 2026-12-26). FR-006 không áp dụng vì là văn bản công khai. Bản chữ MUST được người đối chiếu với bản scan trước khi B5 duyệt. [NEEDS CLARIFICATION: đối chiếu từng từ như FR-008, hay đọc bằng hai model rồi người chỉ xem chỗ hai bản khác nhau cùng toàn bộ số, ngày, số hiệu, số Điều/Khoản và bảng?] Chưa chốt thì áp dụng như FR-008.
 
 ### Key Entities
 
