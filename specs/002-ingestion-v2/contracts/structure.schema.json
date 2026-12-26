@@ -11,8 +11,10 @@
     "parser_version",
     "stopped",
     "nodes",
+    "excluded_ranges",
     "footnotes",
     "fields",
+    "errors",
     "issues"
   ],
   "$defs": {
@@ -96,6 +98,19 @@
         "is_precedent_holding": {
           "type": "boolean",
           "description": "Chỉ ở đoạn nhận định: được trích trong Nội dung án lệ"
+        },
+        "provision_roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "hieu_luc",
+              "chuyen_tiep",
+              "trach_nhiem"
+            ]
+          },
+          "description": "Chỉ ở Điều thuộc phần thi hành (spec 002 FR-030); không nhận được thì bỏ trường"
         }
       }
     }
@@ -145,6 +160,36 @@
       },
       "description": "Ký tự tính trên text.md"
     },
+    "excluded_ranges": {
+      "type": "array",
+      "description": "Vùng của text.md không thuộc nút nào, không chia chunk (FR-029)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "char_start",
+          "char_end",
+          "reason"
+        ],
+        "properties": {
+          "char_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "enum": [
+              "noi_nhan",
+              "chu_ky",
+              "tieu_de"
+            ]
+          }
+        }
+      }
+    },
     "footnotes": {
       "type": "array",
       "items": {
@@ -182,7 +227,8 @@
         "enum": [
           "official_number",
           "issued_date",
-          "issuer"
+          "issuer",
+          "signers"
         ]
       },
       "additionalProperties": {
@@ -198,6 +244,28 @@
           }
         }
       }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Lỗi chặn duyệt tới khi người duyệt giải thích (FR-008, FR-033, FR-034). B4 đưa vào hàng đợi, mã structure_error"
     },
     "issues": {
       "type": "array",
@@ -218,7 +286,37 @@
           }
         }
       },
-      "description": "Cấu trúc bất thường không chặn (ví dụ số Điều nhảy có notes giải thích)"
+      "description": "Chỗ bất thường không chặn (ví dụ ảnh ở khối chữ ký)"
+    },
+    "removed_lines": {
+      "type": "array",
+      "description": "Chỉ với text_source = pdf_text: dòng đầu/chân trang, số trang đã bỏ khi tạo text.md (research R5)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "text",
+          "reason"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "dau_trang",
+              "chan_trang",
+              "so_trang"
+            ]
+          }
+        }
+      }
     }
   }
 }

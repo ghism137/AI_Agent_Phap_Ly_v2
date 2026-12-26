@@ -1,6 +1,7 @@
 <!--
 Sync Impact Report
-- Version: 1.1.0 → 1.2.0 (MINOR: nguyên tắc VI đổi sang mức riêng tư cho đồ án, ưu tiên model tự host; Ràng buộc kỹ thuật thêm hạ tầng GCP, chiến lược model, ngân sách mới, giữ đủ UC1–UC7)
+- Version: 1.2.0 → 1.3.0 (MINOR: nguyên tắc V thêm ngoại lệ cho kho mẫu hợp đồng: được có mẫu của bên không thuộc nhà nước, chỉ để người dùng tham khảo, bắt buộc cảnh báo, code chặn không cho LLM nhận; chủ dự án duyệt 2026-12-26; chi tiết ở spec 011 FR-003, FR-010, FR-011)
+- Trước đó: 1.1.0 → 1.2.0 (MINOR: nguyên tắc VI đổi sang mức riêng tư cho đồ án, ưu tiên model tự host; Ràng buộc kỹ thuật thêm hạ tầng GCP, chiến lược model, ngân sách mới, giữ đủ UC1–UC7)
 - Trước đó: 1.0.0 → 1.1.0 (MINOR: luật repo/nhánh IDE–AI Studio và quy trình handoff)
 - Trước đó: (template) → 1.0.0 (ratified lần đầu)
 - Nguồn: Doc_for_v2 file 1–5 (19/12/2026), AGENTS.md của repo, đánh giá 20/12/2026
@@ -45,6 +46,9 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
   Thiếu trường bắt buộc, sai nguồn, trùng hash → bị chặn, có báo lỗi cụ thể.
 - Chỉ nguồn nhà nước bậc 1–2. Không có giá trị giả (ngày `01-01` giữ chỗ, tên "Văn bản X", dữ liệu "mock")
   trong kho dùng để đánh giá.
+- Ngoại lệ duy nhất về nguồn là kho mẫu hợp đồng: được có mẫu của bên không thuộc nhà nước, gắn nhãn tham khảo. Mẫu đó
+  chỉ để người dùng tự xem và luôn kèm lời cảnh báo; không vào kho luật, không làm căn cứ. Code phải chặn, không cho
+  LLM nhận nội dung mẫu đó hay dựa vào nó để sinh; mẫu thiếu nhãn nguồn thì coi như mẫu tham khảo.
 - Mọi tầng (retrieval, tool, rule, validator, prompt) đọc cùng một nguồn trạng thái; không tầng nào tự suy đoán riêng.
 
 ### VI. Riêng tư ở mức đồ án; tài liệu người dùng ở lại hạ tầng tự quản khi có thể
@@ -112,4 +116,4 @@ Mục tiêu theo thứ tự: (1) hoàn thành đồ án với hệ thống chạ
 - Sửa constitution: ghi Sync Impact Report, tăng phiên bản theo semver (MAJOR: bỏ/đổi nghĩa nguyên tắc; MINOR: thêm
   nguyên tắc/mục; PATCH: diễn đạt), chủ dự án duyệt.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-20
+**Version**: 1.3.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-26

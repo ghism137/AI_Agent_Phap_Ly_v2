@@ -23,7 +23,7 @@
   "properties": {
     "chunk_id": {
       "type": "string",
-      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2}|__TA-[A-Z0-9]+(-[A-Z0-9]+)*)?#(d[0-9]+(dd|[a-z])?(k[0-9]+[a-z]?(-k[0-9]+[a-z]?)?)?(p[a-z]{1,2}(-p[a-z]{1,2})?)?|mo-dau|pl[0-9]{2}(-[0-9]+)?|al-(the|nguon|vi-tri|khai-quat|quy-dinh|tu-khoa|vu-an|nhan-dinh|quyet-dinh|noi-dung)(-d[0-9]+(-d[0-9]+)?)?|ba-(dau|vu-an|nhan-dinh|quyet-dinh)(-d[0-9]+(-d[0-9]+)?)?|gd-(dau|p[0-9]+(-c[0-9]+)?))(~[1-9][0-9]*)?$",
+      "pattern": "^[0-9]+(_[0-9]{4})?_[A-Z0-9]+(-[A-Z0-9]+)*(__(pl|mau)[0-9]{2}|__TA-[A-Z0-9]+(-[A-Z0-9]+)*)?#(d[0-9]+(dd|[a-z])?(k[0-9]+(dd|[a-z])?(-k[0-9]+(dd|[a-z])?)?)?(p[a-z]{1,2}(-p[a-z]{1,2})?)?|mo-dau|pl[0-9]{2}(-[0-9]+)?|al-(the|nguon|vi-tri|khai-quat|quy-dinh|tu-khoa|vu-an|nhan-dinh|quyet-dinh|noi-dung)(-d[0-9]+(-d[0-9]+)?)?|ba-(dau|vu-an|nhan-dinh|quyet-dinh)(-d[0-9]+(-d[0-9]+)?)?|gd-(dau|p[0-9]+(-c[0-9]+)?))(~[1-9][0-9]*)?$",
       "description": "{doc_id}#{locator}, thêm ~{n} khi một đơn vị (Khoản, điểm, đoạn, câu hỏi–đáp) bị chia thành nhiều mảnh: d12k3pb~1, d12k3pb~2. Phần trước dấu ~ là vị trí trong văn bản, dùng để trích dẫn và nối quan hệ (FR-020)"
     },
     "doc_id": {
@@ -46,14 +46,14 @@
     },
     "article": {
       "type": "string",
-      "pattern": "^[0-9]+[a-z]?$"
+      "pattern": "^[0-9]+(dd|[a-z])?$"
     },
     "article_title": {
       "type": "string"
     },
     "clause": {
       "type": "string",
-      "pattern": "^[0-9]+[a-z]?$"
+      "pattern": "^[0-9]+(dd|[a-z])?$"
     },
     "point": {
       "type": "string",
@@ -62,7 +62,7 @@
     "content": {
       "type": "string",
       "minLength": 1,
-      "description": "NFC; không còn dấu chú thích; bảng dạng bảng Markdown"
+      "description": "NFC; không còn dấu chú thích; bảng dạng bảng Markdown. Nguyên văn text.md tại char_start–char_end, trừ hàng tiêu đề lặp lại ở mảnh của bảng dài (spec 002 FR-006)"
     },
     "footnotes": {
       "type": "array",
@@ -96,7 +96,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "Mã đơn vị cha trong cây cấu trúc: {doc_id}#{locator cha}, không có hậu tố ~{n}. Dùng để gom chunk cùng cha; không bắt buộc có chunk mang đúng mã này (spec 002 data-model §6)"
     },
     "valid_from": {
       "$ref": "common.schema.json#/$defs/date"
@@ -122,8 +123,16 @@
     "cross_refs": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "$ref": "common.schema.json#/$defs/legal_ref",
+        "required": [
+          "van_ban",
+          "doc_id",
+          "locator",
+          "char_start",
+          "char_end"
+        ]
+      },
+      "description": "Viện dẫn trong chunk; doc_id hoặc locator = null khi chưa nối được (spec 002 FR-032)"
     },
     "has_table": {
       "type": "boolean"
@@ -170,7 +179,7 @@
         "recursive",
         "semantic"
       ],
-      "description": "Cách cắt ra chunk: theo cấu trúc (Điều/Khoản/Điểm, mục án lệ), chia đệ quy (đoạn → câu khi một đơn vị vượt ngưỡng), chia theo ngữ nghĩa (gom đơn vị liền nhau theo độ giống nghĩa); spec 002 data-model §6, §10"
+      "description": "Cách cắt ra chunk: theo cấu trúc (Điều/Khoản/Điểm, mục án lệ), chia đệ quy (đoạn → câu khi một đơn vị vượt ngưỡng), chia theo ngữ nghĩa (gom đơn vị liền nhau theo độ giống nghĩa; chỉ ở Nhận định của án lệ); spec 002 data-model §6, §10"
     },
     "segmenter": {
       "type": [
@@ -193,6 +202,23 @@
         "hoi_dap"
       ],
       "description": "Chỉ có ở án lệ, bản án, giải đáp: vai trò của phần (spec 002 data-model §10, §11). noi_dung = Nội dung án lệ; hoi_dap = một cặp hỏi–đáp"
+    },
+    "provision_roles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "hieu_luc",
+          "chuyen_tiep",
+          "trach_nhiem"
+        ]
+      },
+      "description": "Chỉ ở Điều thuộc phần thi hành (spec 002 FR-030); không nhận được thì bỏ trường"
+    },
+    "appendix_title": {
+      "type": "string",
+      "description": "Chỉ ở chunk phụ lục (plNN): tên phụ lục"
     }
   },
   "allOf": [

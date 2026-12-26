@@ -9,7 +9,10 @@
     "required": [
       "contract_type",
       "doc_id",
-      "locator"
+      "locator",
+      "loai",
+      "muc_do",
+      "evidence"
     ],
     "properties": {
       "contract_type": {
@@ -21,6 +24,30 @@
       },
       "locator": {
         "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/locator"
+      },
+      "loai": {
+        "enum": [
+          "noi_dung",
+          "hinh_thuc",
+          "dieu_kien"
+        ]
+      },
+      "muc_do": {
+        "enum": [
+          "bat_buoc",
+          "nen_co",
+          "cam"
+        ],
+        "description": "bat_buoc chỉ khi luật ghi phải có; 'có thể có' là nen_co (spec 002 FR-010)"
+      },
+      "evidence": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Câu trích nguyên văn cho thấy mức độ"
+      },
+      "verified_by": {
+        "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/member",
+        "description": "Trống thì là bản nháp, không được nạp"
       },
       "note": {
         "type": "string"

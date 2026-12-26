@@ -14,7 +14,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R2. Một bộ tách cấu trúc dùng chung cho B2 và ingestion v2
 
-- **Quyết định**: `be/intake/structure.py` tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
+- **Quyết định**: gói `be/intake/structure/` (hàm vào: `parse_text`; chia file theo thể loại để mỗi file dưới 300 dòng) tách Phần/Chương/Mục/Điều/Khoản/Điểm, kiểm số tăng liên tục (FR-008), sinh
   `locator` theo spec 001. B2 dùng để ghi `structure.json`; ingestion v2 gọi lại cùng hàm trên file đã duyệt (xác định,
   nên ra cùng kết quả) thay vì đọc `xu_ly/` (thư mục tạm, không commit).
 - **Lý do**: hai bộ tách khác nhau thì `locator` của quan hệ (B3/B4) và `chunk_id` (ingestion) có thể lệch nhau.
@@ -27,6 +27,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   Đoạn văn theo thứ tự thân văn bản; bảng → bảng Markdown (FR-020 spec 001); `w:footnoteReference` → dấu `[^n]` tạm trong
   `text.md`, nội dung chú thích ghi riêng. Chú thích kiểu chữ thường (số mũ `[1]` và khối chú thích cuối văn bản, hay gặp
   ở VBHN tải từ cổng) được nhận bằng mẫu và đánh dấu như trên.
+  Ảnh, biểu đồ, sơ đồ không đọc được thành chữ: ghi vị trí trong `text.md`, không chèn ký hiệu vào chữ (FR-033).
   Số tự đánh của Word (`w:numPr` trỏ tới `word/numbering.xml`: `lvlText` như `"Điều %1."`, `start` và ghi đè `w:lvlOverride/w:startOverride` theo `numId`) được tính lại và chèn vào đầu đoạn, vì chữ trong docx không chứa số Điều/Khoản/Điểm đó.
 - **Lý do**: `python-docx` không đọc chú thích và không giữ vị trí dấu chú thích trong run; `text.md` phải là bản chữ
   duy nhất mà B3 chép câu trích và B4 đối chiếu (R7), nên cần kiểm soát từng ký tự.
@@ -47,7 +48,23 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - **Quyết định**: thêm `pypdf` (thuần Python, giấy phép BSD). PDF có lớp chữ khi trung bình ≥ 200 ký tự chữ/trang và
   ≥ 1% ký tự có dấu tiếng Việt (lọc PDF mã hóa font hỏng). Có: trích bằng code, `text_source = pdf_text`. Không: dừng ở
-  B1 với cờ `ocr` (spec 009). Không bao giờ OCR PDF có lớp chữ (spec 001 FR-012).
+  B1 với cờ `ocr` (spec 009). Không OCR PDF có lớp chữ dùng được (spec 001 FR-012).
+  Ngưỡng trên chỉ là phép đo của code; quyết định cuối theo FR-025: `scan_co_chu` và `loi_font` có thể vượt ngưỡng nhưng vẫn phải OCR.
+- **Làm sạch chữ từ PDF** (chủ dự án chốt 2026-12-25). Chỉ được làm năm việc, ngoài ra không thêm, bớt hay sửa chữ nào:
+  - bỏ dòng đầu trang, chân trang (ví dụ "CÔNG BÁO/Số …/Ngày …") và số trang. Dòng chỉ bị bỏ khi nằm ở mép trang **và** khớp mẫu đầu
+    trang công báo, là số trang, hoặc lặp lại ở nhiều trang;
+  - nối dòng bị ngắt giữa câu; không nối vào trước dòng mở một Phần, Chương, Mục, Điều, Khoản, điểm hay hàng của bảng;
+  - chuẩn hóa NFC và khoảng trắng;
+  - tách chú thích chân trang của văn bản hợp nhất sang `footnotes`, để lại dấu `[^n]` ở chỗ đánh số trong thân. Chỉ tách khi đoạn chữ nhỏ hơn
+    cỡ chữ thân, nằm dưới mọi dòng thân của trang và mở đầu bằng số nhỏ hơn nữa, số tăng liên tục. Chú thích riêng của biểu mẫu đánh số lại từ 1 thì
+    để nguyên. Lý do: chú thích lẫn vào thân làm sai số Khoản, và chữ của văn bản khác thành nội dung của Điều;
+  - đặt lại hộp chữ theo tọa độ khi thư viện trả nó về cuối trang mà chỗ của nó ở phía trên đang trống; ghi cảnh báo `text_box_moved:<trang>`.
+    Lý do: tên văn bản nằm trong hộp chữ rơi vào giữa một Điều.
+
+  Mọi dòng bị bỏ được ghi vào `structure.json` (`removed_lines`: trang, chữ, lý do). Kiểm bằng code: chữ pypdf trích ra = `text.md` +
+  `removed_lines` + `footnotes` khi không tính khoảng trắng và dấu `[^n]`; lệch thì dừng văn bản.
+- **Bảng trong PDF** (chủ dự án chốt 2026-12-25): chữ trích ra mất cột, mất ô trống, có khi mất quan hệ với hàng tiêu đề, nên một con số có thể bị đọc
+  sang cột khác. Không dựng lại bảng bằng suy đoán. Văn bản có bảng mang cảnh báo `pdf_table_raw`; B4 đưa vào hàng đợi duyệt để người duyệt so với bản PDF.
 - **Đã xét**: PyMuPDF (giấy phép AGPL, không hợp với repo public dùng làm CV); `pdfminer.six` (chậm hơn, API rườm rà).
 
 ## R6. Trang nguồn đã lưu: chữ hiển thị bằng `html.parser`
@@ -107,45 +124,54 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Quyết định**: `python -m intake review <id>` in các mục bị gắn cờ; người duyệt điền `xu_ly/{id}/review.json` (chấp
   nhận, sửa giá trị kèm câu trích mới `method = human`, hoặc bỏ); `python -m intake approve <id> --by <tên>` chạy lại B4 trên
   kết quả đã sửa, chỉ ghi khi không còn lỗi chặn. Từ chối khi `--by` bằng `assignee` của dòng danh mục
-  (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019).
-- **Lý do**: 56 văn bản, 2–3 người duyệt; constitution VIII (đơn giản trước).
+  (spec 002 FR-017); không đối chiếu danh sách thành viên (spec 001 FR-019). Mục `structure_error` chỉ nhận `accept` kèm `note`, vì `note` là lời giải
+  thích được chép vào meta (FR-008, chủ dự án chốt 2026-12-25).
+- **Lý do**: khoảng 190 văn bản cho lao động và `chung`, 2–3 người duyệt; constitution VIII (đơn giản trước).
 - **Đã xét**: trang duyệt trong `fe/` (tốn công, để sau nếu số văn bản tăng); sửa thẳng `.meta.json` (mất dấu ai sửa gì).
 
 ## R12. Hiệu lực cấp chunk từ quan hệ đã duyệt
 
-- **Quyết định**: chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt nhắm vào đúng `locator` (và
-  các locator con):
-  - `repeals`, `replaces` nhắm vào chunk của văn bản đích: `valid_to = effective_from − 1 ngày`.
-  - `amends`, `supplements` nhắm vào chunk của văn bản gốc: `valid_to = effective_from − 1 ngày`; chunk cùng locator
-    trong VBHN hợp nhất quan hệ đó: `valid_from = effective_from`.
-  - Nhiều quan hệ cùng locator: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
+- **Hiệu lực riêng trong chính văn bản** (FR-031, chủ dự án chốt 2026-12-25): trước khi áp quan hệ, chunk thuộc một vị trí trong
+  `effective_exceptions` (hoặc vị trí con) lấy `valid_from` của mục đó, thay cho ngày chung, dù sớm hơn hay muộn hơn. Vị trí cụ thể
+  hơn thắng (`d5k3` thắng `d5`). `status` của văn bản (R19) vẫn xét theo ngày chung.
+- **Quyết định** (sửa 2026-12-25, chủ dự án chốt): chunk mang `valid_from`/`valid_to` của văn bản, rồi áp quan hệ đã duyệt:
+  - **Đơn vị áp** là Khoản chứa `target_locator`; quan hệ nhắm vào cả Điều, hoặc Điều không có Khoản, thì là cả Điều; `target_locator` rỗng
+    thì là cả văn bản. Khoản đó là ranh giới bắt buộc (data-model §6), không nằm chung chunk với Khoản không bị sửa. Quan hệ nhắm vào một
+    điểm thì cả Khoản nhận ngày, không cắt Khoản ra theo điểm; Khoản dài bị chia thì mọi mảnh nhận cùng ngày.
+  - **VBHN đã gộp quan hệ** (`consolidates` là văn bản đích, `consolidated_through` có văn bản nguồn): `valid_from = effective_from`.
+  - **Văn bản đích, và VBHN chưa gộp quan hệ**:
+    - kho có VBHN đã gộp: `valid_to = effective_from − 1 ngày`, vì chữ mới đã có đủ trong VBHN đó;
+    - kho chưa có, quan hệ `repeals`, `replaces`, `amends` nhắm trọn Khoản, Điều hoặc văn bản: `valid_to = effective_from − 1 ngày`;
+    - kho chưa có, quan hệ `supplements`, hoặc quan hệ chỉ nhắm vào một điểm: không đặt `valid_to`, vì phần còn lại của Khoản vẫn áp dụng.
+      Truy xuất trả kèm chunk của quy định sửa đổi (spec 012 FR-004). Khi nhập VBHN đã gộp thì tính lại theo dòng đầu.
+  - Vị trí được bổ sung mới (ví dụ Khoản 2a) không có trong văn bản đích: không đổi chunk nào của văn bản đích.
+  - Nhiều quan hệ cùng Khoản: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
     thì chặn văn bản và báo.
-  - Ghi `amended_by_ref` = các `relation_id` đã áp.
+  - Ghi `amended_by_ref` = các `relation_id` đã áp, kể cả khi không đặt `valid_to`.
+- **Căn cứ sửa**: quy tắc cũ chỉ áp cho chunk trùng `target_locator` hoặc là con của nó. Đo trên VBHN LD-24b (154 chunk): 48 chunk có phần sửa đổi
+  áp dụng từ 2027-03-01, quy tắc cũ bỏ sót 35 vì chunk gồm nhiều Khoản hoặc chỉ một điểm bị sửa; các chunk đó sẽ bị trả như đang áp dụng. Đứng riêng từng
+  Khoản bị sửa: 202 chunk, số chunk dưới 250 ký tự từ 1 lên 36. Ảnh hưởng tới truy xuất chưa đo.
 - **Lý do**: spec 002 edge case 1; constitution III. Văn bản gốc giữ nguyên văn (constitution IV), chỉ đổi khoảng hiệu lực.
 
 ## R13. Lọc `as_of` trong Qdrant
 
-- **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
-  `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
-  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ UPCOMING_UNTIL]`, lấy tối đa
-  `UPCOMING_K` chunk, nhãn `sap_hieu_luc`. Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
-  Nhãn tính lúc truy xuất theo `as_of`, không lưu trong kho. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
-  sẵn có (`legal_chunks_v2`).
-- **Đã xét**: lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
-  null (giá trị giả trong kho, trái constitution V).
+Chuyển sang spec 012 research R13.
 
-## R14. VBHN và văn bản gốc không cùng chiếm top-k
+## R14. Vị trí giao nhau
 
-- **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc cùng `locator` thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12).
-- **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
-- **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
+- Cách chọn giữa VBHN, văn bản gốc và văn bản sửa đổi khi truy xuất: spec 012 research R14. Ở đây giữ định nghĩa, vì cả hai spec dùng.
+- **Vị trí giao nhau** (sửa 2026-12-26, chủ dự án duyệt; trước đó so `locator` trùng hệt): bỏ hậu tố `~{n}`, rồi hai locator trùng nhau, hoặc cái này
+  chứa cái kia (`d36` và `d36k2`), hoặc hai khoảng có Khoản chung (`d36k2-k4` và `d36k3-k5`; `k2a` nằm giữa `k2` và `k3`). VBHN tách riêng
+  từng Khoản bị sửa (R12) còn văn bản gốc thì không, nên cùng một quy định thường có locator khác nhau ở hai bên. Một hàm dùng chung cho R15, FR-035 và spec 012 (T025). Phần
+  còn lại của chunk bị bỏ vẫn có, với câu chữ giống hệt, ở các chunk khác của VBHN.
 
 ## R15. Thẻ `contract_types` (User Story 4)
 
 - **Quyết định**: dữ liệu duyệt tay ở `Data/van_ban/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
-  kiểm bằng schema trong `contracts/`; ingestion gắn thẻ vào chunk có `locator` khớp (và locator con). Truy xuất theo
-  loại hợp đồng là lọc payload, không qua embedding.
+  kiểm bằng schema trong `contracts/` (thêm `loai`, `muc_do`, `evidence`, `verified_by` ngày 2026-12-26, data-model §8); `doc_id` là văn bản gốc. Ingestion gắn thẻ vào chunk có `doc_id` hoặc `consolidates` bằng `doc_id` đó và ở vị trí giao nhau
+  với `locator` (R14). Lấy theo loại hợp đồng: spec 012 FR-010.
+- **Căn cứ sửa** (2026-12-26, chủ dự án duyệt): truy xuất ưu tiên VBHN, mà bảng chỉ ghi văn bản gốc (Điều 21 của `45_2019_QH14`). Gắn thẻ theo `doc_id` trùng hệt thì chunk
+  VBHN không có thẻ, và checklist rỗng khi văn bản gốc bị bỏ vì trùng hoặc đã có `valid_to`.
 - **Lý do**: spec 002 giả định: danh sách do chủ dự án duyệt; constitution II (quyết định ổn định nằm trong dữ liệu/code).
 
 ## R16. Phiên bản Python
@@ -155,24 +181,25 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## Không xử lý trong plan này
 
-- **FR-011 (router miền liên lĩnh vực)**: còn `NEEDS CLARIFICATION`, chờ chủ dự án quyết ở #18. Không phụ thuộc vào
-  B1–B5 hay chunk v2; tách thành việc riêng sau khi #18 có quyết định. Ingestion v2 vẫn ghi `domain`, `groups` vào
-  payload để cả hai cách (lọc cứng, lọc mềm) dùng được.
 - OCR PDF scan: spec 009.
 
-## R17. Chia theo ngữ nghĩa cho Điều dài và phần Nhận định của án lệ
+## R17. Chia theo ngữ nghĩa cho phần Nhận định của án lệ
 
-- **Quyết định**: data-model §6. Đơn vị gom là Khoản (rồi Điểm, câu); ranh giới ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau
+- **Phạm vi** (chủ dự án chốt 2026-12-25): chỉ còn dùng cho Nhận định của án lệ, bản án (data-model §10). Điều dài của văn bản quy phạm chia theo
+  cấu trúc (FR-006), vì số đo ở R20 không cho thấy cách này tốt hơn.
+- **Quyết định**: data-model §6. Đơn vị gom là đoạn (rồi câu); ranh giới ở chỗ độ giống nghĩa giữa hai đơn vị kề nhau
   tụt dưới ngưỡng phân vị; giới hạn min/max ký tự; embedding BGE-M3 (đã dùng cho index); `segmenter` ghi model và tham số.
-- **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); cắt cứng
-  theo Khoản tách rời các Khoản cùng ý. Chủ dự án chốt 2026-12-22.
-- **Đã xét**: cắt theo token cố định (lỗi v1); mỗi Khoản một chunk (Khoản ngắn mất ngữ cảnh, nhiều chunk rời).
+- **Lý do**: v1 cắt theo cửa sổ ký tự, sinh mảnh 1–3 ký tự và chunk chỉ có tiêu đề (`notes/parser-v1-review.md`); Nhận định là lập luận liền
+  mạch, không có mốc cấu trúc. Chủ dự án chốt 2026-12-22.
+- **Bảng và phụ lục dài** (chủ dự án chốt 2026-12-25): cắt giữa hai hàng, lặp hàng tiêu đề. Giữ nguyên bảng dài thành một chunk thì
+  phần cuối bảng không tìm được, vì `be/embeddings/bge_m3.py` cắt đầu vào ở `max_length = 2048` token.
+- **Đã xét**: cắt theo token cố định (lỗi v1).
 - **Rủi ro**: phụ thuộc model lúc ingest, nên B1–B4 vẫn offline (FR-018), chia chunk chạy ở bước ingest; test dùng embedding
-  giả. Bật mặc định khi SC-007 đạt.
+  giả.
 
 ## R18. Án lệ: cây cấu trúc và chia chunk theo vai trò
 
-- **Quyết định**: data-model §10; danh mục và meta riêng (spec 001 FR-022 đến FR-025); collection riêng; truy xuất trả gói.
+- **Quyết định**: data-model §10; danh mục và meta riêng (spec 001 FR-022 đến FR-025); collection riêng, truy xuất trả gói (spec 012 FR-021).
 - **Lý do**: án lệ không có Điều/Khoản; chỉ Nội dung án lệ có giá trị áp dụng nhưng phải đọc cùng Nhận định và Quyết định
   của vụ gốc; vụ mới giống bề ngoài có thể xử khác khi yếu tố quyết định khác (chủ dự án, 2026-12-22). Phần giới thiệu và vụ
   án có mốc rõ nên chia theo cấu trúc rẻ và chắc; Nhận định là lập luận nên chia theo ngữ nghĩa; Quyết định và Nội dung án
@@ -190,12 +217,14 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
   | `repeals`/`replaces` nhắm vào cả văn bản, `effective_from` ≤ mốc | `het_hieu_luc_toan_bo`, `valid_to = effective_from − 1 ngày` |
   | `valid_from` của chính văn bản > mốc | `chua_co_hieu_luc` |
   | `repeals`/`replaces`/`amends` nhắm vào Điều/Khoản cụ thể, `effective_from` ≤ mốc | `het_hieu_luc_mot_phan` |
-  | Trang nguồn đã lưu ghi tình trạng hiệu lực | Theo trang |
+  | Trang nguồn đã lưu ghi tình trạng hiệu lực | Theo trang; hết hiệu lực toàn bộ thì lấy cả ngày hết làm `valid_to`, trang không ghi ngày thì B4 báo `missing_required` |
   | Danh mục ghi `chua_co_hieu_luc` nhưng `valid_from` ≤ mốc | `con_hieu_luc` |
   | Không có căn cứ nào ở trên | Không kết luận, giữ danh mục |
 
 - Trang nguồn đã lưu trái với quan hệ đã kiểm: không kết luận, cờ `status_conflict` mức `block`.
 - VBHN: quan hệ sửa đổi đã gộp (`consolidated_through`) không làm VBHN hết hiệu lực một phần; chỉ xét văn bản sửa đổi sau đó.
+- VBHN: `valid_from` là ngày của văn bản gốc ghi ở phần mở đầu (spec 001 FR-031), nên VBHN đã gộp phần sửa đổi chưa có hiệu lực không vì thế mà thành
+  `chua_co_hieu_luc`; chỉ các Khoản bị sửa mang ngày muộn hơn (R12).
 - **`provenance.status`**: `method = file_text`, câu trích và `evidence_file` là văn bản chứa điều khoản, có thể là văn bản khác với văn
   bản đang xét.
 - **Lý do**: danh mục ghi tay từ kết quả tìm kiếm nên dễ cũ; điều khoản thi hành là căn cứ gốc và kiểm được bằng máy. Constitution II:
@@ -203,3 +232,89 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Giới hạn**: chỉ phát hiện văn bản bị thay khi văn bản thay thế đã có trong kho. Phần còn lại thuộc spec 008 (tra web).
 - **Đã xét**: để LLM đọc rồi tự kết luận `status` (không ổn định, không kiểm được); coi "không thấy câu bãi bỏ" là còn hiệu lực (sai với
   văn bản có bản thay thế chưa tải).
+
+## R20. Tìm quy tắc ranh giới cho văn bản luật Việt Nam
+
+- **Quyết định** (chủ dự án chốt 2026-12-25): agent đọc văn bản để **tìm ra quy tắc**, code **áp dụng** quy tắc. Không gọi LLM khi tách cấu
+  trúc hay chia chunk (FR-014, FR-018); cùng đầu vào phải cho cùng ranh giới (FR-006).
+- **Cách làm**:
+  1. Agent đọc một văn bản, đánh dấu chỗ nên cắt và không nên cắt, mỗi chỗ kèm locator và lý do.
+  2. Chủ dự án xem và sửa các chỗ đánh dấu.
+  3. Agent rút thành bảng quy tắc, thử trên 3–4 văn bản khác loại (luật, nghị định, thông tư có bảng); ghi chỗ quy tắc sai.
+  4. So ba cách trên các Điều dài hơn `CHUNK_MAX_CHARS`: theo Khoản, theo ngữ nghĩa (R17), theo quy tắc mới. Đo như SC-007.
+- **Giả thuyết cần kiểm**: câu dẫn "trong các trường hợp sau đây:" đi cùng các điểm bên dưới; "trừ trường hợp …" không tách khỏi quy định
+  mà nó loại trừ; ở Điều giải thích từ ngữ, mỗi Khoản đứng riêng được.
+- **Kết quả** (chủ dự án chốt 2026-12-25): dùng quy tắc theo cấu trúc, `CHUNK_MAX_CHARS` 2000 (FR-006, data-model §6). Đo trên 9 bản chữ lao động,
+  51 câu hỏi, BGE-M3, bốn ngưỡng 1000, 1500, 2000, 3000. Ở ngưỡng 2000:
+
+  | | Gom Khoản tới ngưỡng | Ngữ nghĩa (R17) | Theo cấu trúc (đã chọn) |
+  |---|---|---|---|
+  | Top-5 đủ bằng chứng, dense | 43 | 43 | 46 |
+  | Top-5 đủ bằng chứng, dense + sparse | 46 | 45 | 47 |
+  | Hai văn bản không dùng để rút quy tắc, dense (16 câu) | 11 | 11 | 14 |
+  | Độ dài trung bình của 5 chunk (ký tự, dense) | 6.476 | 6.302 | 5.624 |
+
+  Chênh lệch 1–3 câu, chưa đủ để kết luận bằng thống kê; 16 câu của hai văn bản cuối do agent soạn, chủ dự án duyệt 2026-12-25. Lý do chọn còn là ranh
+  giới sạch hơn, chunk ngắn hơn và không cần model khi chia. Ngưỡng 1000 tách nhiều điểm khỏi câu dẫn (60 chunk so với 10). Ghép
+  thêm câu dẫn của Khoản vào chữ đem embed không giúp (chênh tối đa 1 câu) nên không làm. Còn phải đo lại trên cả kho theo SC-007.
+
+  Đo thêm 16 câu hỏi ngắn, thiếu thông tin, cùng đáp án với 16 câu của hai văn bản cuối (agent soạn, chưa được duyệt), ngưỡng 2000:
+
+  | Top-5 đủ bằng chứng, trên 16 câu | Gom Khoản | Ngữ nghĩa | Theo cấu trúc |
+  |---|---|---|---|
+  | Câu đủ ý, dense | 11 | 11 | 14 |
+  | Câu ngắn, dense | 11 | 10 | 11 |
+  | Câu đủ ý, dense + sparse | 12 | 11 | 14 |
+  | Câu ngắn, dense + sparse | 11 | 13 | 10 |
+
+  Với câu ngắn, cách theo cấu trúc không còn hơn. Vì vậy không dùng khả năng tìm kiếm làm lý do chọn; lý do là ranh giới sạch hơn, chunk ngắn
+  hơn và không cần model khi chia. Khi đo SC-007 nên có cả câu đủ ý và câu ngắn.
+
+  So hai model embedding trên cùng chunk, cùng câu hỏi (2026-12-25): BGE-M3 và `AITeamVN/Vietnamese_Embedding` (BGE-M3 huấn luyện thêm cho tiếng
+  Việt, bản v1). Ngưỡng 2000. Phần sparse luôn của BGE-M3 vì Vietnamese_Embedding không có. Trong ngoặc: đủ bằng chứng ngay ở chunk đầu.
+
+  | Top-5 đủ bằng chứng | Gom Khoản, BGE-M3 | Gom Khoản, Vietnamese | Theo cấu trúc, BGE-M3 | Theo cấu trúc, Vietnamese |
+  |---|---|---|---|---|
+  | 51 câu đủ ý, dense | 43 (27) | 50 (40) | 46 (32) | 50 (41) |
+  | 51 câu đủ ý, dense + sparse | 46 (33) | 47 (40) | 47 (35) | 48 (43) |
+  | 16 câu ngắn, dense | 11 (5) | 12 (9) | 11 (6) | 13 (10) |
+  | 16 câu ngắn, dense + sparse | 11 (6) | 12 (7) | 10 (7) | 11 (8) |
+
+  - Vietnamese_Embedding hơn ở câu đủ ý khi tìm bằng dense. Với câu ngắn chưa kết luận được: chênh 1–2 câu, có câu tụt từ hạng 1 xuống 30.
+  - Trộn thêm sparse của BGE-M3 bằng RRF làm giảm top-5 của Vietnamese_Embedding. Nếu đổi model thì phải xem lại cách trộn.
+  - Cách chia theo cấu trúc vẫn hợp với Vietnamese_Embedding: khi các chunk lấy về dài tổng cộng tối đa 1.000 ký tự, đủ bằng chứng ở 18/51 câu đủ ý và 8/16 câu ngắn, so với
+    7/51 và 1/16 của cách gom Khoản. Một phần do chunk vốn ngắn hơn. Đổi model embedding không phải chia lại chunk.
+  - Nguồn ngoài: trên ZaloLegalQA, bản v2 hơn BGE-M3 (P@1 86,2 so với 82,3), trên ALQAC thì bằng nhau (90,4)
+    ([EACL 2026 Findings, bài 110, Bảng 14](https://aclanthology.org/2026.findings-eacl.110v2.pdf)); trên 15 bộ truy xuất dịch từ tiếng Anh, bản v1
+    kém BGE-M3 (34,2 so với 39,8) ([VN-MTEB, Bảng 3](https://aclanthology.org/2026.findings-eacl.86)).
+
+  Chưa đổi model: mới đo trên 9 bản chữ, chưa có reranker. Khuyến nghị so lại hai model khi đo SC-007 trên cả kho.
+- **Dữ liệu**: bản đánh dấu nằm ở `Data/xu_ly/ranh_gioi/`, ngoài repo; repo chỉ ghi bảng quy tắc.
+- **Đã xét**: để LLM chia từng văn bản lúc nhập (chạy lại ra kết quả khác, tốn phí, trái FR-014); chỉ dùng phương pháp chung đã công bố (chưa xét
+  cách trình bày riêng của văn bản luật Việt Nam).
+
+## R21. Trích viện dẫn (`cross_refs`) và liên kết giữa các văn bản
+
+- **Quyết định** (chủ dự án chốt 2026-12-25): liên kết lấy từ câu chữ có sẵn trong luật, trích bằng code. Quan hệ giữa văn bản ở
+  `relations.jsonl`; viện dẫn giữa các Điều ở `cross_refs`. Đây là phần dữ liệu cho truy xuất theo liên kết về sau.
+- **Luật nối đích**:
+
+  | Viện dẫn | Đích |
+  |---|---|
+  | "khoản 2 Điều này", "điểm a khoản này" | Cùng văn bản, locator suy từ vị trí của câu |
+  | "Điều 36 của Bộ luật này", "Điều 5 Nghị định này" | Cùng văn bản, `d36`, `d5` |
+  | "khoản 1 Điều 10 Nghị định số 145/2020/NĐ-CP" | `doc_id` theo số hiệu nếu có trong kho, `d10k1` |
+  | "các điều 5, 6 và 7 của Luật này" | Ba mục, mỗi Điều một mục |
+  | "từ Điều 5 đến Điều 8 …" | Một mục, `locator = null` (không tự trải khoảng) |
+  | Chỉ nêu tên ("Bộ luật Lao động") mà văn bản không ghi số hiệu của tên đó | `doc_id = null`: một tên có thể ứng với nhiều đời luật |
+  | "theo quy định của pháp luật" | Không ghi |
+
+- Chỉ nhắc "Điều này", "khoản này" mà không chỉ sang chỗ khác thì không ghi. Trong phần trích “…” của văn bản sửa đổi, "Điều này", "Nghị định này" nói về
+  văn bản bị sửa, nên `doc_id = null`. `locator` cùng văn bản MUST có trong cây cấu trúc; không có thì `null`.
+- **Dùng ở đâu**: spec 004 FR-004 lấy `cross_refs` làm đầu vào cho `citation_links`, không trích lại. Chỗ này chỉ ghi đích chắc chắn; phần đoán ứng viên thuộc spec 004.
+- **Đã xét**: GraphRAG đầy đủ, LLM tự rút thực thể và quan hệ (tốn, có thể tạo liên kết sai, trong khi luật đã ghi rõ viện dẫn); cơ sở dữ liệu đồ
+  thị riêng (thêm một dịch vụ phải vận hành, chưa cần khi chỉ đi một bước).
+
+## R22. Lọc lĩnh vực mềm
+
+Chuyển sang spec 012 research R22.

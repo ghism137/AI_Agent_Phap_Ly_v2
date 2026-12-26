@@ -57,7 +57,7 @@ def file_kind(pages: list[str]) -> tuple[str, list[int], str]:
     return "scan", ocr, "trang là ảnh, không có lớp chữ"
 
 
-def _image_pixels(resources) -> int:
+def image_pixels_of(resources) -> int:
     """Total pixels of images on a page, including images nested in form objects."""
     total, stack, seen = 0, [resources], 0
     while stack and seen < 200:
@@ -81,7 +81,7 @@ def _inspect_pdf(path: Path) -> tuple[list[str], list[str]]:
     for page in PdfReader(path).pages:
         text = page.extract_text() or ""
         texts.append(text)
-        kinds.append(page_kind(text, _image_pixels(page.get("/Resources"))))
+        kinds.append(page_kind(text, image_pixels_of(page.get("/Resources"))))
     return texts, kinds
 
 

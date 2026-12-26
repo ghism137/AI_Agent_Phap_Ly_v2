@@ -44,7 +44,8 @@
             "$ref": "https://github.com/ghism137/tro-ly-luat-dan-su/specs/001-data-contract/contracts/common.schema.json#/$defs/provenance"
           },
           "note": {
-            "type": "string"
+            "type": "string",
+            "description": "Bắt buộc với mục structure_error: lời giải thích, B5 chép nguyên văn vào accepted_issues (FR-008)"
           }
         },
         "if": {

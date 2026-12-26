@@ -24,7 +24,7 @@ timeout, stream. Luồng rà soát hợp đồng không đưa vào đồ thị n
 
 | Việc | Spec / issue | Thay đổi trong đồ thị |
 |---|---|---|
-| Xác định `as_of` trước khi truy xuất | constitution III, spec 002 FR-004 | Nút mới sau `rewrite`; `as_of` vào state, truyền xuống retriever |
+| Xác định `as_of` trước khi truy xuất | constitution III, spec 012 FR-004 | Nút mới sau `rewrite`; `as_of` vào state, truyền xuống retriever |
 | Lọc theo ba lĩnh vực | #18 | Sửa `route` sau khi chốt lọc cứng hay mềm |
 | Câu hỏi cần tính | spec 006 | Thay thông báo cố định `CALC_NOTICE` bằng công cụ tính (rule engine, `Decimal`) |
 | Kiểm tra hiệu lực văn bản được trích | spec 008, #21 | Nút sau `synthesize`, đọc cache theo `doc_id` |
@@ -32,7 +32,7 @@ timeout, stream. Luồng rà soát hợp đồng không đưa vào đồ thị n
 | Hỏi trên tài liệu đã tải vào phiên | spec 005 | Công cụ đọc danh sách điều khoản của phiên; nội dung bọc thẻ dữ liệu |
 | Memory | spec 010 | Đọc ở đầu luồng, ghi khi người dùng xác nhận |
 | Checkpoint bền | spec 010 FR-005 | `InMemorySaver` → SQLite |
-| Collection v2 | spec 002 | Retriever đọc `legal_chunks_v2` sau công tắc |
+| Collection v2 | spec 012 | Retriever đọc `legal_chunks_v2` sau công tắc |
 
 Cân nhắc bỏ hoặc gộp, quyết theo eval: bộ tách ý bằng regex trong `planner.py` (`needs_plan`); nút `understand`
 (tắt mặc định, `QU_ENABLED`).
