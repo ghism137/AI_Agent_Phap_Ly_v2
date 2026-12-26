@@ -64,7 +64,7 @@ quan → chọn văn bản sau và nêu cả hai; còn lại → nhãn "xung đ�
 - **FR-001**: Đầu ra LLM ở bước tổng hợp MUST có cấu trúc: danh sách khẳng định, mỗi khẳng định kèm `chunk_id` đã có trong ngữ cảnh.
 - **FR-002**: Trích dẫn hiển thị MUST được dựng bằng code từ metadata chunk (short_name, official_number, article, article_title, clause, point, source_url).
 - **FR-003**: Validator MUST kiểm: chunk_id có trong ngữ cảnh, chunk có hiệu lực tại `as_of` hoặc mang nhãn `sap_hieu_luc` và khẳng định có nêu ngày bắt đầu áp dụng, số liệu trong khẳng định có trong chunk được gắn (giữ kiểm tra từ vựng hiện có).
-- **FR-004**: Resolver MUST chạy lúc ingest, sinh `citation_links` theo schema file 5 mục 2, có phiên bản.
+- **FR-004**: Resolver MUST chạy lúc ingest, sinh `citation_links` theo schema file 5 mục 2, có phiên bản. Đầu vào là `cross_refs` của chunk (spec 002 FR-032): câu chữ gốc, vị trí và đích đã nối; resolver chỉ thêm trạng thái, ứng viên và bản đính chính, MUST NOT trích viện dẫn lần thứ hai (chủ dự án duyệt 2026-12-26). `cross_refs` có đích `null` thì resolver tìm ứng viên rồi gán `candidate`, `unresolved_*` hoặc `external`; tìm được ứng viên cũng không ghi ngược vào `cross_refs`.
 - **FR-005**: Bảng `errata` MUST chỉ nhận bản ghi có nguồn đính chính và người duyệt; không sửa nội dung chunk.
 - **FR-006**: Retrieval và tool MUST không mở rộng truy vấn theo liên kết `candidate`, `unresolved_*`, `external`.
 - **FR-007**: Bộ xử lý xung đột MUST theo thuật toán file 5 mục 4, đọc bảng thứ bậc `level` theo `doc_type` từ dữ liệu cấu hình.

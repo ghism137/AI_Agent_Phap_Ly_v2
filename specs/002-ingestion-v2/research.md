@@ -328,5 +328,6 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 - Chỉ nhắc "Điều này", "khoản này" mà không chỉ sang chỗ khác thì không ghi. Trong phần trích “…” của văn bản sửa đổi, "Điều này", "Nghị định này" nói về
   văn bản bị sửa, nên `doc_id = null`. `locator` cùng văn bản MUST có trong cây cấu trúc; không có thì `null`.
+- **Dùng ở đâu**: spec 004 FR-004 lấy `cross_refs` làm đầu vào cho `citation_links`, không trích lại. Chỗ này chỉ ghi đích chắc chắn; phần đoán ứng viên thuộc spec 004.
 - **Đã xét**: GraphRAG đầy đủ, LLM tự rút thực thể và quan hệ (tốn, có thể tạo liên kết sai, trong khi luật đã ghi rõ viện dẫn); cơ sở dữ liệu đồ
   thị riêng (thêm một dịch vụ phải vận hành, chưa cần khi chỉ đi một bước).
