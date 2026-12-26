@@ -23,9 +23,6 @@ MVP đề xuất: 001–007 cho **hợp đồng lao động**. 008–011 làm sa
 
 | Spec | Câu hỏi |
 |---|---|
-| 001 | Link nguồn và ngày hiệu lực thật của 61 văn bản lao động lưu ở đâu, hay crawl lại theo file 4? |
-| 001 | File gốc docx/pdf lưu trong git, Git LFS hay ngoài repo? |
-| 002 | Router miền: bỏ lọc cứng hay lọc mềm bằng điểm cộng? |
 | 004 | Kiểm tra entailment cho khẳng định có số liệu: làm trong v2 hay để sau? |
 | 005 | TTL phiên bao lâu; lưu trong tiến trình hay Redis? |
 | 007 | Rerank: GPU thuê (`RERANK_URL`), reranker qua API, hay bỏ rerank ở bước rà soát? |
