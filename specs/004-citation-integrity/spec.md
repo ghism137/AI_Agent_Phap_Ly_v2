@@ -55,7 +55,7 @@ quan → chọn văn bản sau và nêu cả hai; còn lại → nhãn "xung đ�
 - Chunk có bản ghi errata: hiển thị cả nguyên văn và nội dung đính chính kèm nguồn.
 - Rule engine không dùng ngưỡng từ văn bản có lỗi chưa xác nhận: trả "không xác định".
 - Quy định địa phương: liên kết `external`, câu trả lời nói rõ phụ thuộc tỉnh.
-- Quy định `sap_hieu_luc` (spec 002 FR-004) được dùng để trả lời và đề xuất, nhưng câu trả lời phải nêu quy định đang áp dụng trước, rồi nêu quy định sắp áp dụng kèm ngày có hiệu lực. Không được viết như đang áp dụng. Chunk mang cờ `thieu_ban_hien_hanh` (spec 002 FR-035) thì câu trả lời phải nói kho chưa có bản đang áp dụng của quy định này; câu đó dựng bằng code, không để LLM tự viết.
+- Quy định `sap_hieu_luc` (spec 012 FR-004) được dùng để trả lời và đề xuất, nhưng câu trả lời phải nêu quy định đang áp dụng trước, rồi nêu quy định sắp áp dụng kèm ngày có hiệu lực. Không được viết như đang áp dụng. Chunk mang cờ `thieu_ban_hien_hanh` (spec 012 FR-035) thì câu trả lời phải nói kho chưa có bản đang áp dụng của quy định này; câu đó dựng bằng code, không để LLM tự viết.
 
 ## Requirements *(mandatory)*
 

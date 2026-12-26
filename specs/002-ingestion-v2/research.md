@@ -143,7 +143,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
     - kho có VBHN đã gộp: `valid_to = effective_from − 1 ngày`, vì chữ mới đã có đủ trong VBHN đó;
     - kho chưa có, quan hệ `repeals`, `replaces`, `amends` nhắm trọn Khoản, Điều hoặc văn bản: `valid_to = effective_from − 1 ngày`;
     - kho chưa có, quan hệ `supplements`, hoặc quan hệ chỉ nhắm vào một điểm: không đặt `valid_to`, vì phần còn lại của Khoản vẫn áp dụng.
-      Truy xuất trả kèm chunk của quy định sửa đổi (FR-004). Khi nhập VBHN đã gộp thì tính lại theo dòng đầu.
+      Truy xuất trả kèm chunk của quy định sửa đổi (spec 012 FR-004). Khi nhập VBHN đã gộp thì tính lại theo dòng đầu.
   - Vị trí được bổ sung mới (ví dụ Khoản 2a) không có trong văn bản đích: không đổi chunk nào của văn bản đích.
   - Nhiều quan hệ cùng Khoản: lấy ngày muộn nhất cho `valid_from`, sớm nhất cho `valid_to`; `valid_from > valid_to`
     thì chặn văn bản và báo.
@@ -155,35 +155,21 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R13. Lọc `as_of` trong Qdrant
 
-- **Quyết định**: payload lưu `valid_from`, `valid_to` dạng ngày RFC 3339, tạo payload index kiểu `datetime`. Bộ lọc:
-  `must = [valid_from ≤ as_of, should(valid_to ≥ as_of, valid_to là null)]` bằng `DatetimeRange` và `IsNull` lồng trong
-  `Filter`; nhãn `dang_hieu_luc`. Truy vấn thứ hai cùng câu hỏi, `must = [as_of < valid_from ≤ ngày hỏi + UPCOMING_MONTHS tháng]`
-  (mặc định 12), lấy tối đa `UPCOMING_K` chunk, nhãn `sap_hieu_luc`; chỉ chạy khi `as_of` không trước ngày hỏi (chủ dự án chốt 2026-12-25, #93). Hai truy vấn riêng để quy định sắp tới không đẩy quy định hiện hành khỏi top-k.
-  Nhãn tính lúc truy xuất theo `as_of`, không lưu trong kho. Bật bằng biến `AS_OF_FILTER=1` (mặc định tắt, constitution VIII); collection chọn bằng `QDRANT_COLLECTION`
-  sẵn có (`legal_chunks_v2`).
-- **Đã xét**: mốc cố định 2027-12-31 cho nhóm sắp hiệu lực (hỏi về năm 2020 thì mọi luật từ 2021 đều thành "sắp áp dụng", hỏi sau 2027 thì nhóm
-  luôn rỗng); lọc sau khi lấy top-k (thiếu kết quả khi văn bản cũ chiếm hết top-k); ghi `valid_to = 9999-12-31` thay
-  null (giá trị giả trong kho, trái constitution V).
+Chuyển sang spec 012 research R13.
 
-## R14. VBHN và văn bản gốc không cùng chiếm top-k
+## R14. Vị trí giao nhau
 
-- **Quyết định**: payload có `consolidates` (doc_id văn bản gốc nếu chunk thuộc VBHN). Sau khi lấy kết quả, nếu có chunk
-  VBHN và chunk văn bản gốc ở **vị trí giao nhau** thì bỏ chunk văn bản gốc. Lấy dư `k + 5` để bù. Bỏ chunk sau khi lọc `as_of`, trong từng nhóm nhãn (R13); nhiều VBHN của cùng văn bản gốc thì lấy bản mới nhất có chunk đúng nhóm đó (data-model §12). Chọn theo `valid_from` cấp chunk, không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93).
+- Cách chọn giữa VBHN, văn bản gốc và văn bản sửa đổi khi truy xuất: spec 012 research R14. Ở đây giữ định nghĩa, vì cả hai spec dùng.
 - **Vị trí giao nhau** (sửa 2026-12-26, chủ dự án duyệt; trước đó so `locator` trùng hệt): bỏ hậu tố `~{n}`, rồi hai locator trùng nhau, hoặc cái này
   chứa cái kia (`d36` và `d36k2`), hoặc hai khoảng có Khoản chung (`d36k2-k4` và `d36k3-k5`; `k2a` nằm giữa `k2` và `k3`). VBHN tách riêng
-  từng Khoản bị sửa (R12) còn văn bản gốc thì không, nên cùng một quy định thường có locator khác nhau ở hai bên. Một hàm dùng chung cho R14, R15 và FR-035. Phần
+  từng Khoản bị sửa (R12) còn văn bản gốc thì không, nên cùng một quy định thường có locator khác nhau ở hai bên. Một hàm dùng chung cho R15, FR-035 và spec 012 (T025). Phần
   còn lại của chunk bị bỏ vẫn có, với câu chữ giống hệt, ở các chunk khác của VBHN.
-- **Văn bản sửa đổi và VBHN đã gộp nó**: chunk của văn bản sửa đổi bị bỏ khi mọi quan hệ có `source_locator` giao với nó đều nằm trong `amended_by_ref` của các chunk VBHN
-  trong kho, và ít nhất một chunk VBHN đó cùng nhóm nhãn đã có trong kết quả. VBHN có đủ chữ sau khi sửa, và `amended_by_ref` vẫn cho nêu tên văn bản sửa
-  đổi. Điều khoản thi hành, chuyển tiếp của văn bản sửa đổi không ứng với quan hệ nào nên không bị bỏ.
-- **Vì sao giữ nhiều VBHN**: VBHN mới có thể đã gộp phần sửa đổi chưa có hiệu lực. Chữ đang áp dụng của Điều bị sửa khi đó chỉ còn ở VBHN trước, nên phải có cả hai để nêu "đang áp dụng" và "sắp áp dụng".
-- **Đã xét**: không đưa văn bản gốc vào index khi đã có VBHN (mất khả năng tra theo `as_of` trước ngày hợp nhất).
 
 ## R15. Thẻ `contract_types` (User Story 4)
 
 - **Quyết định**: dữ liệu duyệt tay ở `Data/van_ban/contract_requirements.json` (danh sách `{contract_type, doc_id, locator}`),
   kiểm bằng schema trong `contracts/` (thêm `loai`, `muc_do`, `evidence`, `verified_by` ngày 2026-12-26, data-model §8); `doc_id` là văn bản gốc. Ingestion gắn thẻ vào chunk có `doc_id` hoặc `consolidates` bằng `doc_id` đó và ở vị trí giao nhau
-  với `locator` (R14). Truy xuất theo loại hợp đồng là lọc payload, không qua embedding, rồi bỏ trùng theo R14.
+  với `locator` (R14). Lấy theo loại hợp đồng: spec 012 FR-010.
 - **Căn cứ sửa** (2026-12-26, chủ dự án duyệt): truy xuất ưu tiên VBHN, mà bảng chỉ ghi văn bản gốc (Điều 21 của `45_2019_QH14`). Gắn thẻ theo `doc_id` trùng hệt thì chunk
   VBHN không có thẻ, và checklist rỗng khi văn bản gốc bị bỏ vì trùng hoặc đã có `valid_to`.
 - **Lý do**: spec 002 giả định: danh sách do chủ dự án duyệt; constitution II (quyết định ổn định nằm trong dữ liệu/code).
@@ -213,7 +199,7 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 
 ## R18. Án lệ: cây cấu trúc và chia chunk theo vai trò
 
-- **Quyết định**: data-model §10; danh mục và meta riêng (spec 001 FR-022 đến FR-025); collection riêng; truy xuất trả gói.
+- **Quyết định**: data-model §10; danh mục và meta riêng (spec 001 FR-022 đến FR-025); collection riêng, truy xuất trả gói (spec 012 FR-021).
 - **Lý do**: án lệ không có Điều/Khoản; chỉ Nội dung án lệ có giá trị áp dụng nhưng phải đọc cùng Nhận định và Quyết định
   của vụ gốc; vụ mới giống bề ngoài có thể xử khác khi yếu tố quyết định khác (chủ dự án, 2026-12-22). Phần giới thiệu và vụ
   án có mốc rõ nên chia theo cấu trúc rẻ và chắc; Nhận định là lập luận nên chia theo ngữ nghĩa; Quyết định và Nội dung án
@@ -329,13 +315,6 @@ Phase 0 của `/speckit-plan`. Mỗi mục: quyết định, lý do, phương á
 - **Đã xét**: GraphRAG đầy đủ, LLM tự rút thực thể và quan hệ (tốn, có thể tạo liên kết sai, trong khi luật đã ghi rõ viện dẫn); cơ sở dữ liệu đồ
   thị riêng (thêm một dịch vụ phải vận hành, chưa cần khi chỉ đi một bước).
 
-## R22. Lọc lĩnh vực mềm (FR-011)
+## R22. Lọc lĩnh vực mềm
 
-- **Quyết định** (#98, chủ dự án chốt 2026-12-25: cộng điểm, không loại lĩnh vực khác, luôn tìm nhóm dùng chung). Cách làm: trong mỗi nhóm nhãn
-  hiệu lực (R13), lấy ứng viên bằng hai truy vấn cùng câu hỏi: một không lọc lĩnh vực, một chỉ lấy `domain = chung` (tối đa `COMMON_K`);
-  gộp theo `chunk_id`, cộng `DOMAIN_BOOST` cho chunk thuộc lĩnh vực dự đoán, xếp lại rồi mới rerank. Điểm cộng chỉ ảnh hưởng việc chọn ứng viên,
-  không đổi điểm của reranker, vì reranker đã đọc cả câu hỏi và nội dung chunk.
-- **Tên lĩnh vực**: router v1 dùng `dan_su`, `hang_hai`, `hinh_su`, `lao_dong`, `to_tung_dan_su`, `to_tung_hinh_su`; kho v2 dùng `lao_dong`,
-  `hon_nhan_gia_dinh`, `dat_dai`, `chung` (spec 001). Chỉ `lao_dong` trùng nhau, nên router phải đổi bộ ví dụ theo tên của spec 001 trước khi dùng với kho v2.
-- **Đã xét**: giữ lọc cứng và chỉ bỏ lọc khi không có kết quả, như hiện nay (câu hỏi chạm hai lĩnh vực vẫn có kết quả ở một lĩnh vực nên không bao giờ
-  được mở rộng); bỏ hẳn router (mất tín hiệu có ích khi kho lớn lên).
+Chuyển sang spec 012 research R22.

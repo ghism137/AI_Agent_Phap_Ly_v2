@@ -24,9 +24,5 @@ cho mục `block`, mục `structure_error` thiếu `note` hoặc không phải `
 | Lệnh | Việc |
 |---|---|
 | `python -m ingestion.v2_chunker [--out ingestion_v2_output.json]` | Đọc `manifest.jsonl`, `relations.jsonl`, `contract_requirements.json`; sinh chunk đạt `chunk.schema.json`; ghi IngestReport |
-| `python -m ingestion.indexer ingestion_v2_output.json --collection legal_chunks_v2` | Embed + upsert (dùng lại `indexer.py`; tham số `--collection` đã có, thêm payload v2) |
 
-## Truy xuất
-
-`Retriever.search(..., as_of: date | None)`: khi `AS_OF_FILTER=1` và `as_of` có giá trị, thêm bộ lọc hiệu lực
-(research R13) và, khi `as_of` không trước ngày hỏi, trả thêm nhóm `sap_hieu_luc` trong `UPCOMING_MONTHS` tháng kể từ ngày hỏi (mặc định 12); mỗi kết quả có `hieu_luc`, `valid_from`. `as_of = None` khi bật công tắc nghĩa là hôm nay. CLI `python -m retrieval.retriever --as-of YYYY-MM-DD`.
+Lập chỉ mục và truy xuất: `specs/012-retrieval-v2/contracts/cli.md`.

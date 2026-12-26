@@ -34,4 +34,4 @@
 - Bản nháp 2026-12-20, sinh từ Doc_for_v2 file 1–5; chủ dự án sẽ sửa.
 - Spec cố ý nhắc tên artefact của repo (Qdrant, LangGraph, rule engine, đường dẫn file) vì v2 là nâng cấp repo có sẵn
   (constitution VIII); các mục "implementation details" để mở cho bước `/speckit-clarify`.
-- FR-011 đã chốt 2026-12-25 (#98), không còn câu [NEEDS CLARIFICATION].
+- Không còn câu [NEEDS CLARIFICATION]. Phần lập chỉ mục và truy xuất tách sang spec 012 ngày 2026-12-26.

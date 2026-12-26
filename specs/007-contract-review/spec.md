@@ -43,7 +43,7 @@ Hệ thống phát hiện hai điều khoản trong cùng hợp đồng quy đ�
 
 ### User Story 3 - Thiếu nội dung bắt buộc và căn cứ cũ (Priority: P2)
 
-Đối chiếu danh sách điều khoản với checklist theo loại hợp đồng (spec 002 FR-010); chỉ mục `bat_buoc` bị thiếu mới thành giả thuyết "thiếu"; hợp đồng
+Đối chiếu danh sách điều khoản với checklist theo loại hợp đồng (spec 012 FR-010); chỉ mục `bat_buoc` bị thiếu mới thành giả thuyết "thiếu"; hợp đồng
 dẫn luật đã hết hiệu lực hoặc số hiệu sai sinh giả thuyết "căn cứ pháp lý" (S17), không sửa hợp đồng.
 
 **Acceptance Scenarios**:

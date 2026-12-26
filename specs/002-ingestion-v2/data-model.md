@@ -164,8 +164,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
   hoặc đoạn, mọi mảnh giữ locator của đơn vị đó và thêm `~{n}` vào `chunk_id`, đếm từ 1 theo thứ tự trong văn bản
   (`…#d12k3pb~1`, `…#d12k3pb~2`). Mảnh không gộp với đơn vị khác; đơn vị chỉ ra một chunk thì không có hậu tố. Trích dẫn,
   quan hệ và `cross_refs` dùng phần trước dấu `~`; `char_start`, `char_end` cho biết đúng đoạn của mảnh. `parent_chunk_id`
-  của mảnh như của đơn vị nguyên. Khi ingest lại một văn bản, xóa mọi chunk cũ của `doc_id` trước khi ghi, để không sót
-  mảnh của lần chia trước.
+  của mảnh như của đơn vị nguyên. Xóa chunk cũ trong index khi chia lại: spec 012 FR-036.
 - Vị trí trong `effective_exceptions` là **ranh giới bắt buộc** (FR-031), kể cả khi Điều ngắn hơn `CHUNK_MAX_CHARS`: Điều 5 có 4 Khoản,
   riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`. Khoản bị quan hệ đã duyệt nhắm tới (cả Khoản hoặc một điểm của nó)
   cũng là ranh giới bắt buộc, trong văn bản đích và trong VBHN (research R12).
@@ -192,17 +191,13 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 - Văn bản sửa đổi: Khoản dài hơn max được cắt trong phần trích “…” ở đầu Điều, rồi Khoản, rồi điểm được trích; mốc đầu tiên của mỗi mức
   đi cùng câu dẫn. Mảnh mang locator của Khoản sửa đổi kèm `~{n}`, không tạo nút hay locator cho đơn vị được trích.
 - Văn bản dựng cho embedding và cho LLM = `{short_name} ({official_number})` + dòng `Chương …`, `Mục …` nếu có +
-  `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index, không lưu vào `content`. `content` đã mở đầu bằng dòng
+  `Điều N. {article_title}` + nội dung (FR-005; User Story 2). Phần này dựng lúc index (spec 012 T030, T031), không lưu vào `content`. `content` đã mở đầu bằng dòng
   `Điều N. {article_title}` (chunk cả Điều, chunk đầu của Điều dài) thì không ghép dòng đó lần nữa.
 - Trùng `content_hash` trong cùng collection: chỉ bỏ một chunk khi thời gian hiệu lực của nó nằm trọn trong thời gian hiệu lực của chunk kia; khác thời gian thì giữ cả hai (§12). Chunk được giữ nhận thêm `contract_types` của chunk bị bỏ. Ghi vào IngestReport (FR-007).
 
-## 7. Payload Qdrant (`legal_chunks_v2`)
+## 7. Payload Qdrant
 
-`chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
-`article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
-`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `char_start` (xếp các chunk của một Điều), `has_table`, `content_hash`, `chunk_method`,
-`provision_roles`, `appendix_title`, `cross_refs`, `amended_by_ref` (để câu trả lời nêu được văn bản sửa đổi, tra `relations.jsonl` theo `relation_id`).
-Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
+Chuyển sang spec 012 data-model §7. Payload lấy từ chunk và meta, nên bỏ hay đổi tên một trường ở §6 thì phải sửa cả bên đó.
 
 ## 8. ContractRequirement
 
@@ -224,9 +219,9 @@ Thẻ `contract_types` trên chunk chỉ dùng để tìm; `loai` và `muc_do` �
 (Điều/Khoản/Điểm/phụ lục), số chunk gộp tiêu đề, số trùng bị bỏ, số chunk có bảng, số chunk thiếu `article_title`, cảnh báo
 `chunk_below_min`, `chunk_above_max`, `table_header_unknown`, `image_not_read`, `appendix_preface`, `appendix_blocked`, `accepted_issue_unused` (mục của
 `accepted_issues` không còn khớp lỗi nào, thường do đổi `parser_version`), `amender_not_ingested` và `current_text_missing` (chỗ kho thiếu căn cứ, FR-035), danh
-sách dòng danh mục `Sửa đổi` không ghi văn bản bị sửa, checksum collection. Dùng để đo SC-001, SC-002.
+sách dòng danh mục `Sửa đổi` không ghi văn bản bị sửa, sha256 của file chunk. Dùng để đo SC-001, SC-002.
 
-## 10. Án lệ và bản án (User Story 5, FR-019 đến FR-022, FR-024)
+## 10. Án lệ và bản án (User Story 5, FR-019, FR-020, FR-022, FR-024)
 
 Án lệ không phải văn bản quy phạm (spec 001 FR-022). Án lệ = phần giới thiệu do TANDTC viết + một bản án/quyết định gốc.
 Bộ tách có hai lớp: **lớp bản án** (đầu bản án, Nội dung vụ án, Nhận định, Quyết định; locator `ba-…` khi tách bản án công
@@ -252,13 +247,10 @@ Cấu trúc (theo Án lệ 04/2016/AL, khoảng 18.000 ký tự):
 - Mục "Vị trí nội dung án lệ" không bắt buộc (án lệ đời đầu không có): thiếu thì bỏ qua, không dừng. Tám mục còn lại bắt buộc.
 - Thiếu một mục bắt buộc, hoặc không tìm được ranh giới Nhận định/Quyết định: dừng ở B2 (`stopped`), không đoán.
 - Chunk mang tiền tố khi dựng văn bản cho embedding và LLM: `Án lệ số {so_an_le} – {tên mục}` (không lưu vào `content`).
-- Index: collection riêng `precedent_chunks_v2`, payload như §7 cộng `part_role`, `is_precedent_holding`, `loai_an`,
-  `linh_vuc`, `so_an_le`, `tu_khoa`. Truy xuất trả `PrecedentBundle` (thẻ, Nội dung án lệ, Nhận định, Quyết định; Nội dung vụ
-  án khi bước gọi yêu cầu) theo `doc_id` của chunk khớp.
+- Collection riêng và gói trả về khi truy xuất: spec 012 data-model §10.
 - Tên đương sự giữ như bản công bố (spec 001 FR-025); test dùng án lệ tổng hợp tên giả, bản thật chỉ chạy ngoài repo.
 - Bản án công bố: chỉ lớp bản án; thêm mục `ba-dau` (tòa, số, ngày, thành phần, đương sự) vào meta `judgment`, không thành
-  chunk; không có thẻ và Nội dung án lệ; collection `precedent_chunks_v2` dùng chung với án lệ, phân biệt bằng `doc_type`;
-  khi xếp hạng, bản án đứng sau án lệ (trọng số do eval chọn).
+  chunk; không có thẻ và Nội dung án lệ.
 
 ## 11. Giải đáp vướng mắc (FR-023)
 
@@ -269,7 +261,7 @@ viện dẫn điều luật); phần cuối (nơi nhận, chữ ký). Dấu hi�
 | Nút | Level | Locator | Chunk |
 |---|---|---|---|
 | Phần đầu | `muc` | `gd-dau` | Không (vào meta) |
-| Phần theo loại án | `muc` | `gd-p{n}` | Không; ghi `guidance.phan[].loai`, phần hình sự, hành chính `nhan = false`, không index |
+| Phần theo loại án | `muc` | `gd-p{n}` | Không; ghi `guidance.phan[].loai`, phần hình sự, hành chính `nhan = false`, không ra chunk |
 | Câu hỏi–đáp | `cau-hoi` | `gd-p{n}-c{m}` | Một chunk (`part_role = hoi_dap`, `chunk_method = structure`); chia đệ quy theo đoạn chỉ khi vượt ngưỡng, câu hỏi lặp lại ở đầu mỗi mảnh, `chunk_id` thêm `~{n}` như §6 (`gd-p2-c3~1`) |
 
 - PDF scan: B1 dừng với cờ `ocr`; bản chữ OCR để ở `xu_ly/{id}/`, giữ ngắt trang để người duyệt đối chiếu từng từ với bản scan;
@@ -277,7 +269,7 @@ viện dẫn điều luật); phần cuối (nơi nhận, chữ ký). Dấu hi�
 - Viện dẫn trong câu trả lời ghi vào `cross_refs` của chunk và nối sang `doc_id`/locator như FR-022; B4 gắn cờ khi điều luật
   được viện dẫn đã hết hiệu lực tại ngày nhập (giải đáp có thể đã lỗi thời).
 - Văn bản sau ghi thay thế/sửa một câu giải đáp trước: quan hệ `replaces` ở `relations.jsonl` với locator `gd-…`.
-- Index: collection `guidance_chunks_v2`, payload như §7 cộng `part_role`, `linh_vuc`, loại phần.
+- Collection riêng khi lập chỉ mục: spec 012 data-model §11.
 
 ## 12. Xử lý trùng theo trạng thái (FR-007)
 
@@ -288,9 +280,9 @@ không dùng được ghi trong `intake.json` (`received[].role = ignored`, kèm
 |---|---|---|
 | Cùng một file | Cùng `file_sha256` | Giữ file nhận trước; file sau ghi `duplicate_of`, không xử lý (R9) |
 | Cùng văn bản, khác file | Cùng `doc_id` (cùng số hiệu) | Văn bản đã `da_duyet`: giữ bản đã duyệt, file mới vào hàng đợi mã `duplicate_document` (`warn`), người duyệt quyết có thay không. Chưa duyệt: chọn theo dạng file (FR-025): docx `chu` → pdf `chu` → `lan_lon` → `scan`, `scan_co_chu`; `loi_font`, `hong` không được chọn. Ngang nhau thì dùng file đầu theo tên và gắn `duplicate_document` |
-| Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Khi truy xuất: lọc theo hiệu lực tại `as_of` trước, còn cả hai ở vị trí giao nhau thì lấy VBHN (R14) |
-| Văn bản sửa đổi và VBHN đã gộp nó | `consolidated_through` của VBHN có văn bản sửa đổi | Không phải trùng: giữ cả hai. Khi truy xuất, chunk VBHN đã có trong kết quả thì bỏ chunk của văn bản sửa đổi nói về cùng chỗ sửa (R14) |
-| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả. Trong từng nhóm `dang_hieu_luc`, `sap_hieu_luc` (FR-004), ở vị trí giao nhau (R14) lấy VBHN có `issued_date` mới nhất. VBHN mới gộp phần sửa đổi chưa có hiệu lực thì chỉ các Khoản bị sửa mang nhãn `sap_hieu_luc` (R12); chữ đang áp dụng lấy từ VBHN trước hoặc văn bản gốc. Không so ngày ban hành của VBHN với `as_of` (chủ dự án chốt 2026-12-25, #93) |
+| Văn bản gốc và VBHN | `consolidates` của VBHN là `doc_id` văn bản gốc; hai số hiệu khác nhau | Không phải trùng: giữ cả hai, mỗi văn bản một dòng danh mục (VBHN thêm chữ vào mã: `LD-15` và `LD-15b`). Chọn khi truy xuất: spec 012 data-model §12 |
+| Văn bản sửa đổi và VBHN đã gộp nó | `consolidated_through` của VBHN có văn bản sửa đổi | Không phải trùng: giữ cả hai. Chọn khi truy xuất: spec 012 data-model §12 |
+| Nhiều VBHN của cùng văn bản gốc | Cùng `consolidates` | Giữ tất cả, vì chữ đang áp dụng của Khoản bị sửa có thể chỉ còn ở VBHN trước (R12). Chọn khi truy xuất: spec 012 data-model §12 |
 | Cùng đoạn chữ ở hai văn bản | Cùng `content_hash` | Thời gian hiệu lực của chunk này nằm trọn trong của chunk kia: bỏ chunk nằm trong (bằng nhau thì bỏ chunk của văn bản có `issued_date` cũ hơn); chunk được giữ nhận thêm `contract_types` của chunk bị bỏ. Khác thời gian: giữ cả hai, vì bỏ bản cũ thì câu hỏi về thời điểm trước đó mất căn cứ; bộ lọc `as_of` chọn đúng bản |
 
 File nộp vào mã của văn bản khác (VBHN đặt tên bằng mã của văn bản gốc) có số hiệu lệch danh mục: B4 gắn `catalog_mismatch`,
