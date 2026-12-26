@@ -59,12 +59,16 @@ Nhật ký:
 <!-- phien:kien-truc:begin -->
 ### Phiên `kien-truc`
 
-**Cập nhật:** 2026-12-25 · **Nhánh:** không có · **Handoff:** chưa có
+**Cập nhật:** 2026-12-26 · **Nhánh:** `ide/fix-spec-parser-ld` · **Handoff:** [2026-12-26-01](docs/handoffs/2026-12-26-01-spec-review-contract-templates.md)
 
-- **Đang dở:** không có việc đang giữ.
-- **Tiếp theo:** chờ chủ dự án giao chủ đề; #97, #98 chờ bàn và sửa spec, #93 đã có hướng (ghi trong issue).
+- **Đang dở:** không có việc đang giữ. PR của nhánh chờ chủ dự án xem.
+- **Tiếp theo:** chờ chủ dự án chốt #97, #95 (spec 012 mục "Chưa quyết"), rồi sửa spec 012.
 
 Nhật ký:
+- 26/12: ghép `main` vào `ide/fix-spec-parser-ld`; mở #105, #106, #107 cho code biểu mẫu lệch spec 011.
+- 26/12: tách phần truy xuất của spec 002 thành spec 012, giữ nguyên số FR và task.
+- 26/12: constitution 1.3.0 và spec 011: cho dùng mẫu hợp đồng tham khảo của bên thứ ba, luôn cảnh báo, code chặn không cho LLM nhận.
+- 26/12: rà và sửa spec 001, 002, 003, 004, 007, 009; ghi quyết định của #98 và #93 vào spec.
 - 25/12: mở nhánh `ide/fix-spec-parser-ld`, soạn lời giao việc cho phiên `parser`.
 <!-- phien:kien-truc:end -->
 
@@ -87,10 +91,11 @@ Nhật ký:
 | `crawl` | — | Quyết 42 mục trong `Data/xu_ly/danh_sach_xung_dot.html` |
 | `crawl` | #10, T044 | Kiểm mẫu rồi cho phép chép 167 file `dung` sang `nhap/quy_pham/` |
 | `parser` | — | Mở PR cho nhánh `ide/fix-spec-parser-ld` không? |
-| `kien-truc` | Spec 001, 002 | Đọc và duyệt (bản mới nhất ở nhánh `ide/fix-spec-parser-ld`); có thêm luật "spec chưa Approved thì agent không viết code" không? |
+| `kien-truc` | — | Xem và merge PR của `ide/fix-spec-parser-ld` (chỉ chủ dự án merge) |
+| `kien-truc` | Spec 001, 002, 011, 012 | Đọc và đổi dòng `Status` nếu duyệt; 001, 002 có sửa thêm sau lần nói duyệt 25/12. Có thêm luật "spec chưa Approved thì agent không viết code" không? |
+| `kien-truc` | #105–#107 | Sửa code biểu mẫu ngay, hay để tới khi bật `FORMS_ENABLED` hoặc bắt đầu spec 011? |
 | `kien-truc` | #16, #19, #20, #23 | Đã quyết 20/12: cho phép chép vào spec 007, 004, 005, 010 rồi đóng issue? |
-| `kien-truc` | #97 | Quy trình xử lý mốc thời gian trong câu hỏi: duyệt đề xuất trong issue rồi mới sửa spec |
-| `kien-truc` | #98 | Cho phép ghi quyết định về lọc mềm và đo hybrid vào spec? |
+| `kien-truc` | #97, #95 | Lấy mốc thời gian từ câu hỏi thế nào; xử lý thông tư, nghị định đứng trước luật ra sao |
 | `kien-truc` | #87 | Che PII: hệ thống riêng hay nằm trong luồng tài liệu? |
 | chung | #24 | Xử lý 606 file đã xóa chưa commit ở thư mục cha thế nào? |
 | chung | #32 | Còn dùng AI Studio không? Không thì đóng `not planned` |
@@ -99,9 +104,9 @@ Nhật ký:
 | chung | — | Vai trò thành viên (`docs/plan.md` mục 10, `Data/danh_muc/members.csv`, trường `Owner` trên Project #5) |
 
 <!-- status:begin -->
-## Số liệu kỹ thuật (tự sinh 2026-12-26 23:42, `python .Agent/scripts/status.py --write`)
+## Số liệu kỹ thuật (tự sinh 2026-12-26 23:45, `python .Agent/scripts/status.py --write`)
 
-**Sức khỏe:** CI main xanh · 36 issue mở · P0 mở 9 · chờ quyết 16 · quá hạn 0 · 1 PR mở · 8 worktree trên máy này
+**Sức khỏe:** CI main xanh · 39 issue mở · P0 mở 9 · chờ quyết 16 · quá hạn 0 · 1 PR mở · 8 worktree trên máy này
 
 ### Mục đang mở
 
@@ -114,7 +119,7 @@ Nhật ký:
 | `ide/chore-tra-so-hieu` | chore-tra-so-hieu | — | 0/0 | +0 / −18 | — | — | — |
 | `ide/fix-hieu-luc-sap-toi` | fix-hieu-luc-sap-toi | — | 0/0 | +0 / −15 | — | — | — |
 | `ide/fix-nguon-kiem-cheo` | fix-nguon-kiem-cheo | — | 0/0 | +0 / −4 | — | — | — |
-| `ide/fix-spec-parser-ld` | fix-spec-parser-ld | — | 1/63 | +78 / −7 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md), [012-retrieval-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/012-retrieval-v2/tasks.md) |
+| `ide/fix-spec-parser-ld` | fix-spec-parser-ld | — | 1/63 | +79 / −0 | — | — | [002-ingestion-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/002-ingestion-v2/tasks.md), [012-retrieval-v2](https://github.com/ghism137/tro-ly-luat-dan-su/blob/ide/fix-spec-parser-ld/specs/012-retrieval-v2/tasks.md) |
 
 ### Agent đang giữ việc
 
@@ -146,8 +151,8 @@ Không có.
 | Đã làm gì, vì sao, theo thứ tự | Handoff mới nhất của từng phiên: xem khối phiên. Trước khi chia phiên: [12-24-02](docs/handoffs/2026-12-24-02-status-rules-crawl-prep.md) · [12-24-01](docs/handoffs/2026-12-24-01-ld-source-links.md) · [12-23-01](docs/handoffs/2026-12-23-01-official-sources-owner-merge.md) · [12-22-03](docs/handoffs/2026-12-22-03-catalog-crawl-handoff.md) · [12-22-02](docs/handoffs/2026-12-22-02-t045-catalog-review.md) · [12-22-01](docs/handoffs/2026-12-22-01-repo-guard-history.md) · [12-21-02](docs/handoffs/2026-12-21-02-agy-dispatch-data-audit.md) · [12-21-01](docs/handoffs/2026-12-21-01-manual-intake.md) · [06](docs/handoffs/2026-12-20-06-worktree-jobs.md) · [05](docs/handoffs/2026-12-20-05-system-decisions.md) · [04](docs/handoffs/2026-12-20-04-migrate-issues.md) · [03](docs/handoffs/2026-12-20-03-github-issues.md) · [02](docs/handoffs/2026-12-20-02-fresh-identity-data-audit.md) · [toàn bộ chuỗi](docs/handoffs/) |
 | Vấn đề, nợ kỹ thuật | [GitHub Issues](https://github.com/ghism137/tro-ly-luat-dan-su/issues), board [Project #5](https://github.com/users/ghism137/projects/5); mã ISS cũ: [docs/issues.md](docs/issues.md) |
 | Hướng đi, ngân sách, lộ trình | [docs/plan.md](docs/plan.md) |
-| Chuẩn dữ liệu, quy trình nhập | [spec 001](specs/001-data-contract/spec.md) + [contracts](specs/001-data-contract/contracts/) · [spec 002](specs/002-ingestion-v2/spec.md) · danh mục tải: `Data/danh_muc/catalog.csv` + nhật ký `Data/danh_muc/LOG.md` (ngoài repo; bản chia sẻ trên Drive dùng chung) · giao việc Antigravity: [dispatch-plan](specs/002-ingestion-v2/notes/dispatch-plan.md) |
-| Nguyên tắc | [constitution](.specify/memory/constitution.md) (v1.2.0) |
+| Chuẩn dữ liệu, quy trình nhập | [spec 001](specs/001-data-contract/spec.md) + [contracts](specs/001-data-contract/contracts/) · [spec 002](specs/002-ingestion-v2/spec.md) · truy xuất: [spec 012](specs/012-retrieval-v2/spec.md) · danh mục tải: `Data/danh_muc/catalog.csv` + nhật ký `Data/danh_muc/LOG.md` (ngoài repo; bản chia sẻ trên Drive dùng chung) · giao việc Antigravity: [dispatch-plan](specs/002-ingestion-v2/notes/dispatch-plan.md) |
+| Nguyên tắc | [constitution](.specify/memory/constitution.md) (v1.3.0) |
 | Job của một mục, ai làm | `specs/NNN-*/tasks.md` trên nhánh mục (link ở bảng "Mục đang mở") |
 | Cách làm việc | [jobs](.Agent/rules/jobs.md) · [nhánh, CI](.Agent/rules/branching.md) · [phân vai model](.Agent/rules/model-routing.md) · review PR: [skill review-pr](.Agent/skills/review-pr/SKILL.md) |
 | Lịch sử CI, PR | [Actions](https://github.com/ghism137/tro-ly-luat-dan-su/actions) · [PR](https://github.com/ghism137/tro-ly-luat-dan-su/pulls) |
