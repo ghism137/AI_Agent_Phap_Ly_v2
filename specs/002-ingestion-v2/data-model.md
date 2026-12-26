@@ -137,7 +137,7 @@ Các file JSONL sắp theo khóa (`doc_id`, `relation_id`) để diff gọn và 
 | `chunk_id` | `{doc_id}#{locator}`, thêm `~{n}` khi một đơn vị bị chia thành nhiều mảnh; locator từ `intake.structure` |
 | `content` | Nguyên văn `text.md[char_start:char_end]` (bỏ dấu chú thích), bảng Markdown; không chèn tiêu đề Điều vào mảnh thứ hai trở đi, tiêu đề nằm ở `article_title` |
 | `article_title`, `chapter`, `chapter_title`, `section`, `section_title`, `part` | Cây cấu trúc |
-| `parent_chunk_id` | Chunk Điều chứa Khoản; chunk Khoản chứa Điểm; `null` với Điều |
+| `parent_chunk_id` | Mã đơn vị cha `{doc_id}#{locator cha}`: Điều của Khoản, Khoản của Điểm; `null` với Điều. Điều bị chia thì không có chunk nào mang đúng mã đó, nên trường này dùng để **gom** các chunk cùng cha, không dùng để đọc thẳng một chunk. Lấy cả Điều: lọc `doc_id` và `article`, xếp theo `char_start` (chủ dự án duyệt 2026-12-26) |
 | `valid_from`, `valid_to`, `amended_by_ref` | `.meta.json`, rồi `effective_exceptions`, rồi `relations.jsonl` (research R12) |
 | `provision_roles` | Nút Điều trong cây cấu trúc (§3) |
 | `cross_refs` | `be/intake/cross_refs.py` trên đoạn chữ của chunk (research R21) |
@@ -169,7 +169,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 - Vị trí trong `effective_exceptions` là **ranh giới bắt buộc** (FR-031), kể cả khi Điều ngắn hơn `CHUNK_MAX_CHARS`: Điều 5 có 4 Khoản,
   riêng Khoản 3 hiệu lực khác ngày thì ra `d5k1-k2`, `d5k3`, `d5k4`. Ranh giới này thắng `CHUNK_MIN_CHARS`. Khoản bị quan hệ đã duyệt nhắm tới (cả Khoản hoặc một điểm của nó)
   cũng là ranh giới bắt buộc, trong văn bản đích và trong VBHN (research R12).
-- Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` trỏ về Điều.
+- Chunk gồm nhiều Khoản liền nhau có locator dạng khoảng (`d36k2-k4`); `parent_chunk_id` là mã của Điều.
 - Đổi một ngưỡng hoặc `parser_version` thì chia lại cả văn bản. Ranh giới và các ngưỡng lưu trong IngestReport để so giữa các lần chạy.
 - **Theo ngữ nghĩa** (chỉ dùng cho Nhận định của án lệ, §10; research R17): embed từng đoạn (BGE-M3), tính độ giống nghĩa giữa hai đoạn kề
   nhau, cắt ở chỗ tụt dưới ngưỡng phân vị (mặc định p90 của độ tụt trong phần đó); chunk ngắn hơn min (mặc định 400) gộp vào chunk kề giống
@@ -200,7 +200,7 @@ Luật tách (FR-006, chủ dự án chốt 2026-12-25; số đo ở research R2
 
 `chunk_id`, `doc_id`, `content`, `official_number`, `short_name`, `official_title`, `doc_type`, `issuer`, `article`,
 `article_title`, `clause`, `point`, `chapter`, `chapter_title`, `issued_date`, `valid_from`, `valid_to`, `status`, `domain`, `groups`,
-`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `has_table`, `content_hash`, `chunk_method`,
+`contract_types`, `source_url`, `consolidates`, `parent_chunk_id`, `char_start` (xếp các chunk của một Điều), `has_table`, `content_hash`, `chunk_method`,
 `provision_roles`, `appendix_title`, `cross_refs`, `amended_by_ref` (để câu trả lời nêu được văn bản sửa đổi, tra `relations.jsonl` theo `relation_id`).
 Payload index: `valid_from`, `valid_to` (datetime); `domain`, `doc_type`, `groups`, `contract_types`, `doc_id` (keyword).
 

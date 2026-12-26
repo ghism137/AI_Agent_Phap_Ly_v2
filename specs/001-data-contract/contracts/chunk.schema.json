@@ -96,7 +96,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "Mã đơn vị cha trong cây cấu trúc: {doc_id}#{locator cha}, không có hậu tố ~{n}. Dùng để gom chunk cùng cha; không bắt buộc có chunk mang đúng mã này (spec 002 data-model §6)"
     },
     "valid_from": {
       "$ref": "common.schema.json#/$defs/date"

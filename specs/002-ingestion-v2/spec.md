@@ -110,7 +110,7 @@ lương, mức phạt) giữ được cấu trúc hàng/cột; văn bản có s�
 
 **Acceptance Scenarios**:
 
-1. **Given** Điều có tiêu đề và 3 khoản, **When** ingest, **Then** không có chunk nào chỉ chứa dòng tiêu đề; mỗi chunk khoản có `parent_chunk_id`.
+1. **Given** Điều có tiêu đề và 3 khoản, **When** ingest, **Then** không có chunk nào chỉ chứa dòng tiêu đề; mỗi chunk khoản có `parent_chunk_id` là mã của Điều chứa nó, và lấy lại được đủ các chunk của Điều đó.
 2. **Given** một văn bản có số Điều nhảy ngược mà người duyệt chưa giải thích, **When** ingest, **Then** văn bản bị chặn và có báo cáo.
 3. **Given** file Word có ảnh nằm trong Khoản 2 Điều 5, **When** ingest, **Then** văn bản bị chặn, báo cáo nêu `d5k2`; người duyệt ghi lý do cho qua trong `review.json` thì văn bản ra chunk (FR-033).
 4. **Given** văn bản mẹ bị chặn và file phụ lục của nó đọc được, **When** ingest, **Then** phụ lục cũng bị chặn, lý do nêu văn bản mẹ (FR-034).
